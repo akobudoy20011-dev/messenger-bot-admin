@@ -170,6 +170,30 @@ export default function ConnectionCard({
           <span>{state.login_error}</span>
         </div>
       )}
+
+      {state.auth && !state.facebook_connected && (
+        <div className="deadpool-connection-error">
+          <FileJson size={14} />
+          <div>
+            <strong>
+              {state.auth.state === 'no_session'
+                ? 'SESSION REQUIRED'
+                : state.auth.state === 'database_unavailable'
+                  ? 'DATABASE UNAVAILABLE'
+                  : state.auth.state === 'durable_rejected'
+                    ? 'SAVED SESSION REJECTED'
+                    : state.auth.state === 'session_available'
+                      ? 'SESSION AVAILABLE'
+                      : 'AUTH DIAGNOSTIC'}
+            </strong>
+            <div>{state.auth.recovery_action}</div>
+            <small>
+              source: {state.auth.source} · durable: {state.auth.durable_checkpoint}
+              {state.auth.fb_cookies_configured ? ' · FB_COOKIES: available' : ' · FB_COOKIES: missing'}
+            </small>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
