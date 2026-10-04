@@ -11,6 +11,19 @@ export interface BotState {
   last_connected_at: string | null;
   last_disconnected_at: string | null;
   updated_at: string;
+  auth?: {
+    state: string;
+    source: string;
+    connected: boolean;
+    login_in_progress: boolean;
+    durable_checkpoint: string;
+    durable_error: string | null;
+    durable_session_rejected: boolean;
+    fb_cookies_configured: boolean;
+    pending_session_validation: boolean;
+    login_error: string | null;
+    recovery_action: string;
+  };
 }
 
 export interface BotLog {
