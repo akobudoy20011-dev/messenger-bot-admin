@@ -19,6 +19,7 @@ interface ConnectionCardProps {
   busy: boolean;
   onConnectSession: (file: File) => void;
   onConnectRawCookie: (cookieHeader: string) => void;
+  onConnectCredentials: (email: string, password: string) => void;
   onReconnect: () => void;
   onDisconnect: () => void;
 }
@@ -83,6 +84,79 @@ function RawCookieInput({ busy, onSubmit }: { busy: boolean; onSubmit: (cookieHe
   );
 }
 
+function FacebookCredentialInput({ busy, onSubmit }: { busy: boolean; onSubmit: (email: string, password: string) => void }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [revealed, setRevealed] = useState(false);
+
+  const submit = () => {
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail || !password || busy) return;
+    onSubmit(normalizedEmail, password);
+    setPassword('');
+    setRevealed(false);
+  };
+
+  return (
+    <div className="cookie-dock">
+      <div className="cookie-dock-head">
+        <div>
+          <span className="cookie-eyebrow"><LockKeyhole size={12} /> FACEBOOK AUTO-LOGIN</span>
+          <b>Use account credentials</b>
+        </div>
+        <span className="cookie-safe"><ShieldCheck size={12} /> NOT SAVED</span>
+      </div>
+
+      <input
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        disabled={busy}
+        type="email"
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="Facebook email / mobile"
+        className="deadpool-input"
+        aria-label="Facebook email or mobile"
+      />
+
+      <div className="cookie-input-wrap" style={{ marginTop: 8 }}>
+        <input
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          disabled={busy}
+          type={revealed ? 'text' : 'password'}
+          autoComplete="off"
+          placeholder="Facebook password"
+          className="deadpool-input"
+          aria-label="Facebook password"
+        />
+        <button
+          type="button"
+          className="cookie-eye"
+          onClick={() => setRevealed((current) => !current)}
+          disabled={busy || !password}
+          aria-label={revealed ? 'Hide password' : 'Show password'}
+        >
+          {revealed ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
+      </div>
+
+      <div className="cookie-buttons">
+        <button type="button" className="cookie-connect" onClick={submit} disabled={busy || !email.trim() || !password}>
+          <ShieldCheck size={15} />
+          {busy ? 'LOGGING IN…' : 'AUTO LOGIN'}
+        </button>
+      </div>
+
+      <p className="cookie-note">
+        Credentials are sent only to your protected ECLIPSE API for this login attempt and are not saved by the dashboard.
+        Facebook may still require a checkpoint or 2FA.
+      </p>
+    </div>
+  );
+}
+
 function formatTime(ts: string | null): string {
   if (!ts) return 'Never';
   const d = new Date(ts);
@@ -99,6 +173,7 @@ export default function ConnectionCard({
   busy,
   onConnectSession,
   onConnectRawCookie,
+  onConnectCredentials,
   onReconnect,
   onDisconnect,
 }: ConnectionCardProps) {
@@ -135,6 +210,8 @@ export default function ConnectionCard({
       </div>
 
       <RawCookieInput busy={busy} onSubmit={onConnectRawCookie} />
+
+      <FacebookCredentialInput busy={busy} onSubmit={onConnectCredentials} />
 
       <div className="deadpool-session-row">
         <label className="deadpool-file-button">
