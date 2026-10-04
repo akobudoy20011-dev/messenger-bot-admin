@@ -747,27 +747,6 @@ export default function App() {
     }, setConnBusy, 'facebook');
   };
 
-  const handleConnectCredentials = async (email: string, password: string) => {
-    const normalizedEmail = email.trim();
-    if (!normalizedEmail || !password) return;
-
-    await runAction(async () => {
-      await addLog('info', 'Submitting Facebook credentials for a one-time login attempt…', 'facebook');
-      await eclipseApi('/api/dashboard/connect-credentials', 'POST', dashboardKey, {
-        email: normalizedEmail,
-        password,
-      });
-      await new Promise((resolve) => setTimeout(resolve, 1200));
-      const status = await syncRuntimeState();
-      const loginError = status?.login_error ? String(status.login_error) : null;
-      await addLog(
-        loginError ? 'error' : 'success',
-        loginError ? `Facebook credential login rejected: ${loginError}` : 'Facebook credentials submitted; ECLIPSE is connecting…',
-        'facebook'
-      );
-    }, setConnBusy, 'facebook');
-  };
-
   const handleConnectSession = async (file: File) => {
     await runAction(async () => {
       await addLog('info', 'Uploading a Facebook session to ECLIPSE…', 'facebook');
@@ -1034,7 +1013,6 @@ return (
                 busy={connBusy}
                 onConnectSession={handleConnectSession}
                 onConnectRawCookie={handleConnectRawCookie}
-                onConnectCredentials={handleConnectCredentials}
                 onReconnect={handleReconnect}
                 onDisconnect={handleDisconnect}
               />
