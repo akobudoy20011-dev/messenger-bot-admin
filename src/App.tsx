@@ -988,7 +988,7 @@ return (
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
               <h1>Control room.</h1>
-              <p>Only the stuff you actually need, without the galaxy maze.</p>
+              <p>Live status, controls, and activity.</p>
             </div>
             <div className="deadpool-account">
               <span className={state.facebook_connected ? 'is-online' : ''} />
