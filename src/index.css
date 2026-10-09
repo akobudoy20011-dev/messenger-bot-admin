@@ -1414,8 +1414,8 @@ button {
 
 .deadpool-bg {
   z-index: 0;
-  /* Keep the canvas neutral until the supplied wireframe-hands image is added. */
-  background: #050505;
+  background-color: #050505;
+  background-image: url('/IMG_1009.jpeg');
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
