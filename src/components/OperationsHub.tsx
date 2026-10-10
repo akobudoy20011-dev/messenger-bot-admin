@@ -3,6 +3,7 @@ import {
   Activity, AlertTriangle, Archive, Check, Clock3, Command,
   Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
+import GroupManager from './GroupManager';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
 type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
@@ -105,7 +106,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     key: 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled',
     label: string,
   ) => {
-    const enabled = group[key] !== true;
+    const enabled = key === 'slash_pool_enabled' ? group[key] !== true : group[key] === false;
     setBusy(true);
     setApiError('');
     try {
@@ -500,45 +501,24 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        <p className="ops-copy">Each group has independent controls. <code>/</code> Banat, <code>\\</code> Banat, and games can be switched separately; the main bot switch is separate too.</p>
-        {groups.length ? <div style={{display:'grid',gap:10}}>
-          {groups.map(group => <div key={group.thread_id} className="ops-status-row" style={{display:'block',padding:12}}>
-            <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between'}}>
-              <button type="button" onClick={() => setSelectedGroup(group.thread_id)} style={{flex:1,minWidth:0,textAlign:'left',background:'transparent',border:0,color:'inherit',padding:'4px 0',cursor:'pointer'}}>
-                <span style={{display:'block',overflowWrap:'anywhere',fontWeight:600}}>{group.name}</span>
-                <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · {group.last_seen_at ? 'seen ' + new Date(group.last_seen_at).toLocaleString() : 'in inbox'}</small>
-                <small style={{display:'block',marginTop:3}}>{selectedGroup === group.thread_id ? 'Selected for SetNN and commands' : 'Tap name to select'}</small>
-              </button>
-              <button type="button" className={'ops-button ' + (group.bot_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'bot_enabled', 'main bot')} disabled={busy || !dashboardKey} aria-label={(group.bot_enabled === false ? 'Turn main bot on in ' : 'Turn main bot off in ') + group.name} style={{flexShrink:0}}>
-                Bot {group.bot_enabled === false ? 'OFF' : 'ON'}
-              </button>
-            </div>
-            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginTop:10}}>
-              <button type="button" className={'ops-button ' + (group.roast_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'roast_enabled', '/ Banat')} disabled={busy || !dashboardKey} aria-pressed={group.roast_enabled !== false} title={'Toggle / Banat in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>/ Banat {group.roast_enabled === false ? 'OFF' : 'ON'}</button>
-              <button type="button" className={'ops-button ' + (group.slash_pool_enabled === true ? '' : 'ops-button-muted')} onClick={() => void toggleGroupSetting(group, 'slash_pool_enabled', '\\ Banat')} disabled={busy || !dashboardKey} aria-pressed={group.slash_pool_enabled === true} title={'Toggle backslash Banat in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>{'\\'} Banat {group.slash_pool_enabled === true ? 'ON' : 'OFF'}</button>
-              <button type="button" className={'ops-button ' + (group.fun_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'fun_enabled', 'games')} disabled={busy || !dashboardKey} aria-pressed={group.fun_enabled !== false} title={'Toggle games in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>Games {group.fun_enabled === false ? 'OFF' : 'ON'}</button>
-            </div>
-            {selectedGroup === group.thread_id && <div style={{marginTop:12,paddingTop:12,borderTop:'1px solid var(--ops-border, rgba(255,255,255,.12))'}}>
-              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:8}}>
-                <strong style={{fontSize:13}}>Banat target</strong>
-                <small style={{opacity:.7}}>{group.target_user_id ? 'ACTIVE · until cleared' : 'No target'}</small>
-              </div>
-              <p className="ops-copy">Choose a member for Banat to focus on in this GC. This is saved across restarts and only dashboard admins can change it.</p>
-              <select value={selectedTargetId} onChange={event => setSelectedTargetId(event.target.value)} disabled={busy || !dashboardKey || !groupMembers.length} style={{width:'100%',marginBottom:8}}>
-                <option value="">Select a GC member…</option>
-                {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name}</option>)}
-              </select>
-              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                <button type="button" className="ops-button" onClick={() => void saveBanatTarget()} disabled={busy || !dashboardKey || !selectedTargetId}>Set target</button>
-                <button type="button" className={'ops-button ' + (selectedBangEnabled ? '' : 'ops-button-muted')} onClick={() => void saveBanatTarget(!selectedBangEnabled)} disabled={busy || !dashboardKey || !selectedTargetId} aria-pressed={selectedBangEnabled} title="When enabled, messages starting with ! trigger the Jaiden pool for this target">{selectedBangEnabled ? '! Jaiden ON' : '! Jaiden OFF'}</button>
-                <button type="button" className="ops-button ops-button-muted" onClick={() => void clearBanatTarget()} disabled={busy || !dashboardKey || !group.target_user_id}>Clear target</button>
-              </div>
-              <p className="ops-footnote">When ! Jaiden is ON, any message beginning with ! triggers the Jaiden reply pool for the selected member. The trigger setting is saved with the target.</p>
-              <p className="ops-footnote">{targetStatus}</p>
-            </div>}
-          </div>)}
-        </div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
-        <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
+        <p className="ops-copy">Each group has independent controls. / Banat, backslash Banat, games, and the main bot can be managed separately.</p>
+        <GroupManager
+          groups={groups}
+          selectedGroup={selectedGroup}
+          onSelect={setSelectedGroup}
+          busy={busy}
+          locked={!dashboardKey}
+          onToggle={toggleGroupSetting}
+          members={groupMembers}
+          selectedTargetId={selectedTargetId}
+          onPickTarget={setSelectedTargetId}
+          bangEnabled={selectedBangEnabled}
+          onSaveTarget={bang => void saveBanatTarget(bang)}
+          onClearTarget={() => void clearBanatTarget()}
+          targetStatus={targetStatus}
+          groupStatus={groupStatus}
+          onRefresh={() => void refreshGroups()}
+        />
       </Panel>
 
       </div>
