@@ -5,7 +5,8 @@ import {
 } from 'lucide-react';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_set_at?: string | null };
+type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
@@ -50,6 +51,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedGroup, setSelectedGroup] = useState('');
+  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
+  const [selectedTargetId, setSelectedTargetId] = useState('');
+  const [targetStatus, setTargetStatus] = useState('Choose a group to manage its Banat target.');
   const [job, setJob] = useState<Job | null>(null);
   const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
   const [groupStatus, setGroupStatus] = useState('Connecting to the bot…');
@@ -125,6 +129,43 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } finally { setBusy(false); }
   };
 
+  const saveBanatTarget = async () => {
+    if (!selectedGroup || !selectedTargetId) {
+      setTargetStatus('Choose a group member first.');
+      return;
+    }
+    const group = groups.find(item => item.thread_id === selectedGroup);
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'PUT', { target_user_id: selectedTargetId });
+      setGroups(current => current.map(item => item.thread_id === selectedGroup
+        ? { ...item, target_user_id: payload.target_user_id, target_set_at: payload.target_set_at || null }
+        : item));
+      setTargetStatus('Target saved for ' + (group?.name || 'this group') + '. It stays active until cleared.');
+      recordAudit('Set Banat target in ' + (group?.name || selectedGroup));
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not save Banat target.');
+    } finally { setBusy(false); }
+  };
+
+  const clearBanatTarget = async () => {
+    if (!selectedGroup) return;
+    const group = groups.find(item => item.thread_id === selectedGroup);
+    setBusy(true);
+    setApiError('');
+    try {
+      await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'DELETE');
+      setGroups(current => current.map(item => item.thread_id === selectedGroup
+        ? { ...item, target_user_id: null, target_set_at: null }
+        : item));
+      setTargetStatus('Banat target cleared for ' + (group?.name || 'this group') + '.');
+      recordAudit('Cleared Banat target in ' + (group?.name || selectedGroup));
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not clear Banat target.');
+    } finally { setBusy(false); }
+  };
+
   const refreshJob = useCallback(async () => {
     if (!selectedGroup || !dashboardKey || !API_URL) return;
     try {
@@ -173,6 +214,30 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }, 30000);
     return () => window.clearInterval(timer);
   }, [refreshGroups, refreshDeployment]);
+
+  useEffect(() => {
+    if (!selectedGroup || !dashboardKey || !API_URL) {
+      setGroupMembers([]);
+      setSelectedTargetId('');
+      return;
+    }
+    let cancelled = false;
+    const selected = groups.find(group => group.thread_id === selectedGroup);
+    setSelectedTargetId(selected?.target_user_id || '');
+    setGroupMembers([]);
+    void request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members')
+      .then(payload => {
+        if (cancelled) return;
+        setGroupMembers(Array.isArray(payload.members) ? payload.members as GroupMember[] : []);
+        setTargetStatus(selected?.target_user_id
+          ? 'A target is active until you clear it.'
+          : 'No permanent target is set for this group.');
+      })
+      .catch(error => {
+        if (!cancelled) setTargetStatus(error instanceof Error ? error.message : 'Could not load group members.');
+      });
+    return () => { cancelled = true; };
+  }, [selectedGroup, dashboardKey, request, groups.map(group => group.thread_id + ':' + (group.target_user_id || '')).join('|')]);
 
   useEffect(() => {
     void refreshJob();
@@ -446,6 +511,22 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               <button type="button" className={'ops-button ' + (group.slash_pool_enabled === true ? '' : 'ops-button-muted')} onClick={() => void toggleGroupSetting(group, 'slash_pool_enabled', '\\ Banat')} disabled={busy || !dashboardKey} aria-pressed={group.slash_pool_enabled === true} title={'Toggle backslash Banat in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>{'\\'} Banat {group.slash_pool_enabled === true ? 'ON' : 'OFF'}</button>
               <button type="button" className={'ops-button ' + (group.fun_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'fun_enabled', 'games')} disabled={busy || !dashboardKey} aria-pressed={group.fun_enabled !== false} title={'Toggle games in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>Games {group.fun_enabled === false ? 'OFF' : 'ON'}</button>
             </div>
+            {selectedGroup === group.thread_id && <div style={{marginTop:12,paddingTop:12,borderTop:'1px solid var(--ops-border, rgba(255,255,255,.12))'}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:8}}>
+                <strong style={{fontSize:13}}>Banat target</strong>
+                <small style={{opacity:.7}}>{group.target_user_id ? 'ACTIVE · until cleared' : 'No target'}</small>
+              </div>
+              <p className="ops-copy">Choose a member for Banat to focus on in this GC. This is saved across restarts and only dashboard admins can change it.</p>
+              <select value={selectedTargetId} onChange={event => setSelectedTargetId(event.target.value)} disabled={busy || !dashboardKey || !groupMembers.length} style={{width:'100%',marginBottom:8}}>
+                <option value="">Select a GC member…</option>
+                {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name}</option>)}
+              </select>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                <button type="button" className="ops-button" onClick={() => void saveBanatTarget()} disabled={busy || !dashboardKey || !selectedTargetId}>Set target</button>
+                <button type="button" className="ops-button ops-button-muted" onClick={() => void clearBanatTarget()} disabled={busy || !dashboardKey || !group.target_user_id}>Clear target</button>
+              </div>
+              <p className="ops-footnote">{targetStatus}</p>
+            </div>}
           </div>)}
         </div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
         <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
