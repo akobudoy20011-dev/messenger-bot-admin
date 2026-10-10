@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string; bot_enabled?: boolean };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
@@ -88,12 +88,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       const next = Array.isArray(payload.groups) ? payload.groups as Group[] : [];
       setGroups(next);
       setSelectedGroup(current => current && next.some(group => group.thread_id === current) ? current : (next[0]?.thread_id || ''));
-      setGroupStatus(next.length ? 'Live group directory updated.' : 'No recently observed group conversations were returned.');
+      setGroupStatus(next.length ? 'Group list updated.' : 'No group conversations have been seen by the live listener yet.');
       setApiError('');
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
   }, [dashboardKey, request]);
+
+  const toggleGroupBot = async (group: Group) => {
+    const enabled = group.bot_enabled === false;
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(group.thread_id) + '/settings', 'PUT', { bot_enabled: enabled });
+      setGroups(current => current.map(item => item.thread_id === group.thread_id
+        ? { ...item, bot_enabled: payload.bot_enabled !== false }
+        : item));
+      recordAudit((enabled ? 'Enabled' : 'Disabled') + ' bot in ' + group.name);
+      setGroupStatus('Group settings saved.');
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not update this group.');
+    } finally { setBusy(false); }
+  };
 
   const refreshJob = useCallback(async () => {
     if (!selectedGroup || !dashboardKey || !API_URL) return;
@@ -398,7 +414,19 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        {groups.length ? <div className="ops-audit-list">{groups.slice(0, 6).map(group => <button key={group.thread_id} className="ops-status-row" onClick={() => setSelectedGroup(group.thread_id)}><span>{group.name}<small>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small></span><b>{selectedGroup === group.thread_id ? 'Selected' : 'Select'}</b></button>)}</div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
+        <p className="ops-copy">Groups the bot has recently seen. Select one for SetNN or change its bot status.</p>
+        {groups.length ? <div style={{display:'grid',gap:8}}>
+          {groups.map(group => <div key={group.thread_id} className="ops-status-row" style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between'}}>
+            <button type="button" onClick={() => setSelectedGroup(group.thread_id)} style={{flex:1,minWidth:0,textAlign:'left',background:'transparent',border:0,color:'inherit',padding:'8px 0',cursor:'pointer'}}>
+              <span style={{display:'block',overflowWrap:'anywhere'}}>{group.name}</span>
+              <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small>
+              <small style={{display:'block',marginTop:3}}>{selectedGroup === group.thread_id ? 'Selected for controls' : 'Tap to select'}</small>
+            </button>
+            <button type="button" className={'ops-button ' + (group.bot_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupBot(group)} disabled={busy || !dashboardKey} aria-label={(group.bot_enabled === false ? 'Turn bot on in ' : 'Turn bot off in ') + group.name} style={{flexShrink:0}}>
+              {group.bot_enabled === false ? 'Turn on' : 'Turn off'}
+            </button>
+          </div>)}
+        </div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
         <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
       </Panel>
 
