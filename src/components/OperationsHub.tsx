@@ -46,6 +46,9 @@ export default function OperationsHub() {
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
   const [saved, setSaved] = useState(false);
   const [auditRows, setAuditRows] = useState<Array<{message:string;at:string}>>([]);
+  const [locationStatus, setLocationStatus] = useState('Location has not been shared.');
+  const [locationBusy, setLocationBusy] = useState(false);
+  const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;capturedAt:string}|null>(null);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
@@ -72,6 +75,44 @@ export default function OperationsHub() {
     setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'));
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1800);
+  };
+
+  const requestLocation = () => {
+    if (!('geolocation' in navigator)) {
+      setLocationStatus('Location is not supported by this browser.');
+      return;
+    }
+    setLocationBusy(true);
+    setLocationStatus('Waiting for your permission…');
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const location = {
+          latitude: Number(position.coords.latitude.toFixed(5)),
+          longitude: Number(position.coords.longitude.toFixed(5)),
+          accuracy: Math.round(position.coords.accuracy),
+          capturedAt: new Date(position.timestamp).toISOString(),
+        };
+        setSharedLocation(location);
+        setLocationStatus('Location shared with this dashboard session only.');
+        setLocationBusy(false);
+        audit('Location shared by explicit browser permission');
+        setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'));
+      },
+      error => {
+        setLocationBusy(false);
+        setLocationStatus(error.code === error.PERMISSION_DENIED
+          ? 'Permission denied. No location was collected.'
+          : error.code === error.POSITION_UNAVAILABLE
+            ? 'Location is unavailable on this device.'
+            : 'Location request timed out. Try again.');
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+    );
+  };
+
+  const clearLocation = () => {
+    setSharedLocation(null);
+    setLocationStatus('Location cleared from this dashboard session.');
   };
 
   const recordPreview = () => {
@@ -141,8 +182,16 @@ export default function OperationsHub() {
       </Panel>
 
       <Panel title="Location-aware activity" eyebrow="ANALYTICS" icon={MapPin}>
-        <div className="ops-empty-state"><MapPin size={23}/><strong>No shared locations available</strong><span>Only explicit location shares or location records the bot is authorized to store can appear here.</span></div>
-        <div className="ops-status-row"><span>Location data</span><b>Not supplied by current API</b></div>
+        <p className="ops-copy">Share this device's location only if you choose to. Your browser will ask for permission; nothing is collected automatically or sent to the bot server.</p>
+        {sharedLocation ? <>
+          <div className="ops-status-row"><span>Latitude</span><b>{sharedLocation.latitude}</b></div>
+          <div className="ops-status-row"><span>Longitude</span><b>{sharedLocation.longitude}</b></div>
+          <div className="ops-status-row"><span>Accuracy</span><b>About {sharedLocation.accuracy} m</b></div>
+          <p className="ops-footnote">Captured {new Date(sharedLocation.capturedAt).toLocaleString()}. This location remains in this page's memory only.</p>
+          <button className="ops-button ops-button-muted" onClick={clearLocation}><RotateCcw size={13}/> Clear location</button>
+        </> : <div className="ops-empty-state"><MapPin size={23}/><strong>Location not shared</strong><span>{locationStatus}</span></div>}
+        <button className="ops-button" onClick={requestLocation} disabled={locationBusy}>{locationBusy ? <Clock3 size={14}/> : <MapPin size={14}/>} {locationBusy ? 'Requesting permission…' : 'Share my location'}</button>
+        <p className="ops-footnote">Browser geolocation requires HTTPS (or localhost) and your permission. Server-side location records need a separate authenticated endpoint and explicit sharing flow.</p>
       </Panel>
     </div>
   </div>;
