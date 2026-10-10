@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string; bot_enabled?: boolean };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
@@ -414,12 +414,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        <p className="ops-copy">Groups the bot has recently seen. Select one for SetNN or change its bot status.</p>
+        <p className="ops-copy">Groups from the bot's Messenger inbox. Select one for SetNN or change its bot status.</p>
         {groups.length ? <div style={{display:'grid',gap:8}}>
           {groups.map(group => <div key={group.thread_id} className="ops-status-row" style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between'}}>
             <button type="button" onClick={() => setSelectedGroup(group.thread_id)} style={{flex:1,minWidth:0,textAlign:'left',background:'transparent',border:0,color:'inherit',padding:'8px 0',cursor:'pointer'}}>
               <span style={{display:'block',overflowWrap:'anywhere'}}>{group.name}</span>
-              <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small>
+              <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · {group.last_seen_at ? 'seen ' + new Date(group.last_seen_at).toLocaleString() : 'in inbox'}</small>
               <small style={{display:'block',marginTop:3}}>{selectedGroup === group.thread_id ? 'Selected for controls' : 'Tap to select'}</small>
             </button>
             <button type="button" className={'ops-button ' + (group.bot_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupBot(group)} disabled={busy || !dashboardKey} aria-label={(group.bot_enabled === false ? 'Turn bot on in ' : 'Turn bot off in ') + group.name} style={{flexShrink:0}}>
