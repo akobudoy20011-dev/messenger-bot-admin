@@ -28,6 +28,7 @@ import BotStatusCard from '@/components/BotStatusCard';
 import LogsPanel from '@/components/LogsPanel';
 import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
+import OperationsHub from '@/components/OperationsHub';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
@@ -1086,6 +1087,8 @@ return (
           <div className="deadpool-events">
             <LiveEventFeed events={events.slice(0, 8)} />
           </div>
+
+          <OperationsHub />
         </section>
       )}
     </main>
