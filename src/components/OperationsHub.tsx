@@ -12,6 +12,23 @@ type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string; meta?: Record<string, unknown> };
+type DeliveryBucket = { hour: string; sent: number; failed: number; avgLatencyMs: number };
+type DeliveryAnalytics = {
+  generated_at: string;
+  hours: number;
+  retention_hours: number;
+  retention_limit: number;
+  sample_count: number;
+  sent: number;
+  failed: number;
+  success_rate: number | null;
+  avg_latency_ms: number;
+  lifetime: { sent: number; failed: number };
+  failure_codes: Record<string, number>;
+  last_failure: { at: string; code: string; elapsed_ms: number; attachment: boolean } | null;
+  hourly: DeliveryBucket[];
+  note: string;
+};
 type LiveHealth = {
   ok: boolean;
   botDisabled?: boolean;
@@ -83,6 +100,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [liveHealth, setLiveHealth] = useState<LiveHealth | null>(null);
   const [healthCheckedAt, setHealthCheckedAt] = useState<string | null>(null);
   const [healthError, setHealthError] = useState('');
+  const [deliveryAnalytics, setDeliveryAnalytics] = useState<DeliveryAnalytics | null>(null);
+  const [deliveryAnalyticsError, setDeliveryAnalyticsError] = useState('');
   const [eventQuery, setEventQuery] = useState('');
   const [eventType, setEventType] = useState<'all' | 'errors' | 'send-failed' | 'login-failed'>('errors');
   const [diagnosticStatus, setDiagnosticStatus] = useState('');
@@ -225,6 +244,23 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
   }, []);
 
+  const refreshDeliveryAnalytics = useCallback(async () => {
+    if (!dashboardKey || !API_URL) {
+      setDeliveryAnalyticsError(API_URL ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/delivery-analytics?hours=24');
+      if (!payload.analytics || !Array.isArray(payload.analytics.hourly)) {
+        throw new Error('Delivery analytics returned an unreadable response.');
+      }
+      setDeliveryAnalytics(payload.analytics as DeliveryAnalytics);
+      setDeliveryAnalyticsError('');
+    } catch (error) {
+      setDeliveryAnalyticsError(error instanceof Error ? error.message : 'Delivery analytics are unavailable.');
+    }
+  }, [dashboardKey, request]);
+
   const refreshDeployment = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
       setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
@@ -257,13 +293,15 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     void refreshGroups();
     void refreshDeployment();
     void refreshLiveHealth();
+    void refreshDeliveryAnalytics();
     const timer = window.setInterval(() => {
       void refreshGroups();
       void refreshDeployment();
       void refreshLiveHealth();
+      void refreshDeliveryAnalytics();
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [refreshGroups, refreshDeployment, refreshLiveHealth]);
+  }, [refreshGroups, refreshDeployment, refreshLiveHealth, refreshDeliveryAnalytics]);
 
   const diagnosticEvents = useMemo(() => {
     const query = eventQuery.trim().toLowerCase();
@@ -621,6 +659,36 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
+      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <Panel title="Message delivery" eyebrow="DELIVERY ANALYTICS" icon={Activity}>
+        {deliveryAnalytics ? <>
+          <div className="ops-delivery-kpis">
+            <div><span>Successful</span><strong>{deliveryAnalytics.sent.toLocaleString()}</strong></div>
+            <div><span>Failed</span><strong>{deliveryAnalytics.failed.toLocaleString()}</strong></div>
+            <div><span>Success rate</span><strong>{deliveryAnalytics.success_rate == null ? '—' : deliveryAnalytics.success_rate + '%'}</strong></div>
+            <div><span>Avg. queue-to-result</span><strong>{deliveryAnalytics.avg_latency_ms.toLocaleString()} ms</strong></div>
+          </div>
+          <div className="ops-delivery-chart-head"><strong>Hourly outcomes · last {deliveryAnalytics.hours}h</strong><span><i className="is-sent"/> Sent <i className="is-failed"/> Failed</span></div>
+          <div className="ops-delivery-chart" role="img" aria-label="Hourly Messenger send outcomes, successful and failed">
+            {deliveryAnalytics.hourly.map(bucket => {
+              const peak = Math.max(1, ...deliveryAnalytics.hourly.map(item => item.sent + item.failed));
+              const sentHeight = bucket.sent ? Math.max(4, Math.round(bucket.sent / peak * 76)) : 0;
+              const failedHeight = bucket.failed ? Math.max(4, Math.round(bucket.failed / peak * 76)) : 0;
+              return <div className="ops-delivery-column" key={bucket.hour} title={new Date(bucket.hour).toLocaleString() + ': ' + bucket.sent + ' sent, ' + bucket.failed + ' failed'}>
+                <div className="ops-delivery-bars"><span className="ops-delivery-sent-bar" style={{ height: sentHeight + 'px' }}/><span className="ops-delivery-failed-bar" style={{ height: failedHeight + 'px' }}/></div>
+              </div>;
+            })}
+          </div>
+          <div className="ops-delivery-axis"><span>{deliveryAnalytics.hourly.length ? new Date(deliveryAnalytics.hourly[0].hour).toLocaleTimeString([], { hour: '2-digit' }) : ''}</span><span>Now</span></div>
+          <div className="ops-status-row"><span>Queue delays recorded (process lifetime)</span><b>{liveHealth && typeof (liveHealth as LiveHealth & { trafficGovernor?: { totalDelayed?: number } }).trafficGovernor?.totalDelayed === 'number' ? (liveHealth as LiveHealth & { trafficGovernor?: { totalDelayed?: number } }).trafficGovernor!.totalDelayed!.toLocaleString() : 'Not exposed'}</b></div>
+          {Object.keys(deliveryAnalytics.failure_codes).length > 0 && <div className="ops-delivery-codes"><strong>Failure codes</strong>{Object.entries(deliveryAnalytics.failure_codes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([code, count]) => <div key={code}><code>{code}</code><b>{count}</b></div>)}</div>}
+          {deliveryAnalytics.last_failure && <div className="ops-delivery-last-failure"><strong>Latest failure</strong><span>{deliveryAnalytics.last_failure.code} · {new Date(deliveryAnalytics.last_failure.at).toLocaleString()}</span><small>{deliveryAnalytics.last_failure.elapsed_ms.toLocaleString()} ms to failure{deliveryAnalytics.last_failure.attachment ? ' · attachment' : ''}</small></div>}
+          <p className="ops-footnote">{deliveryAnalytics.note} Counts in the chart cover recorded outcomes, not incoming messages.</p>
+        </> : <div className="ops-empty-state"><Activity size={23}/><strong>{deliveryAnalyticsError ? 'Delivery metrics unavailable' : 'Loading delivery metrics'}</strong><span>{deliveryAnalyticsError || 'Waiting for the authenticated delivery analytics endpoint.'}</span></div>}
+        {deliveryAnalyticsError && deliveryAnalytics && <p className="ops-health-error" role="status">{deliveryAnalyticsError} Showing the last successful snapshot.</p>}
+      </Panel>
+      </div>
+
       <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
         <p className="ops-copy">Recent bot events and dashboard actions.</p>
