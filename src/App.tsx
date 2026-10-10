@@ -1088,7 +1088,7 @@ return (
             <LiveEventFeed events={events.slice(0, 8)} />
           </div>
 
-          <OperationsHub />
+          <OperationsHub dashboardKey={dashboardKey} events={events} />
         </section>
       )}
     </main>
