@@ -361,7 +361,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
         <p className="ops-copy">Local preference history plus server-originated operational events.</p>
-        {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>) : null}
+        {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>)}</div> : null}
         {auditRows.slice(0, 4).map((row, i) => <div key={row.at + i} className="ops-audit-list"><div><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div></div>)}
         {!events.length && !auditRows.length && <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No actions recorded</strong><span>Live server events and local preference changes appear here.</span></div>}
         <p className="ops-footnote">Server events are live; browser preference history remains local and is not a tamper-proof security audit.</p>
