@@ -1,0 +1,69 @@
+/* Live reliability indicators and the compact command preview treatment. */
+.ops-health-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 12px;
+  background: rgba(0,0,0,.22);
+}
+.ops-health-summary > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ops-health-label {
+  color: rgba(255,255,255,.42);
+  font-size: 10px;
+}
+.ops-health-summary strong {
+  color: rgba(255,255,255,.88);
+  font-size: 15px;
+  font-weight: 600;
+}
+.ops-health-pill {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+.ops-health-pill.is-good {
+  color: #83e6b0;
+  border-color: rgba(83,210,143,.25);
+  background: rgba(42,163,100,.1);
+}
+.ops-health-pill.is-bad {
+  color: #ff8a98;
+  border-color: rgba(255,90,110,.28);
+  background: rgba(255,70,90,.1);
+}
+.ops-health-pill.is-pending {
+  color: rgba(255,255,255,.55);
+  background: rgba(255,255,255,.035);
+}
+.ops-health-error {
+  margin: 8px 0;
+  color: #ff9aa5;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ops-code-preview {
+  border: 1px solid rgba(255,255,255,.1) !important;
+  border-radius: 10px !important;
+  background: rgba(0,0,0,.3) !important;
+  box-shadow: none !important;
+}
+.ops-code-preview > span {
+  color: rgba(255,255,255,.38) !important;
+  letter-spacing: .07em !important;
+}
+.ops-code-preview > code {
+  color: rgba(255,255,255,.82) !important;
+}
