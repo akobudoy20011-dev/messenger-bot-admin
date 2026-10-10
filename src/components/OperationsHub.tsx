@@ -52,10 +52,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [selectedGroup, setSelectedGroup] = useState('');
   const [job, setJob] = useState<Job | null>(null);
   const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
-  const [groupStatus, setGroupStatus] = useState('Connecting to the bot API…');
+  const [groupStatus, setGroupStatus] = useState('Connecting to the bot…');
   const [busy, setBusy] = useState(false);
   const [deployment, setDeployment] = useState<{ configured: boolean; restart_enabled: boolean; message: string; version?: string | null; uptime_seconds?: number } | null>(null);
-  const [deploymentStatus, setDeploymentStatus] = useState('Checking deployment integration…');
+  const [deploymentStatus, setDeploymentStatus] = useState('Checking bot status…');
   const [locationStatus, setLocationStatus] = useState('Location has not been shared.');
   const [locationBusy, setLocationBusy] = useState(false);
   const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
@@ -71,13 +71,16 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(String(payload.error || 'Bot API returned ' + response.status));
+    if (!response.ok) {
+      if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
+      throw new Error(String(payload.error || 'Bot API returned ' + response.status));
+    }
     return payload;
   }, [dashboardKey]);
 
   const refreshGroups = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
-      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'VITE_ECLIPSE_API_URL is not configured.');
+      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
     try {
@@ -160,7 +163,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   useEffect(() => {
     if (!dashboardKey || !API_URL) {
-      setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
+      setAppearanceSyncStatus('Saved in this browser. Connect the bot API to sync across devices.');
       return;
     }
     let cancelled = false;
@@ -175,7 +178,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         setAppearanceSyncStatus('No server preferences saved yet; browser preferences are active.');
       }
     }).catch(error => {
-      if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Browser copy active; server sync unavailable: ' + error.message : 'Browser copy active; server sync unavailable.');
+      if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Saved in this browser; sync failed: ' + error.message : 'Saved in this browser; sync failed.');
     });
     return () => { cancelled = true; };
   }, [dashboardKey, request]);
@@ -209,7 +212,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         await request('/api/dashboard/preferences/appearance', 'PUT', { appearance });
         setAppearanceSyncStatus('Saved to this browser and the bot database.');
       } catch (error) {
-        setAppearanceSyncStatus(error instanceof Error ? 'Saved locally; server sync failed: ' + error.message : 'Saved locally; server sync failed.');
+        setAppearanceSyncStatus(error instanceof Error ? 'Saved here, but sync failed: ' + error.message : 'Saved here, but sync failed.');
       }
     } catch {
       setApiError('Browser storage is unavailable; appearance preferences could not be saved.');
@@ -350,8 +353,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
-      <Panel title="SetNN visual controller" eyebrow="BOT CONTROL" icon={Clock3}>
-        <p className="ops-copy">Set a nickname for members of one live Messenger group. Existing server-side owner checks, rate-limit cooldowns and checkpoints remain active.</p>
+      <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
+        <p className="ops-copy">Change the nickname for members of the selected Messenger group.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
             <option value="">Select a recently observed group</option>
@@ -361,7 +364,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote">{groupStatus}</p>
         <label className="ops-label">Nickname<input value={nickname} maxLength={80} onChange={e => setNickname(e.target.value)} placeholder="Nickname for members" /></label>
         <label className="ops-label">Interval <strong>{interval}s</strong><input type="range" min={2} max={60} value={interval} onChange={e => setInterval(Number(e.target.value))}/></label>
-        <div className="ops-code-preview"><span>COMMAND PREVIEW</span><code>{preview}</code></div>
+        <div className="ops-code-preview"><span>PREVIEW</span><code>{preview}</code></div>
         <div className="ops-button-row">
           <button className="ops-button" onClick={runSetNN} disabled={busy || !dashboardKey || !selectedGroup || !nickname.trim() || job?.status === 'running'}><Play size={14}/> Start job</button>
           <button className="ops-button ops-button-muted" onClick={stopSetNN} disabled={busy || job?.status !== 'running'}><Square size={13}/> Stop</button>
@@ -375,7 +378,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
-        <p className="ops-copy">Dispatch only verified read-only commands to a selected Messenger conversation.</p>
+        <p className="ops-copy">Run a supported command in the selected group.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
             <option value="">Select a recently observed group</option>
@@ -395,7 +398,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        {groups.length ? <div className="ops-audit-list">{groups.slice(0, 6).map(group => <button key={group.thread_id} className="ops-status-row" onClick={() => setSelectedGroup(group.thread_id)}><span>{group.name}<small>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small></span><b>{selectedGroup === group.thread_id ? 'Selected' : 'Select'}</b></button>)}</div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups returned</strong><span>{groupStatus}</span></div>}
+        {groups.length ? <div className="ops-audit-list">{groups.slice(0, 6).map(group => <button key={group.thread_id} className="ops-status-row" onClick={() => setSelectedGroup(group.thread_id)}><span>{group.name}<small>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small></span><b>{selectedGroup === group.thread_id ? 'Selected' : 'Select'}</b></button>)}</div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
         <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
       </Panel>
 
@@ -406,7 +409,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
         <p className="ops-footnote">{deploymentStatus}</p>
         <button className="ops-button" onClick={restartDeployment} disabled={busy || !deployment?.restart_enabled}><RotateCcw size={14}/> Restart Render service</button>
-        <p className="ops-footnote">Restart is enabled only when RENDER_API_KEY (or RENDER_API_TOKEN) and RENDER_SERVICE_ID are configured on the bot server.</p>
+        <p className="ops-footnote">To enable restarts, add the Render API key and service ID to the bot's environment.</p>
       </Panel>
 
       </div>
@@ -424,11 +427,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
-        <p className="ops-copy">Local preference history plus server-originated operational events.</p>
+        <p className="ops-copy">Recent bot events and dashboard actions.</p>
         {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>)}</div> : null}
         {auditRows.slice(0, 4).map((row, i) => <div key={row.at + i} className="ops-audit-list"><div><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div></div>)}
         {!events.length && !auditRows.length && <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No actions recorded</strong><span>Live server events and local preference changes appear here.</span></div>}
-        <p className="ops-footnote">Server events are live; browser preference history remains local and is not a tamper-proof security audit.</p>
+        <p className="ops-footnote">Bot events come from the server. Dashboard-only changes are saved in this browser.</p>
       </Panel>
 
       </div>
@@ -442,7 +445,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
       <Panel title="Backup & recovery" eyebrow="CONFIGURATION" icon={Archive}>
-        <p className="ops-copy">Export dashboard appearance preferences only. Facebook session data, cookies, tokens and bot secrets are never included.</p>
+        <p className="ops-copy">Export or import your dashboard appearance settings.</p>
         <div className="ops-button-row">
           <button className="ops-button" onClick={exportPreferences}><Database size={14}/> Export preferences</button>
           <label className="ops-button ops-button-muted">Import preferences<input className="hidden" type="file" accept="application/json,.json" onChange={async e => {
@@ -466,7 +469,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             }
           }}/></label>
         </div>
-        <p className="ops-footnote">Exports contain dashboard appearance only, never Facebook cookies, session state, API keys, or bot secrets. Session persistence remains managed by the bot and is not modified by this backup.</p>
+        <p className="ops-footnote">These files contain appearance settings only.</p>
       </Panel>
 
       </div>
