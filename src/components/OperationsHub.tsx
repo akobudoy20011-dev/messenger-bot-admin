@@ -576,7 +576,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-status-row"><span>Watchdog mode</span><b>{liveHealth?.watchdog?.mode ? liveHealth.watchdog.mode.toUpperCase() : 'Unknown'}</b></div>
         <div className="ops-status-row"><span>Listener activity</span><b>{typeof liveHealth?.watchdog?.listenerActivityAgeMs === 'number' && liveHealth.watchdog.messengerConnected ? (Math.floor(liveHealth.watchdog.listenerActivityAgeMs / 1000) + 's ago') : 'No recent activity'}</b></div>
         {healthError && <p className="ops-health-error" role="status">{healthError}</p>}
-        <p className="ops-footnote">Last checked: {healthCheckedAt ? new Date(healthCheckedAt).toLocaleTimeString() : 'not yet checked'} · refreshes every 30 seconds</p>
+        <p className="ops-footnote">Last successful response: {healthCheckedAt ? new Date(healthCheckedAt).toLocaleTimeString() : 'none yet'} · refreshes every 30 seconds</p>
         <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
         <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
         <p className="ops-footnote">{deploymentStatus}</p>
