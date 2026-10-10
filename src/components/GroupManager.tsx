@@ -1,0 +1,163 @@
+import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Check, RotateCcw, Search } from 'lucide-react';
+import './GroupManager.css';
+
+export type Group = {
+  thread_id: string;
+  name: string;
+  participant_count: number;
+  last_seen_at: string | null;
+  bot_enabled?: boolean;
+  roast_enabled?: boolean;
+  slash_pool_enabled?: boolean;
+  fun_enabled?: boolean;
+  target_user_id?: string | null;
+  bang_enabled?: boolean;
+  target_set_at?: string | null;
+};
+export type GroupMember = { user_id: string; name: string };
+type SettingKey = 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled';
+
+type Props = {
+  groups: Group[];
+  selectedGroup: string;
+  onSelect: (threadId: string) => void;
+  busy: boolean;
+  locked: boolean;
+  onToggle: (group: Group, key: SettingKey, label: string) => void;
+  members: GroupMember[];
+  selectedTargetId: string;
+  onPickTarget: (userId: string) => void;
+  bangEnabled: boolean;
+  onSaveTarget: (bang?: boolean) => void;
+  onClearTarget: () => void;
+  targetStatus: string;
+  groupStatus: string;
+  onRefresh: () => void;
+};
+
+function timeAgo(iso: string | null) {
+  if (!iso) return 'in inbox';
+  const date = new Date(iso).getTime();
+  if (!Number.isFinite(date)) return 'last seen unknown';
+  const mins = Math.max(0, Math.round((Date.now() - date) / 60000));
+  if (mins < 1) return 'active now';
+  if (mins < 60) return mins + 'm ago';
+  if (mins < 1440) return Math.round(mins / 60) + 'h ago';
+  return Math.round(mins / 1440) + 'd ago';
+}
+
+function Switch({ on, onClick, disabled, label }: {
+  on: boolean; onClick: () => void; disabled: boolean; label: string;
+}) {
+  return <button type="button" role="switch" aria-checked={on} aria-label={label}
+    className="gm-switch" onClick={onClick} disabled={disabled}><span /></button>;
+}
+
+function Chip({ on, onClick, disabled, children, title }: {
+  on: boolean; onClick: () => void; disabled: boolean; children: ReactNode; title?: string;
+}) {
+  return <button type="button" className={'gm-chip' + (on ? ' is-on' : '')}
+    aria-pressed={on} onClick={onClick} disabled={disabled} title={title}>{children}</button>;
+}
+
+export default function GroupManager(p: Props) {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'all' | 'active' | 'inbox'>('all');
+  const [memberQuery, setMemberQuery] = useState('');
+  const off = p.busy || p.locked;
+
+  const visible = useMemo(() => p.groups.filter(g => {
+    if (filter === 'active' && !g.last_seen_at) return false;
+    if (filter === 'inbox' && g.last_seen_at) return false;
+    return g.name.toLowerCase().includes(query.trim().toLowerCase());
+  }), [p.groups, query, filter]);
+
+  const filteredMembers = useMemo(() => {
+    const q = memberQuery.trim().toLowerCase();
+    return q ? p.members.filter(m => m.name.toLowerCase().includes(q)) : p.members;
+  }, [p.members, memberQuery]);
+
+  return <div className="gm">
+    <div className="gm-tools">
+      <label className="gm-search"><Search size={15} />
+        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search groups" aria-label="Search groups" />
+      </label>
+      <div className="gm-filters" role="tablist" aria-label="Filter groups">
+        {(['all', 'active', 'inbox'] as const).map(f =>
+          <button key={f} type="button" role="tab" aria-selected={filter === f}
+            className={filter === f ? 'is-on' : ''} onClick={() => setFilter(f)}>
+            {f === 'all' ? 'All' : f === 'active' ? 'Active' : 'In inbox'}
+          </button>)}
+      </div>
+    </div>
+
+    {visible.length === 0 && <p className="gm-empty">{p.groups.length ? 'No groups match.' : p.groupStatus}</p>}
+
+    <div className="gm-list">
+      {visible.map(group => {
+        const open = p.selectedGroup === group.thread_id;
+        const botOn = group.bot_enabled !== false;
+        const hasTarget = !!group.target_user_id;
+        return <article key={group.thread_id} className={'gm-card' + (open ? ' is-open' : '') + (botOn ? '' : ' is-off')}>
+          <div className="gm-head">
+            <button type="button" className="gm-name" onClick={() => p.onSelect(group.thread_id)} aria-expanded={open}>
+              <strong>{group.name}</strong>
+              <small>{group.participant_count} members · {timeAgo(group.last_seen_at)}</small>
+            </button>
+            <Switch on={botOn} disabled={off} label={'Bot in ' + group.name}
+              onClick={() => p.onToggle(group, 'bot_enabled', 'main bot')} />
+          </div>
+
+          <div className="gm-body"><div className="gm-body-inner">
+            <div className="gm-chips">
+              <Chip on={group.roast_enabled !== false} disabled={off}
+                onClick={() => p.onToggle(group, 'roast_enabled', '/ Banat')}>/ Banat</Chip>
+              <Chip on={group.slash_pool_enabled === true} disabled={off}
+                onClick={() => p.onToggle(group, 'slash_pool_enabled', '\\ Banat')}>{'\\'} Banat</Chip>
+              <Chip on={group.fun_enabled !== false} disabled={off}
+                onClick={() => p.onToggle(group, 'fun_enabled', 'games')}>Games</Chip>
+            </div>
+
+            <div className="gm-target">
+              <div className="gm-target-head">
+                <strong>Banat target</strong>
+                <span className={hasTarget ? 'is-on' : ''}>{hasTarget ? 'Active' : 'None'}</span>
+              </div>
+              <label className="gm-search gm-search-sm"><Search size={14} />
+                <input value={memberQuery} onChange={e => setMemberQuery(e.target.value)}
+                  placeholder={'Search ' + p.members.length + ' members'} aria-label="Search group members" />
+              </label>
+              <ul className="gm-members">
+                {filteredMembers.map(m => <li key={m.user_id}>
+                  <button type="button" className={p.selectedTargetId === m.user_id ? 'is-picked' : ''}
+                    onClick={() => p.onPickTarget(m.user_id)}>
+                    <span>{m.name}</span>{p.selectedTargetId === m.user_id && <Check size={15} />}
+                  </button>
+                </li>)}
+                {!filteredMembers.length && <li className="gm-empty">No members found.</li>}
+              </ul>
+              <div className="gm-actions">
+                <button type="button" className="gm-btn is-primary" onClick={() => p.onSaveTarget()}
+                  disabled={off || !p.selectedTargetId}>Set target</button>
+                <button type="button" className="gm-btn" onClick={p.onClearTarget}
+                  disabled={off || !hasTarget}>Clear</button>
+              </div>
+              <div className="gm-row">
+                <div><strong>! Jaiden mode</strong><small>Messages starting with ! trigger the Jaiden replies for this target.</small></div>
+                <Switch on={p.bangEnabled} disabled={off || !p.selectedTargetId}
+                  label="Jaiden mode" onClick={() => p.onSaveTarget(!p.bangEnabled)} />
+              </div>
+              <p className="gm-note">{p.targetStatus}</p>
+            </div>
+          </div></div>
+        </article>;
+      })}
+    </div>
+
+    <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy}>
+      <RotateCcw size={13} /> Refresh groups
+    </button>
+  </div>;
+}
