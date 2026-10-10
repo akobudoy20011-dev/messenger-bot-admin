@@ -67,3 +67,84 @@
 .ops-code-preview > code {
   color: rgba(255,255,255,.82) !important;
 }
+
+
+/* Searchable, actionable event diagnostics. */
+.ops-diagnostic-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(125px, .7fr) auto;
+  gap: 8px;
+  margin: 12px 0;
+}
+.ops-diagnostic-toolbar input,
+.ops-diagnostic-toolbar select {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  color: rgba(255,255,255,.82);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 9px;
+  background: rgba(0,0,0,.28);
+  font-size: 11px;
+}
+.ops-diagnostic-event {
+  margin: 8px 0;
+  padding: 11px 12px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  background: rgba(0,0,0,.17);
+  min-width: 0;
+}
+.ops-diagnostic-event-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ops-diagnostic-event-head > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ops-diagnostic-event-head strong {
+  color: rgba(255,255,255,.8);
+  font-size: 11px;
+  text-transform: capitalize;
+}
+.ops-diagnostic-event time {
+  color: rgba(255,255,255,.38);
+  font-size: 10px;
+}
+.ops-diagnostic-event p {
+  margin: 8px 0 0;
+  color: rgba(255,255,255,.68);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ops-diagnostic-event details {
+  margin-top: 9px;
+  color: rgba(255,255,255,.5);
+  font-size: 10px;
+}
+.ops-diagnostic-event summary {
+  cursor: pointer;
+  user-select: none;
+}
+.ops-diagnostic-event pre {
+  max-height: 220px;
+  overflow: auto;
+  margin-top: 7px;
+  padding: 9px;
+  color: rgba(255,255,255,.68);
+  background: rgba(0,0,0,.28);
+  border-radius: 7px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 10px;
+}
+@media (max-width: 520px) {
+  .ops-diagnostic-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
