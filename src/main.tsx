@@ -5,6 +5,7 @@ import './index.css';
 import './eclipse-foundation.css';
 import './deadpool-background.css';
 import './deadpool-override.css';
+import './operations-hub.css';
 
 const root = document.getElementById('root');
 
