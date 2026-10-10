@@ -50,7 +50,10 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
   });
 
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
+  if (!response.ok) {
+    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
+    throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
+  }
   return payload;
 }
 
