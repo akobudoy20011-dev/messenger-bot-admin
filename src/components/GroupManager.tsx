@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Check, RotateCcw, Search } from 'lucide-react';
+import { Check, RotateCcw, Search, X } from 'lucide-react';
 import './GroupManager.css';
 
 export type Group = {
@@ -66,6 +66,7 @@ export default function GroupManager(p: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'all' | 'active' | 'inbox'>('all');
   const [memberQuery, setMemberQuery] = useState('');
+  const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const off = p.busy || p.locked;
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -125,19 +126,10 @@ export default function GroupManager(p: Props) {
                 <strong>Banat target</strong>
                 <span className={hasTarget ? 'is-on' : ''}>{hasTarget ? 'Active' : 'None'}</span>
               </div>
-              <label className="gm-search gm-search-sm"><Search size={14} />
-                <input value={memberQuery} onChange={e => setMemberQuery(e.target.value)}
-                  placeholder={'Search ' + p.members.length + ' members'} aria-label="Search group members" />
-              </label>
-              <ul className="gm-members">
-                {filteredMembers.map(m => <li key={m.user_id}>
-                  <button type="button" className={p.selectedTargetId === m.user_id ? 'is-picked' : ''}
-                    onClick={() => p.onPickTarget(m.user_id)}>
-                    <span>{m.name}</span>{p.selectedTargetId === m.user_id && <Check size={15} />}
-                  </button>
-                </li>)}
-                {!filteredMembers.length && <li className="gm-empty">No members found.</li>}
-              </ul>
+              <button type="button" className="gm-target-picker-trigger" onClick={() => setTargetPickerOpen(true)}>
+                <span><Search size={15} />{p.members.find(m => m.user_id === p.selectedTargetId)?.name || 'Choose a member'}</span>
+                <span className="gm-target-picker-meta">{p.members.length} members <span aria-hidden="true">›</span></span>
+              </button>
               <div className="gm-actions">
                 <button type="button" className="gm-btn is-primary" onClick={() => p.onSaveTarget()}
                   disabled={off || !p.selectedTargetId}>Set target</button>
@@ -156,6 +148,27 @@ export default function GroupManager(p: Props) {
       })}
     </div>
 
+      {targetPickerOpen && <div className="gm-sheet-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setTargetPickerOpen(false); }}>
+        <section className="gm-sheet" role="dialog" aria-modal="true" aria-labelledby="gm-sheet-title">
+          <div className="gm-sheet-head">
+            <div><span className="gm-sheet-eyebrow">BANAT TARGET</span><h3 id="gm-sheet-title">Choose a member</h3></div>
+            <button type="button" className="gm-sheet-close" aria-label="Close member picker" onClick={() => setTargetPickerOpen(false)}><X size={18} /></button>
+          </div>
+          <label className="gm-search"><Search size={15} />
+            <input autoFocus value={memberQuery} onChange={e => setMemberQuery(e.target.value)}
+              placeholder={'Search ' + p.members.length + ' members'} aria-label="Search group members" />
+          </label>
+          <ul className="gm-members">
+            {filteredMembers.map(m => <li key={m.user_id}>
+              <button type="button" className={p.selectedTargetId === m.user_id ? 'is-picked' : ''}
+                onClick={() => { p.onPickTarget(m.user_id); setTargetPickerOpen(false); }}>
+                <span>{m.name}</span>{p.selectedTargetId === m.user_id && <Check size={15} />}
+              </button>
+            </li>)}
+            {!filteredMembers.length && <li className="gm-empty">No members found.</li>}
+          </ul>
+        </section>
+      </div>}
     <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy}>
       <RotateCcw size={13} /> Refresh groups
     </button>
