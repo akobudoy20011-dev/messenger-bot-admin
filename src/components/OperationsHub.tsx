@@ -330,7 +330,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
-        <p className="ops-copy">Dispatch only allowlisted low-risk commands to a selected Messenger conversation.</p>
+        <p className="ops-copy">Dispatch only verified read-only commands to a selected Messenger conversation.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
             <option value="">Select a recently observed group</option>
@@ -339,7 +339,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         </label>
         <label className="ops-label">Supported command
           <select value={command} onChange={e => setCommand(e.target.value)}>
-            <option value=".help">.help</option><option value=".ping">.ping</option><option value=".uptime">.uptime</option><option value=".status">.status</option>
+            <option value="!help">!help</option><option value="!ping">!ping</option><option value="!rpg help">!rpg help</option>
           </select>
         </label>
         <div className="ops-code-preview"><span>COMMAND</span><code>{command}</code></div>
