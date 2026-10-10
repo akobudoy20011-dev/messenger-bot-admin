@@ -419,8 +419,30 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       <Panel title="Backup & recovery" eyebrow="CONFIGURATION" icon={Archive}>
         <p className="ops-copy">Export dashboard appearance preferences only. Facebook session data, cookies, tokens and bot secrets are never included.</p>
-        <button className="ops-button" onClick={exportPreferences}><Database size={14}/> Export preferences</button>
-        <p className="ops-footnote">The existing Messenger session persistence remains managed by the bot and is not modified by this dashboard backup.</p>
+        <div className="ops-button-row">
+          <button className="ops-button" onClick={exportPreferences}><Database size={14}/> Export preferences</button>
+          <label className="ops-button ops-button-muted">Import preferences<input className="hidden" type="file" accept="application/json,.json" onChange={async e => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (!file) return;
+            try {
+              const parsed = JSON.parse(await file.text()) as Partial<Appearance>;
+              const next = { ...defaults, ...parsed };
+              if (!Number.isInteger(next.overlay) || next.overlay < 35 || next.overlay > 95 ||
+                  !Number.isInteger(next.glass) || next.glass < 45 || next.glass > 95 ||
+                  !/^#[0-9a-f]{6}$/i.test(next.accent) || typeof next.compact !== 'boolean') {
+                throw new Error('The file does not contain valid dashboard appearance preferences.');
+              }
+              setAppearance(next);
+              setApiError('');
+              setAppearanceSyncStatus('Imported preferences into the editor. Press Save appearance to persist them.');
+              recordAudit('Imported dashboard appearance preferences');
+            } catch (error) {
+              setApiError(error instanceof Error ? error.message : 'Could not import preferences.');
+            }
+          }}/></label>
+        </div>
+        <p className="ops-footnote">Exports contain dashboard appearance only, never Facebook cookies, session state, API keys, or bot secrets. Session persistence remains managed by the bot and is not modified by this backup.</p>
       </Panel>
 
       <Panel title="Location-aware activity" eyebrow="ANALYTICS" icon={MapPin}>
