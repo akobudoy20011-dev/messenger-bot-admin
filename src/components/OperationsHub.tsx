@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_set_at?: string | null };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
@@ -53,6 +53,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [selectedGroup, setSelectedGroup] = useState('');
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [selectedTargetId, setSelectedTargetId] = useState('');
+  const [selectedBangEnabled, setSelectedBangEnabled] = useState(false);
   const [targetStatus, setTargetStatus] = useState('Choose a group to manage its Banat target.');
   const [job, setJob] = useState<Job | null>(null);
   const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
@@ -129,7 +130,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } finally { setBusy(false); }
   };
 
-  const saveBanatTarget = async () => {
+  const saveBanatTarget = async (bangEnabled = selectedBangEnabled) => {
     if (!selectedGroup || !selectedTargetId) {
       setTargetStatus('Choose a group member first.');
       return;
@@ -138,11 +139,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     setBusy(true);
     setApiError('');
     try {
-      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'PUT', { target_user_id: selectedTargetId });
+      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'PUT', { target_user_id: selectedTargetId, bang_enabled: bangEnabled });
       setGroups(current => current.map(item => item.thread_id === selectedGroup
-        ? { ...item, target_user_id: payload.target_user_id, target_set_at: payload.target_set_at || null }
+        ? { ...item, target_user_id: payload.target_user_id, bang_enabled: payload.bang_enabled === true, target_set_at: payload.target_set_at || null }
         : item));
-      setTargetStatus('Target saved for ' + (group?.name || 'this group') + '. It stays active until cleared.');
+      setSelectedBangEnabled(payload.bang_enabled === true);
+      setTargetStatus('Target saved for ' + (group?.name || 'this group') + (payload.bang_enabled === true ? '. ! Jaiden mode is ON.' : '. ! Jaiden mode is OFF.'));
       recordAudit('Set Banat target in ' + (group?.name || selectedGroup));
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not save Banat target.');
@@ -157,9 +159,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     try {
       await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'DELETE');
       setGroups(current => current.map(item => item.thread_id === selectedGroup
-        ? { ...item, target_user_id: null, target_set_at: null }
+        ? { ...item, target_user_id: null, bang_enabled: false, target_set_at: null }
         : item));
-      setTargetStatus('Banat target cleared for ' + (group?.name || 'this group') + '.');
+      setSelectedBangEnabled(false);
+      setTargetStatus('Banat target and ! Jaiden mode cleared for ' + (group?.name || 'this group') + '.');
       recordAudit('Cleared Banat target in ' + (group?.name || selectedGroup));
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not clear Banat target.');
@@ -215,7 +218,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     return () => window.clearInterval(timer);
   }, [refreshGroups, refreshDeployment]);
 
-  const selectedTargetFromGroup = groups.find(group => group.thread_id === selectedGroup)?.target_user_id || '';
+  const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
+  const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
+  const selectedBangFromGroup = selectedGroupRecord?.bang_enabled === true;
 
   useEffect(() => {
     if (!selectedGroup || !dashboardKey || !API_URL) {
@@ -225,6 +230,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
     let cancelled = false;
     setSelectedTargetId(selectedTargetFromGroup);
+    setSelectedBangEnabled(selectedBangFromGroup);
     setGroupMembers([]);
     void request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members')
       .then(payload => {
@@ -238,7 +244,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         if (!cancelled) setTargetStatus(error instanceof Error ? error.message : 'Could not load group members.');
       });
     return () => { cancelled = true; };
-  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup]);
+  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup]);
 
   useEffect(() => {
     void refreshJob();
@@ -524,8 +530,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               </select>
               <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                 <button type="button" className="ops-button" onClick={() => void saveBanatTarget()} disabled={busy || !dashboardKey || !selectedTargetId}>Set target</button>
+                <button type="button" className={'ops-button ' + (selectedBangEnabled ? '' : 'ops-button-muted')} onClick={() => void saveBanatTarget(!selectedBangEnabled)} disabled={busy || !dashboardKey || !selectedTargetId} aria-pressed={selectedBangEnabled} title="When enabled, messages starting with ! trigger the Jaiden pool for this target">{selectedBangEnabled ? '! Jaiden ON' : '! Jaiden OFF'}</button>
                 <button type="button" className="ops-button ops-button-muted" onClick={() => void clearBanatTarget()} disabled={busy || !dashboardKey || !group.target_user_id}>Clear target</button>
               </div>
+              <p className="ops-footnote">When ! Jaiden is ON, any message beginning with ! triggers the Jaiden reply pool for the selected member. The trigger setting is saved with the target.</p>
               <p className="ops-footnote">{targetStatus}</p>
             </div>}
           </div>)}
