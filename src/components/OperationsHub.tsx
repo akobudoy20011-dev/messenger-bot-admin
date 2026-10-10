@@ -215,6 +215,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     return () => window.clearInterval(timer);
   }, [refreshGroups, refreshDeployment]);
 
+  const selectedTargetFromGroup = groups.find(group => group.thread_id === selectedGroup)?.target_user_id || '';
+
   useEffect(() => {
     if (!selectedGroup || !dashboardKey || !API_URL) {
       setGroupMembers([]);
@@ -222,14 +224,13 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       return;
     }
     let cancelled = false;
-    const selected = groups.find(group => group.thread_id === selectedGroup);
-    setSelectedTargetId(selected?.target_user_id || '');
+    setSelectedTargetId(selectedTargetFromGroup);
     setGroupMembers([]);
     void request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members')
       .then(payload => {
         if (cancelled) return;
         setGroupMembers(Array.isArray(payload.members) ? payload.members as GroupMember[] : []);
-        setTargetStatus(selected?.target_user_id
+        setTargetStatus(selectedTargetFromGroup
           ? 'A target is active until you clear it.'
           : 'No permanent target is set for this group.');
       })
@@ -237,7 +238,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         if (!cancelled) setTargetStatus(error instanceof Error ? error.message : 'Could not load group members.');
       });
     return () => { cancelled = true; };
-  }, [selectedGroup, dashboardKey, request, groups.map(group => group.thread_id + ':' + (group.target_user_id || '')).join('|')]);
+  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup]);
 
   useEffect(() => {
     void refreshJob();
