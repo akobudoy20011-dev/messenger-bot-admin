@@ -4,6 +4,7 @@ import {
   Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
+import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
 type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
@@ -11,6 +12,23 @@ type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
+type LiveHealth = {
+  ok: boolean;
+  botDisabled?: boolean;
+  botPaused?: boolean;
+  uptime?: number;
+  database?: boolean | null;
+  timestamp?: string;
+  watchdog?: {
+    ok?: boolean;
+    mode?: string;
+    messengerConnected?: boolean;
+    listenerActivityAgeMs?: number;
+    eventLoopAgeMs?: number;
+    consecutiveFailures?: number;
+    startupGrace?: boolean;
+  };
+};
 
 const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
@@ -62,6 +80,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [busy, setBusy] = useState(false);
   const [deployment, setDeployment] = useState<{ configured: boolean; restart_enabled: boolean; message: string; version?: string | null; uptime_seconds?: number } | null>(null);
   const [deploymentStatus, setDeploymentStatus] = useState('Checking bot status…');
+  const [liveHealth, setLiveHealth] = useState<LiveHealth | null>(null);
+  const [healthCheckedAt, setHealthCheckedAt] = useState<string | null>(null);
+  const [healthError, setHealthError] = useState('');
   const [locationStatus, setLocationStatus] = useState('Location has not been shared.');
   const [locationBusy, setLocationBusy] = useState(false);
   const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
@@ -181,6 +202,25 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
   }, [dashboardKey, request, selectedGroup]);
 
+  const refreshLiveHealth = useCallback(async () => {
+    if (!API_URL) {
+      setHealthError('Bot API URL is not configured.');
+      return;
+    }
+    try {
+      const response = await fetch(API_URL + '/health', { cache: 'no-store' });
+      const payload = await response.json().catch(() => null) as LiveHealth | null;
+      if (!payload || typeof payload.ok !== 'boolean') {
+        throw new Error('Health endpoint returned an unreadable response.');
+      }
+      setLiveHealth(payload);
+      setHealthCheckedAt(new Date().toISOString());
+      setHealthError(response.ok ? '' : 'Health endpoint reports a degraded service (HTTP ' + response.status + ').');
+    } catch (error) {
+      setHealthError(error instanceof Error ? error.message : 'Live health check failed.');
+    }
+  }, []);
+
   const refreshDeployment = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
       setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
@@ -212,12 +252,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   useEffect(() => {
     void refreshGroups();
     void refreshDeployment();
+    void refreshLiveHealth();
     const timer = window.setInterval(() => {
       void refreshGroups();
       void refreshDeployment();
+      void refreshLiveHealth();
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [refreshGroups, refreshDeployment]);
+  }, [refreshGroups, refreshDeployment, refreshLiveHealth]);
 
   const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
   const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
@@ -524,6 +566,16 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
+        <div className="ops-health-summary">
+          <div><span className="ops-health-label">Live process check</span><strong>{liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
+          <span className={'ops-health-pill ' + (liveHealth ? (liveHealth.ok ? 'is-good' : 'is-bad') : (healthError ? 'is-bad' : 'is-pending'))}>{liveHealth ? (liveHealth.ok ? 'HEALTHY' : 'DEGRADED') : (healthError ? 'OFFLINE' : 'CHECKING')}</span>
+        </div>
+        <div className="ops-status-row"><span>Messenger connection</span><b>{typeof liveHealth?.watchdog?.messengerConnected === 'boolean' ? (liveHealth.watchdog.messengerConnected ? 'Connected' : 'Disconnected') : 'Unknown'}</b></div>
+        <div className="ops-status-row"><span>Database</span><b>{liveHealth?.database === true ? 'Reachable' : liveHealth?.database === false ? 'Unavailable' : 'Unknown'}</b></div>
+        <div className="ops-status-row"><span>Watchdog mode</span><b>{liveHealth?.watchdog?.mode ? liveHealth.watchdog.mode.toUpperCase() : 'Unknown'}</b></div>
+        <div className="ops-status-row"><span>Listener activity</span><b>{typeof liveHealth?.watchdog?.listenerActivityAgeMs === 'number' && liveHealth.watchdog.messengerConnected ? (Math.floor(liveHealth.watchdog.listenerActivityAgeMs / 1000) + 's ago') : 'No recent activity'}</b></div>
+        {healthError && <p className="ops-health-error" role="status">{healthError}</p>}
+        <p className="ops-footnote">Last checked: {healthCheckedAt ? new Date(healthCheckedAt).toLocaleTimeString() : 'not yet checked'} · refreshes every 30 seconds</p>
         <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
         <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
         <p className="ops-footnote">{deploymentStatus}</p>
