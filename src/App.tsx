@@ -551,6 +551,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
+  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -819,6 +820,7 @@ export default function App() {
 
   const selectSection = (id: GalaxyNodeId) => {
     setActiveSection(id);
+    setWorkspace(id === 'overview' ? 'overview' : id === 'messenger' ? 'messenger' : id === 'logs' ? 'activity' : id === 'settings' ? 'operations' : 'modules');
     setPanelOpen(true);
     setMobileNavOpen(false);
   };
@@ -1007,7 +1009,15 @@ return (
             <div className="deadpool-stat"><span>UPTIME</span><b>{formatDuration(runtime?.uptime_seconds)}</b></div>
           </div>
 
-          <div className="deadpool-grid">
+          <nav className="deadpool-workspace-tabs" aria-label="Dashboard sections">
+            <button className={workspace === 'overview' ? 'is-active' : ''} onClick={() => { setWorkspace('overview'); setActiveSection('overview'); }}>Overview</button>
+            <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>
+            <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection('analytics'); }}>Modules</button>
+            <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>
+            <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
+          </nav>
+
+          <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
               <ConnectionCard
                 state={state}
@@ -1074,7 +1084,7 @@ return (
             </aside>
           </div>
 
-          {activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && snapshot && (
+          {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && snapshot && (
             <div className="deadpool-detail">
               <div className="deadpool-detail-head">
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
@@ -1084,11 +1094,13 @@ return (
             </div>
           )}
 
-          <div className="deadpool-events">
+          <div className="deadpool-events" style={{ display: workspace === 'overview' || workspace === 'activity' ? 'block' : 'none' }}>
             <LiveEventFeed events={events.slice(0, 8)} />
           </div>
 
-          <OperationsHub dashboardKey={dashboardKey} events={events} />
+          <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
+            <OperationsHub dashboardKey={dashboardKey} events={events} />
+          </div>
         </section>
       )}
     </main>
