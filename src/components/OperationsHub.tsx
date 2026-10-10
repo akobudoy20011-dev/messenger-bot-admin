@@ -11,7 +11,6 @@ type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
 
 const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
-const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
 const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
 const defaults: Appearance = { overlay: 76, accent: '#e8e8e8', glass: 78, compact: false };
@@ -145,6 +144,17 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     const timer = window.setInterval(() => void refreshJob(), 3000);
     return () => window.clearInterval(timer);
   }, [refreshJob]);
+
+  useEffect(() => {
+    if (!dashboardKey || !API_URL) return;
+    let cancelled = false;
+    void request('/api/dashboard/location').then(payload => {
+      if (cancelled || !payload.location) return;
+      setSharedLocation(payload.location);
+      setLocationStatus('Previously shared location is still in server memory.');
+    }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [dashboardKey, request]);
 
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
   const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
