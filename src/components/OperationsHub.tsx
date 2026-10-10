@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity, AlertTriangle, Archive, Check, ChevronDown, Clock3, Command,
-  Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck,
-  SlidersHorizontal, Users, WandSparkles, XCircle
+  Activity, AlertTriangle, Archive, Check, Clock3, Command,
+  Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Users
 } from 'lucide-react';
 
 type Appearance = {
@@ -47,6 +46,13 @@ export default function OperationsHub() {
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
   const [saved, setSaved] = useState(false);
   const [auditRows, setAuditRows] = useState<Array<{message:string;at:string}>>([]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
+    document.documentElement.style.setProperty('--ops-glass', String(appearance.glass / 100));
+    document.documentElement.style.setProperty('--ops-accent', appearance.accent);
+    document.documentElement.classList.toggle('ops-compact', appearance.compact);
+  }, [appearance]);
 
   useEffect(() => {
     try {
@@ -115,7 +121,7 @@ export default function OperationsHub() {
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
         <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
         <label className="ops-check"><input type="checkbox" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
-        <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => {setAppearance(defaults); document.documentElement.style.setProperty('--ops-overlay', String(defaults.overlay / 100)); document.documentElement.style.setProperty('--ops-glass', String(defaults.glass / 100)); document.documentElement.style.setProperty('--ops-accent', defaults.accent);}}><RotateCcw size={13}/> Reset</button></div>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => {setAppearance(defaults); document.documentElement.style.setProperty('--ops-overlay', String(defaults.overlay / 100)); document.documentElement.style.setProperty('--ops-glass', String(defaults.glass / 100)); document.documentElement.style.setProperty('--ops-accent', defaults.accent); document.documentElement.classList.remove('ops-compact');}}><RotateCcw size={13}/> Reset</button></div>
       </Panel>
 
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
