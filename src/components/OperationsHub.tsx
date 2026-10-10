@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, Archive, Check, Clock3, Command,
-  Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Users
+  Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 
-type Appearance = {
-  overlay: number;
-  accent: string;
-  glass: number;
-  compact: boolean;
-};
+type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string };
+type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
+type AuditRow = { message: string; at: string };
+type LiveEvent = { id: string; type: string; message: string; created_at: string };
 
+const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
+const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
 const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
 const defaults: Appearance = { overlay: 76, accent: '#e8e8e8', glass: 78, compact: false };
@@ -39,16 +40,81 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
   </section>;
 }
 
-export default function OperationsHub() {
+export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [command, setCommand] = useState('.help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
   const [saved, setSaved] = useState(false);
-  const [auditRows, setAuditRows] = useState<Array<{message:string;at:string}>>([]);
+  const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [job, setJob] = useState<Job | null>(null);
+  const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
+  const [groupStatus, setGroupStatus] = useState('Connecting to the bot API…');
+  const [busy, setBusy] = useState(false);
+  const [deployment, setDeployment] = useState<{ configured: boolean; restart_enabled: boolean; message: string; version?: string | null; uptime_seconds?: number } | null>(null);
+  const [deploymentStatus, setDeploymentStatus] = useState('Checking deployment integration…');
   const [locationStatus, setLocationStatus] = useState('Location has not been shared.');
   const [locationBusy, setLocationBusy] = useState(false);
-  const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;capturedAt:string}|null>(null);
+  const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
+  const [commandStatus, setCommandStatus] = useState('Choose a group and a supported command.');
+  const [apiError, setApiError] = useState('');
+
+  const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
+    if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
+    if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
+    const response = await fetch(API_URL + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload.error || 'Bot API returned ' + response.status));
+    return payload;
+  }, [dashboardKey]);
+
+  const refreshGroups = useCallback(async () => {
+    if (!dashboardKey || !API_URL) {
+      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'VITE_ECLIPSE_API_URL is not configured.');
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/groups');
+      const next = Array.isArray(payload.groups) ? payload.groups as Group[] : [];
+      setGroups(next);
+      setSelectedGroup(current => current && next.some(group => group.thread_id === current) ? current : (next[0]?.thread_id || ''));
+      setGroupStatus(next.length ? 'Live group directory updated.' : 'No recently observed group conversations were returned.');
+      setApiError('');
+    } catch (error) {
+      setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
+    }
+  }, [dashboardKey, request]);
+
+  const refreshJob = useCallback(async () => {
+    if (!selectedGroup || !dashboardKey || !API_URL) return;
+    try {
+      const payload = await request('/api/dashboard/setnn/status?thread_id=' + encodeURIComponent(selectedGroup));
+      setJob(payload.job || null);
+      setJobProgress(payload.checkpoint || null);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not read SetNN status.');
+    }
+  }, [dashboardKey, request, selectedGroup]);
+
+  const refreshDeployment = useCallback(async () => {
+    if (!dashboardKey || !API_URL) {
+      setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/deployment');
+      setDeployment(payload);
+      setDeploymentStatus(payload.configured ? 'Render controls connected.' : payload.message);
+    } catch (error) {
+      setDeploymentStatus(error instanceof Error ? error.message : 'Deployment status unavailable.');
+    }
+  }, [dashboardKey, request]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
@@ -64,17 +130,104 @@ export default function OperationsHub() {
     } catch { /* Ignore malformed local history. */ }
   }, []);
 
+  useEffect(() => {
+    void refreshGroups();
+    void refreshDeployment();
+    const timer = window.setInterval(() => {
+      void refreshGroups();
+      void refreshDeployment();
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [refreshGroups, refreshDeployment]);
+
+  useEffect(() => {
+    void refreshJob();
+    const timer = window.setInterval(() => void refreshJob(), 3000);
+    return () => window.clearInterval(timer);
+  }, [refreshJob]);
+
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
+  const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
+
+  const refreshAudit = () => {
+    try {
+      const rows = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
+      setAuditRows(Array.isArray(rows) ? rows : []);
+    } catch { setAuditRows([]); }
+  };
+
+  const recordAudit = (message: string) => {
+    audit(message);
+    refreshAudit();
+  };
 
   const saveAppearance = () => {
-    localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
-    document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
-    document.documentElement.style.setProperty('--ops-glass', String(appearance.glass / 100));
-    document.documentElement.style.setProperty('--ops-accent', appearance.accent);
-    audit('Dashboard appearance preferences saved');
-    setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'));
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1800);
+    try {
+      localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+      recordAudit('Dashboard appearance preferences saved');
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
+    } catch {
+      setApiError('Browser storage is unavailable; appearance preferences could not be saved.');
+    }
+  };
+
+  const runSetNN = async () => {
+    if (!selectedGroup) { setApiError('Choose a Messenger group first.'); return; }
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request('/api/dashboard/setnn/start', 'POST', {
+        thread_id: selectedGroup, nickname: nickname.trim(), interval_seconds: interval,
+      });
+      setJob(payload.job || { status: 'running', nickname, interval_seconds: interval });
+      recordAudit('Started SetNN in ' + selectedGroupName);
+      setCommandStatus('SetNN job accepted by the bot. Progress will refresh automatically.');
+      await refreshJob();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'SetNN could not start.');
+    } finally { setBusy(false); }
+  };
+
+  const stopSetNN = async () => {
+    if (!selectedGroup) return;
+    setBusy(true);
+    setApiError('');
+    try {
+      await request('/api/dashboard/setnn/stop', 'POST', { thread_id: selectedGroup });
+      setCommandStatus('Stop requested. The current nickname operation will finish before the checkpoint is preserved.');
+      recordAudit('Requested SetNN stop in ' + selectedGroupName);
+      await refreshJob();
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not stop SetNN.');
+    } finally { setBusy(false); }
+  };
+
+  const executeCommand = async () => {
+    if (!selectedGroup) { setApiError('Choose a Messenger group first.'); return; }
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request('/api/dashboard/commands/execute', 'POST', { thread_id: selectedGroup, command });
+      setCommandStatus(payload.message || 'Command dispatched.');
+      recordAudit('Dispatched ' + command + ' to ' + selectedGroupName);
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Command was not dispatched.');
+    } finally { setBusy(false); }
+  };
+
+  const restartDeployment = async () => {
+    if (!deployment?.restart_enabled) return;
+    if (!window.confirm('Restart the configured Render service? Messenger will reconnect according to the bot’s existing session recovery logic.')) return;
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request('/api/dashboard/deployment/restart', 'POST');
+      setDeploymentStatus(payload.message || 'Restart request accepted.');
+      recordAudit('Requested Render service restart');
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Restart request failed.');
+    } finally { setBusy(false); }
   };
 
   const requestLocation = () => {
@@ -85,18 +238,23 @@ export default function OperationsHub() {
     setLocationBusy(true);
     setLocationStatus('Waiting for your permission…');
     navigator.geolocation.getCurrentPosition(
-      position => {
+      async position => {
         const location = {
           latitude: Number(position.coords.latitude.toFixed(5)),
           longitude: Number(position.coords.longitude.toFixed(5)),
           accuracy: Math.round(position.coords.accuracy),
-          capturedAt: new Date(position.timestamp).toISOString(),
+          captured_at: new Date(position.timestamp).toISOString(),
         };
         setSharedLocation(location);
-        setLocationStatus('Location shared with this dashboard session only.');
-        setLocationBusy(false);
-        audit('Location shared by explicit browser permission');
-        setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'));
+        try {
+          const payload = await request('/api/dashboard/location', 'POST', { ...location, consent: true });
+          setSharedLocation(payload.location || location);
+          setLocationStatus('Shared with the authenticated bot API for up to one hour.');
+          recordAudit('Location shared with explicit browser permission');
+        } catch (error) {
+          setLocationStatus('Location is available in this page only; server sync failed.');
+          setApiError(error instanceof Error ? error.message : 'Location sync failed.');
+        } finally { setLocationBusy(false); }
       },
       error => {
         setLocationBusy(false);
@@ -110,50 +268,86 @@ export default function OperationsHub() {
     );
   };
 
-  const clearLocation = () => {
+  const clearLocation = async () => {
     setSharedLocation(null);
-    setLocationStatus('Location cleared from this dashboard session.');
+    setLocationStatus('Location cleared from this page.');
+    try {
+      await request('/api/dashboard/location', 'DELETE');
+      setLocationStatus('Location cleared from this page and server memory.');
+    } catch {
+      setLocationStatus('Location cleared from this page; server memory could not be reached.');
+    }
   };
 
-  const recordPreview = () => {
-    audit('Previewed command: ' + command.trim());
-    setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'));
+  const exportPreferences = () => {
+    const blob = new Blob([JSON.stringify(appearance, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'eclipse-dashboard-preferences.json'; a.click();
+    URL.revokeObjectURL(url);
+    recordAudit('Exported dashboard appearance preferences');
   };
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">OPERATIONS / CONTROL</p><h2>Control modules</h2><p>Manage bot controls, review system status, and adjust your dashboard preferences.</p></div>
-      <span className="ops-local-badge"><Activity size={12}/> Dashboard ready</span>
+      <div><p className="ops-eyebrow">OPERATIONS / CONTROL</p><h2>Control modules</h2><p>Manage live bot operations, review system events, and adjust dashboard preferences.</p></div>
+      <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
+
+    {apiError && <div className="ops-status-row" role="alert"><span>Action error</span><b>{apiError}</b><button className="ops-button ops-button-muted" onClick={() => setApiError('')}>Dismiss</button></div>}
 
     <div className="ops-feature-grid">
       <Panel title="SetNN visual controller" eyebrow="BOT CONTROL" icon={Clock3}>
-        <p className="ops-copy">Configure the nickname and interval before sending a SetNN job.</p>
+        <p className="ops-copy">Set a nickname for members of one live Messenger group. Existing server-side owner checks, rate-limit cooldowns and checkpoints remain active.</p>
+        <label className="ops-label">Messenger group
+          <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
+            <option value="">Select a recently observed group</option>
+            {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count} members</option>)}
+          </select>
+        </label>
+        <p className="ops-footnote">{groupStatus}</p>
         <label className="ops-label">Nickname<input value={nickname} maxLength={80} onChange={e => setNickname(e.target.value)} placeholder="Nickname for members" /></label>
         <label className="ops-label">Interval <strong>{interval}s</strong><input type="range" min={2} max={60} value={interval} onChange={e => setInterval(Number(e.target.value))}/></label>
         <div className="ops-code-preview"><span>COMMAND PREVIEW</span><code>{preview}</code></div>
-        <button className="ops-button" disabled={!nickname.trim()} title="The current dashboard API does not expose a verified SetNN job endpoint"><Play size={14}/> Run job <span className="ops-button-note">API required</span></button>
-        <p className="ops-footnote">Execution is not enabled until the bot API exposes an authenticated start/progress/stop endpoint.</p>
+        <div className="ops-button-row">
+          <button className="ops-button" onClick={runSetNN} disabled={busy || !dashboardKey || !selectedGroup || !nickname.trim() || job?.status === 'running'}><Play size={14}/> Start job</button>
+          <button className="ops-button ops-button-muted" onClick={stopSetNN} disabled={busy || job?.status !== 'running'}><Square size={13}/> Stop</button>
+        </div>
+        <div className="ops-status-row"><span>Job state</span><b>{job?.status || 'idle'}</b></div>
+        {jobProgress && <div className="ops-status-row"><span>Checkpoint progress</span><b>{Math.min(jobProgress.next_index, jobProgress.total)} / {jobProgress.total}</b></div>}
+        {jobProgress?.blocked_until && jobProgress.blocked_until > Date.now() && <p className="ops-footnote">Facebook cooldown until {new Date(jobProgress.blocked_until).toLocaleString()}.</p>}
+        {job?.error && <p className="ops-footnote">{job.error}</p>}
       </Panel>
 
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
-        <p className="ops-copy">Check a command before running it. Preview records stay in this browser.</p>
-        <label className="ops-label">Command<input value={command} onChange={e => setCommand(e.target.value)} placeholder=".help" /></label>
-        <div className="ops-code-preview"><span>INPUT</span><code>{command.trim() || 'Enter a command'}</code></div>
-        <button className="ops-button" onClick={recordPreview} disabled={!command.trim()}><Check size={14}/> Record preview</button>
-        <p className="ops-footnote">Live execution requires a server-side command allowlist and permission checks.</p>
+        <p className="ops-copy">Dispatch only allowlisted low-risk commands to a selected Messenger conversation.</p>
+        <label className="ops-label">Messenger group
+          <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
+            <option value="">Select a recently observed group</option>
+            {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name}</option>)}
+          </select>
+        </label>
+        <label className="ops-label">Supported command
+          <select value={command} onChange={e => setCommand(e.target.value)}>
+            <option value=".help">.help</option><option value=".ping">.ping</option><option value=".uptime">.uptime</option><option value=".status">.status</option>
+          </select>
+        </label>
+        <div className="ops-code-preview"><span>COMMAND</span><code>{command}</code></div>
+        <button className="ops-button" onClick={executeCommand} disabled={busy || !dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
+        <p className="ops-footnote">{commandStatus}</p>
       </Panel>
 
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        <div className="ops-empty-state"><Users size={23}/><strong>Waiting for group data</strong><span>The current dashboard snapshot does not expose a verified group directory yet.</span></div>
-        <div className="ops-status-row"><span>Group directory</span><b>Not connected</b></div>
+        {groups.length ? <div className="ops-audit-list">{groups.slice(0, 6).map(group => <button key={group.thread_id} className="ops-status-row" onClick={() => setSelectedGroup(group.thread_id)}><span>{group.name}<small>{group.participant_count} members · seen {new Date(group.last_seen_at).toLocaleString()}</small></span><b>{selectedGroup === group.thread_id ? 'Selected' : 'Select'}</b></button>)}</div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups returned</strong><span>{groupStatus}</span></div>}
+        <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
       </Panel>
 
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
-        <div className="ops-status-row"><span>Dashboard build</span><b>Frontend loaded</b></div>
-        <div className="ops-status-row"><span>Live deploy / commit</span><b>API integration needed</b></div>
-        <div className="ops-status-row"><span>Restart / redeploy</span><b>Not exposed</b></div>
-        <p className="ops-footnote">No restart action is shown as available without an authenticated hosting integration.</p>
+        <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
+        <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
+        <p className="ops-footnote">{deploymentStatus}</p>
+        <button className="ops-button" onClick={restartDeployment} disabled={busy || !deployment?.restart_enabled}><RotateCcw size={14}/> Restart Render service</button>
+        <p className="ops-footnote">Restart is enabled only when RENDER_API_KEY (or RENDER_API_TOKEN) and RENDER_SERVICE_ID are configured on the bot server.</p>
       </Panel>
 
       <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
@@ -162,36 +356,40 @@ export default function OperationsHub() {
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
         <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
         <label className="ops-check"><input type="checkbox" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
-        <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => {setAppearance(defaults); document.documentElement.style.setProperty('--ops-overlay', String(defaults.overlay / 100)); document.documentElement.style.setProperty('--ops-glass', String(defaults.glass / 100)); document.documentElement.style.setProperty('--ops-accent', defaults.accent); document.documentElement.classList.remove('ops-compact');}}><RotateCcw size={13}/> Reset</button></div>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => setAppearance(defaults)}><RotateCcw size={13}/> Reset</button></div>
       </Panel>
 
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
-        <p className="ops-copy">Local dashboard preferences and preview actions on this device.</p>
-        {auditRows.length ? <div className="ops-audit-list">{auditRows.slice(0,5).map((row,i)=><div key={row.at + i}><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div>)}</div> : <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No local actions yet</strong><span>Dashboard-side previews and preference changes will appear here.</span></div>}
-        <p className="ops-footnote">This is browser-local history, not a server-verified security audit log.</p>
+        <p className="ops-copy">Local preference history plus server-originated operational events.</p>
+        {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>) : null}
+        {auditRows.slice(0, 4).map((row, i) => <div key={row.at + i} className="ops-audit-list"><div><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div></div>)}
+        {!events.length && !auditRows.length && <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No actions recorded</strong><span>Live server events and local preference changes appear here.</span></div>}
+        <p className="ops-footnote">Server events are live; browser preference history remains local and is not a tamper-proof security audit.</p>
       </Panel>
 
       <Panel title="Alerts & errors" eyebrow="DIAGNOSTICS" icon={AlertTriangle}>
-        <div className="ops-empty-state"><Check size={23}/><strong>No additional alert source</strong><span>Existing runtime errors remain visible in the main dashboard. A dedicated alert feed needs a backend event source.</span></div>
+        {apiError ? <div className="ops-empty-state"><AlertTriangle size={23}/><strong>Latest dashboard error</strong><span>{apiError}</span></div> : null}
+        {events.filter(event => /error|failed|blocked|warning|degraded/i.test(event.type + ' ' + event.message)).slice(0, 6).map(event => <div className="ops-status-row" key={event.id}><span>{event.message}</span><b>{new Date(event.created_at).toLocaleTimeString()}</b></div>)}
+        {!apiError && !events.some(event => /error|failed|blocked|warning|degraded/i.test(event.type + ' ' + event.message)) && <div className="ops-empty-state"><Check size={23}/><strong>No current alert events</strong><span>Alerts update from the authenticated bot event stream.</span></div>}
       </Panel>
 
       <Panel title="Backup & recovery" eyebrow="CONFIGURATION" icon={Archive}>
-        <p className="ops-copy">Export only dashboard appearance preferences. This does not include Facebook session data, tokens, or bot secrets.</p>
-        <button className="ops-button" onClick={() => { const blob = new Blob([JSON.stringify(appearance,null,2)], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='eclipse-dashboard-preferences.json'; a.click(); URL.revokeObjectURL(url); audit('Exported dashboard appearance preferences'); setAuditRows(JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]')); }}><Database size={14}/> Export preferences</button>
-        <p className="ops-footnote">Full backup/restore requires a backend configuration endpoint.</p>
+        <p className="ops-copy">Export dashboard appearance preferences only. Facebook session data, cookies, tokens and bot secrets are never included.</p>
+        <button className="ops-button" onClick={exportPreferences}><Database size={14}/> Export preferences</button>
+        <p className="ops-footnote">The existing Messenger session persistence remains managed by the bot and is not modified by this dashboard backup.</p>
       </Panel>
 
       <Panel title="Location-aware activity" eyebrow="ANALYTICS" icon={MapPin}>
-        <p className="ops-copy">Share this device's location only if you choose to. Your browser will ask for permission; nothing is collected automatically or sent to the bot server.</p>
+        <p className="ops-copy">Share this device's location only after approving the browser prompt. If connected, the authenticated server keeps it in memory for up to one hour; it is never written to the Messenger session store.</p>
         {sharedLocation ? <>
           <div className="ops-status-row"><span>Latitude</span><b>{sharedLocation.latitude}</b></div>
           <div className="ops-status-row"><span>Longitude</span><b>{sharedLocation.longitude}</b></div>
           <div className="ops-status-row"><span>Accuracy</span><b>About {sharedLocation.accuracy} m</b></div>
-          <p className="ops-footnote">Captured {new Date(sharedLocation.capturedAt).toLocaleString()}. This location remains in this page's memory only.</p>
-          <button className="ops-button ops-button-muted" onClick={clearLocation}><RotateCcw size={13}/> Clear location</button>
+          <p className="ops-footnote">Shared location expires {sharedLocation.expires_at ? new Date(sharedLocation.expires_at).toLocaleString() : 'when this page is closed'}.</p>
+          <button className="ops-button ops-button-muted" onClick={() => void clearLocation()}><RotateCcw size={13}/> Clear location</button>
         </> : <div className="ops-empty-state"><MapPin size={23}/><strong>Location not shared</strong><span>{locationStatus}</span></div>}
         <button className="ops-button" onClick={requestLocation} disabled={locationBusy}>{locationBusy ? <Clock3 size={14}/> : <MapPin size={14}/>} {locationBusy ? 'Requesting permission…' : 'Share my location'}</button>
-        <p className="ops-footnote">Browser geolocation requires HTTPS (or localhost) and your permission. Server-side location records need a separate authenticated endpoint and explicit sharing flow.</p>
+        <p className="ops-footnote">Requires HTTPS (or localhost) and your explicit browser permission.</p>
       </Panel>
     </div>
   </div>;
