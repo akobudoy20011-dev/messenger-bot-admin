@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
 type LiveEvent = { id: string; type: string; message: string; created_at: string };
@@ -95,17 +95,31 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
   }, [dashboardKey, request]);
 
-  const toggleGroupBot = async (group: Group) => {
-    const enabled = group.bot_enabled === false;
+  const toggleGroupSetting = async (
+    group: Group,
+    key: 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled',
+    label: string,
+  ) => {
+    const enabled = group[key] !== true;
     setBusy(true);
     setApiError('');
     try {
-      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(group.thread_id) + '/settings', 'PUT', { bot_enabled: enabled });
+      const payload = await request(
+        '/api/dashboard/groups/' + encodeURIComponent(group.thread_id) + '/settings',
+        'PUT',
+        { [key]: enabled },
+      );
       setGroups(current => current.map(item => item.thread_id === group.thread_id
-        ? { ...item, bot_enabled: payload.bot_enabled !== false }
+        ? {
+            ...item,
+            bot_enabled: payload.bot_enabled !== false,
+            roast_enabled: payload.roast_enabled === true,
+            slash_pool_enabled: payload.slash_pool_enabled === true,
+            fun_enabled: payload.fun_enabled === true,
+          }
         : item));
-      recordAudit((enabled ? 'Enabled' : 'Disabled') + ' bot in ' + group.name);
-      setGroupStatus('Group settings saved.');
+      recordAudit((enabled ? 'Enabled ' : 'Disabled ') + label + ' in ' + group.name);
+      setGroupStatus('Saved settings for ' + group.name + '.');
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not update this group.');
     } finally { setBusy(false); }
@@ -414,17 +428,24 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
-        <p className="ops-copy">Groups from the bot's Messenger inbox. Select one for SetNN or change its bot status.</p>
-        {groups.length ? <div style={{display:'grid',gap:8}}>
-          {groups.map(group => <div key={group.thread_id} className="ops-status-row" style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between'}}>
-            <button type="button" onClick={() => setSelectedGroup(group.thread_id)} style={{flex:1,minWidth:0,textAlign:'left',background:'transparent',border:0,color:'inherit',padding:'8px 0',cursor:'pointer'}}>
-              <span style={{display:'block',overflowWrap:'anywhere'}}>{group.name}</span>
-              <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · {group.last_seen_at ? 'seen ' + new Date(group.last_seen_at).toLocaleString() : 'in inbox'}</small>
-              <small style={{display:'block',marginTop:3}}>{selectedGroup === group.thread_id ? 'Selected for controls' : 'Tap to select'}</small>
-            </button>
-            <button type="button" className={'ops-button ' + (group.bot_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupBot(group)} disabled={busy || !dashboardKey} aria-label={(group.bot_enabled === false ? 'Turn bot on in ' : 'Turn bot off in ') + group.name} style={{flexShrink:0}}>
-              {group.bot_enabled === false ? 'Turn on' : 'Turn off'}
-            </button>
+        <p className="ops-copy">Each group has independent controls. <code>/</code> Banat, <code>\\</code> Banat, and games can be switched separately; the main bot switch is separate too.</p>
+        {groups.length ? <div style={{display:'grid',gap:10}}>
+          {groups.map(group => <div key={group.thread_id} className="ops-status-row" style={{display:'block',padding:12}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'space-between'}}>
+              <button type="button" onClick={() => setSelectedGroup(group.thread_id)} style={{flex:1,minWidth:0,textAlign:'left',background:'transparent',border:0,color:'inherit',padding:'4px 0',cursor:'pointer'}}>
+                <span style={{display:'block',overflowWrap:'anywhere',fontWeight:600}}>{group.name}</span>
+                <small style={{display:'block',opacity:.65,marginTop:4}}>{group.participant_count} members · {group.last_seen_at ? 'seen ' + new Date(group.last_seen_at).toLocaleString() : 'in inbox'}</small>
+                <small style={{display:'block',marginTop:3}}>{selectedGroup === group.thread_id ? 'Selected for SetNN and commands' : 'Tap name to select'}</small>
+              </button>
+              <button type="button" className={'ops-button ' + (group.bot_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'bot_enabled', 'main bot')} disabled={busy || !dashboardKey} aria-label={(group.bot_enabled === false ? 'Turn main bot on in ' : 'Turn main bot off in ') + group.name} style={{flexShrink:0}}>
+                Bot {group.bot_enabled === false ? 'OFF' : 'ON'}
+              </button>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,marginTop:10}}>
+              <button type="button" className={'ops-button ' + (group.roast_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'roast_enabled', '/ Banat')} disabled={busy || !dashboardKey || group.bot_enabled === false} aria-pressed={group.roast_enabled !== false} title={'Toggle / Banat in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>/ Banat {group.roast_enabled === false ? 'OFF' : 'ON'}</button>
+              <button type="button" className={'ops-button ' + (group.slash_pool_enabled === true ? '' : 'ops-button-muted')} onClick={() => void toggleGroupSetting(group, 'slash_pool_enabled', '\\ Banat')} disabled={busy || !dashboardKey || group.bot_enabled === false} aria-pressed={group.slash_pool_enabled === true} title={'Toggle backslash Banat in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>{'\\'} Banat {group.slash_pool_enabled === true ? 'ON' : 'OFF'}</button>
+              <button type="button" className={'ops-button ' + (group.fun_enabled === false ? 'ops-button-muted' : '')} onClick={() => void toggleGroupSetting(group, 'fun_enabled', 'games')} disabled={busy || !dashboardKey || group.bot_enabled === false} aria-pressed={group.fun_enabled !== false} title={'Toggle games in ' + group.name} style={{minWidth:0,padding:'8px 5px',fontSize:12}}>Games {group.fun_enabled === false ? 'OFF' : 'ON'}</button>
+            </div>
           </div>)}
         </div> : <div className="ops-empty-state"><Users size={23}/><strong>No groups yet</strong><span>{groupStatus}</span></div>}
         <button className="ops-button ops-button-muted" onClick={() => void refreshGroups()} disabled={busy}><RotateCcw size={13}/> Refresh groups</button>
