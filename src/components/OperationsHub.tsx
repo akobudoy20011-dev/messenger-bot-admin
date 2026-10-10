@@ -217,6 +217,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       setHealthCheckedAt(new Date().toISOString());
       setHealthError(response.ok ? '' : 'Health endpoint reports a degraded service (HTTP ' + response.status + ').');
     } catch (error) {
+      setLiveHealth(null);
       setHealthError(error instanceof Error ? error.message : 'Live health check failed.');
     }
   }, []);
