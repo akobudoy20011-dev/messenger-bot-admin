@@ -81,13 +81,13 @@ export default function OperationsHub() {
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">OPERATIONS / EXTENSIONS</p><h2>Control modules</h2><p>Tools are shown with their current integration status. Actions that need bot-side endpoints remain clearly marked until connected.</p></div>
+      <div><p className="ops-eyebrow">OPERATIONS / CONTROL</p><h2>Control modules</h2><p>Manage bot controls, review system status, and adjust your dashboard preferences.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> Dashboard ready</span>
     </div>
 
     <div className="ops-feature-grid">
       <Panel title="SetNN visual controller" eyebrow="BOT CONTROL" icon={Clock3}>
-        <p className="ops-copy">Prepare the same settings as <code>.setnn 10 akobudoy</code>.</p>
+        <p className="ops-copy">Configure the nickname and interval before sending a SetNN job.</p>
         <label className="ops-label">Nickname<input value={nickname} maxLength={80} onChange={e => setNickname(e.target.value)} placeholder="Nickname for members" /></label>
         <label className="ops-label">Interval <strong>{interval}s</strong><input type="range" min={2} max={60} value={interval} onChange={e => setInterval(Number(e.target.value))}/></label>
         <div className="ops-code-preview"><span>COMMAND PREVIEW</span><code>{preview}</code></div>
@@ -96,7 +96,7 @@ export default function OperationsHub() {
       </Panel>
 
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
-        <p className="ops-copy">Preview a supported command and keep a local record of the test.</p>
+        <p className="ops-copy">Check a command before running it. Preview records stay in this browser.</p>
         <label className="ops-label">Command<input value={command} onChange={e => setCommand(e.target.value)} placeholder=".help" /></label>
         <div className="ops-code-preview"><span>INPUT</span><code>{command.trim() || 'Enter a command'}</code></div>
         <button className="ops-button" onClick={recordPreview} disabled={!command.trim()}><Check size={14}/> Record preview</button>
@@ -116,7 +116,7 @@ export default function OperationsHub() {
       </Panel>
 
       <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
-        <p className="ops-copy">Adjust the lotus background treatment and save preferences in this browser.</p>
+        <p className="ops-copy">Adjust background shading, panel transparency, and accent color for this browser.</p>
         <label className="ops-label">Background darkness <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
         <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
