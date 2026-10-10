@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, Archive, Check, Clock3, Command,
-  Database, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
+  Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
 import './OperationsHubHealth.css';
@@ -11,7 +11,7 @@ type Group = { thread_id: string; name: string; participant_count: number; last_
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
-type LiveEvent = { id: string; type: string; message: string; created_at: string };
+type LiveEvent = { id: string; type: string; message: string; created_at: string; meta?: Record<string, unknown> };
 type LiveHealth = {
   ok: boolean;
   botDisabled?: boolean;
@@ -83,6 +83,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [liveHealth, setLiveHealth] = useState<LiveHealth | null>(null);
   const [healthCheckedAt, setHealthCheckedAt] = useState<string | null>(null);
   const [healthError, setHealthError] = useState('');
+  const [eventQuery, setEventQuery] = useState('');
+  const [eventType, setEventType] = useState<'all' | 'errors' | 'send-failed' | 'login-failed'>('errors');
+  const [diagnosticStatus, setDiagnosticStatus] = useState('');
   const [locationStatus, setLocationStatus] = useState('Location has not been shared.');
   const [locationBusy, setLocationBusy] = useState(false);
   const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
@@ -261,6 +264,27 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }, 30000);
     return () => window.clearInterval(timer);
   }, [refreshGroups, refreshDeployment, refreshLiveHealth]);
+
+  const diagnosticEvents = useMemo(() => {
+    const query = eventQuery.trim().toLowerCase();
+    return events.filter(event => {
+      const isError = /error|failed|blocked|warning|degraded/i.test(event.type + ' ' + event.message);
+      const typeMatches = eventType === 'all' || (eventType === 'errors' ? isError : event.type === eventType);
+      const searchable = [event.type, event.message, JSON.stringify(event.meta || {})].join(' ').toLowerCase();
+      return typeMatches && (!query || searchable.includes(query));
+    }).slice(0, 30);
+  }, [events, eventQuery, eventType]);
+
+  const exportDiagnosticEvents = () => {
+    const blob = new Blob([JSON.stringify(diagnosticEvents, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'eclipse-diagnostics-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setDiagnosticStatus('Exported ' + diagnosticEvents.length + ' diagnostic events.');
+  };
 
   const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
   const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
@@ -609,9 +633,22 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </div>
       <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Alerts & errors" eyebrow="DIAGNOSTICS" icon={AlertTriangle}>
-        {apiError ? <div className="ops-empty-state"><AlertTriangle size={23}/><strong>Latest dashboard error</strong><span>{apiError}</span></div> : null}
-        {events.filter(event => /error|failed|blocked|warning|degraded/i.test(event.type + ' ' + event.message)).slice(0, 6).map(event => <div className="ops-status-row" key={event.id}><span>{event.message}</span><b>{new Date(event.created_at).toLocaleTimeString()}</b></div>)}
-        {!apiError && !events.some(event => /error|failed|blocked|warning|degraded/i.test(event.type + ' ' + event.message)) && <div className="ops-empty-state"><Check size={23}/><strong>No current alert events</strong><span>Alerts update from the authenticated bot event stream.</span></div>}
+        {apiError ? <div className="ops-empty-state" role="alert"><AlertTriangle size={23}/><strong>Latest dashboard error</strong><span>{apiError}</span></div> : null}
+        <div className="ops-diagnostic-toolbar">
+          <input aria-label="Search diagnostic events" value={eventQuery} onChange={e => setEventQuery(e.target.value)} placeholder="Search errors, codes, or thread IDs…" />
+          <select aria-label="Filter diagnostic events" value={eventType} onChange={e => setEventType(e.target.value as typeof eventType)}>
+            <option value="errors">Errors & warnings</option><option value="send-failed">Send failures</option><option value="login-failed">Login failures</option><option value="all">All events</option>
+          </select>
+          <button type="button" className="ops-button ops-button-muted" onClick={exportDiagnosticEvents} disabled={!diagnosticEvents.length}><Download size={13}/> Export</button>
+        </div>
+        {diagnosticStatus && <p className="ops-footnote" role="status">{diagnosticStatus}</p>}
+        {diagnosticEvents.map(event => <article className="ops-diagnostic-event" key={event.id}>
+          <div className="ops-diagnostic-event-head"><div><strong>{event.type.replace(/-/g, ' ')}</strong><time>{new Date(event.created_at).toLocaleString()}</time></div><button type="button" className="ops-button ops-button-muted" aria-label="Copy diagnostic event" title="Copy diagnostic event" onClick={() => { void navigator.clipboard.writeText(JSON.stringify(event, null, 2)).then(() => setDiagnosticStatus('Copied event details.')).catch(() => setDiagnosticStatus('Clipboard access is unavailable in this browser.')); }}><Copy size={13}/></button></div>
+          <p>{event.message}</p>
+          {event.meta && Object.keys(event.meta).length > 0 && <details><summary>Technical details</summary><pre>{JSON.stringify(event.meta, null, 2)}</pre></details>}
+        </article>)}
+        {!diagnosticEvents.length && <div className="ops-empty-state"><Check size={23}/><strong>No matching diagnostic events</strong><span>{events.length ? 'Try another filter or search term.' : 'Events appear here when the bot records a send, login, or system issue.'}</span></div>}
+        <p className="ops-footnote">Event history is held in memory by the bot and resets when its process restarts. Export important incidents before restarting.</p>
       </Panel>
 
       </div>
