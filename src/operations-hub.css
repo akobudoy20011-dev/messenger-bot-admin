@@ -47,3 +47,7 @@
 .ops-check { display:flex; align-items:center; gap:8px; margin-top:12px; color:rgba(255,255,255,.6); font-size:9px; }
 .ops-check input { accent-color:var(--ops-accent,#e8e8e8); }
 @media(max-width:700px) { .ops-feature-grid { grid-template-columns:1fr; } .ops-section-intro { align-items:flex-start; flex-direction:column; } .ops-local-badge { align-self:flex-start; } .ops-panel { padding:13px; } }
+
+.ops-compact .ops-panel { padding: 10px; }
+.ops-compact .ops-feature-grid { gap: 7px; }
+.ops-compact .ops-panel-head { margin-bottom: 8px; }
