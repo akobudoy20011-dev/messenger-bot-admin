@@ -61,3 +61,56 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .galaxy-root { background-position: 50% bottom !important; }
 }
+
+
+/* Compact top-level workspaces keep the dashboard focused without removing features. */
+.deadpool-workspace-tabs {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 5px;
+  border: 1px solid rgba(17,24,39,.10);
+  border-radius: 14px;
+  background: rgba(255,255,255,.82);
+  box-shadow: 0 10px 30px rgba(17,24,39,.06);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.deadpool-workspace-tabs button {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(17,24,39,.62);
+  font-size: 11px;
+  font-weight: 750;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.deadpool-workspace-tabs button:hover {
+  background: rgba(17,24,39,.045);
+  color: #111827;
+}
+.deadpool-workspace-tabs button.is-active {
+  border-color: rgba(17,24,39,.12);
+  background: #171717;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(17,24,39,.14);
+}
+.deadpool-workspace-tabs button:focus-visible {
+  outline: 2px solid #171717;
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .deadpool-workspace-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .deadpool-workspace-tabs button {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+}
