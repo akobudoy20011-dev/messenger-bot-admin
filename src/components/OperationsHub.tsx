@@ -45,6 +45,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [command, setCommand] = useState('.help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
   const [saved, setSaved] = useState(false);
+  const [appearanceSyncStatus, setAppearanceSyncStatus] = useState('Appearance is saved in this browser.');
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedGroup, setSelectedGroup] = useState('');
@@ -156,6 +157,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     return () => { cancelled = true; };
   }, [dashboardKey, request]);
 
+  useEffect(() => {
+    if (!dashboardKey || !API_URL) {
+      setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
+      return;
+    }
+    let cancelled = false;
+    void request('/api/dashboard/preferences/appearance').then(payload => {
+      if (cancelled) return;
+      if (payload.appearance && typeof payload.appearance === 'object') {
+        const next = { ...defaults, ...payload.appearance } as Appearance;
+        setAppearance(next);
+        try { localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next)); } catch { /* Server copy remains available. */ }
+        setAppearanceSyncStatus('Loaded saved appearance preferences from the bot database.');
+      } else {
+        setAppearanceSyncStatus('No server preferences saved yet; browser preferences are active.');
+      }
+    }).catch(error => {
+      if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Browser copy active; server sync unavailable: ' + error.message : 'Browser copy active; server sync unavailable.');
+    });
+    return () => { cancelled = true; };
+  }, [dashboardKey, request]);
+
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
   const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
 
@@ -171,12 +194,22 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     refreshAudit();
   };
 
-  const saveAppearance = () => {
+  const saveAppearance = async () => {
     try {
       localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
       recordAudit('Dashboard appearance preferences saved');
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
+      if (!dashboardKey || !API_URL) {
+        setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
+        return;
+      }
+      try {
+        await request('/api/dashboard/preferences/appearance', 'PUT', { appearance });
+        setAppearanceSyncStatus('Saved to this browser and the bot database.');
+      } catch (error) {
+        setAppearanceSyncStatus(error instanceof Error ? 'Saved locally; server sync failed: ' + error.message : 'Saved locally; server sync failed.');
+      }
     } catch {
       setApiError('Browser storage is unavailable; appearance preferences could not be saved.');
     }
@@ -367,6 +400,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
         <label className="ops-check"><input type="checkbox" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
         <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => setAppearance(defaults)}><RotateCcw size={13}/> Reset</button></div>
+        <p className="ops-footnote">{appearanceSyncStatus}</p>
       </Panel>
 
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
