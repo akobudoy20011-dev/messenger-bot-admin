@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import GroupManager from './GroupManager';
 import GroupProfileCard from './GroupProfileCard';
+import AntiSpamCard from './AntiSpamCard';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -667,20 +668,27 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           targetStatus={targetStatus}
           groupStatus={groupStatus}
           onRefresh={() => void refreshGroups()}
-          renderProfile={group => <GroupProfileCard
-            threadId={group.thread_id}
-            groupName={group.name}
-            disabled={busy || !dashboardKey}
-            request={request}
-            onUpdated={result => {
-              if (result.kind === 'title' && result.title) {
-                setGroups(current => current.map(item =>
-                  item.thread_id === group.thread_id ? { ...item, name: result.title! } : item
-                ));
-              }
-              recordAudit((result.kind === 'title' ? 'Changed group name in ' : 'Changed group photo in ') + group.name);
-            }}
-          />}
+          renderProfile={group => <>
+            <AntiSpamCard
+              threadId={group.thread_id}
+              disabled={busy || !dashboardKey}
+              request={request}
+            />
+            <GroupProfileCard
+              threadId={group.thread_id}
+              groupName={group.name}
+              disabled={busy || !dashboardKey}
+              request={request}
+              onUpdated={result => {
+                if (result.kind === 'title' && result.title) {
+                  setGroups(current => current.map(item =>
+                    item.thread_id === group.thread_id ? { ...item, name: result.title! } : item
+                  ));
+                }
+                recordAudit((result.kind === 'title' ? 'Changed group name in ' : 'Changed group photo in ') + group.name);
+              }}
+            />
+          </>}
         />
       </Panel>
 
