@@ -80,6 +80,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences'>('overview');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
+  const [singleNickname, setSingleNickname] = useState('');
+  const [singleNicknameTargetId, setSingleNicknameTargetId] = useState('');
+  const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
   const [saved, setSaved] = useState(false);
@@ -444,6 +447,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } finally { setBusy(false); }
   };
 
+  const runSingleSetNN = async () => {
+    if (!selectedGroup) { setApiError('Choose a Messenger group first.'); return; }
+    if (!singleNicknameTargetId) { setSingleNicknameStatus('Choose one member from the selected group.'); return; }
+    if (!singleNickname.trim()) { setSingleNicknameStatus('Enter the nickname to apply to that member.'); return; }
+    setBusy(true);
+    setApiError('');
+    setSingleNicknameStatus('Checking group membership and applying nickname…');
+    try {
+      const payload = await request('/api/dashboard/setnn/single', 'POST', {
+        thread_id: selectedGroup,
+        participant_id: singleNicknameTargetId,
+        nickname: singleNickname.trim(),
+      });
+      setSingleNicknameStatus(payload.message || 'Single-member nickname updated.');
+      recordAudit('Changed nickname for one member in ' + selectedGroupName);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Single-member SetNN failed.';
+      setSingleNicknameStatus(message);
+      setApiError(message);
+    } finally { setBusy(false); }
+  };
+
   const stopSetNN = async () => {
     if (!selectedGroup) return;
     setBusy(true);
@@ -581,6 +606,24 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {jobProgress && <div className="ops-status-row"><span>Checkpoint progress</span><b>{Math.min(jobProgress.next_index, jobProgress.total)} / {jobProgress.total}</b></div>}
         {jobProgress?.blocked_until && jobProgress.blocked_until > Date.now() && <p className="ops-footnote">Facebook cooldown until {new Date(jobProgress.blocked_until).toLocaleString()}.</p>}
         {job?.error && <p className="ops-footnote">{job.error}</p>}
+      </Panel>
+
+      <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
+        <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
+        <label className="ops-label">Target member
+          <select value={singleNicknameTargetId} onChange={e => setSingleNicknameTargetId(e.target.value)} disabled={!selectedGroup || busy}>
+            <option value="">Select one member</option>
+            {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
+          </select>
+        </label>
+        <p className="ops-footnote">{groupMembers.length ? groupMembers.length + ' members loaded from Messenger.' : selectedGroup ? 'Loading members or no members returned yet.' : 'Choose a Messenger group above first.'}</p>
+        <label className="ops-label">Nickname for this member
+          <input value={singleNickname} maxLength={80} onChange={e => setSingleNickname(e.target.value)} placeholder="Nickname for selected member" />
+        </label>
+        <div className="ops-button-row">
+          <button className="ops-button" onClick={runSingleSetNN} disabled={busy || !dashboardKey || !selectedGroup || !singleNicknameTargetId || !singleNickname.trim()}><Check size={14}/> Set this member</button>
+        </div>
+        <p className="ops-footnote" role="status">{singleNicknameStatus}</p>
       </Panel>
 
       </div>
