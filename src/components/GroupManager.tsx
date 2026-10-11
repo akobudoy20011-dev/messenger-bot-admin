@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
 import type { ReactNode } from 'react';
 import { Check, RotateCcw, Search, X } from 'lucide-react';
@@ -70,7 +70,18 @@ export default function GroupManager(p: Props) {
   const [filter, setFilter] = useState<'all' | 'active' | 'inbox'>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
+  const [targetNotice, setTargetNotice] = useState('');
   const acc = useOneOpen();
+
+  useEffect(() => {
+    if (!p.targetStatus || /choose a group|no permanent target is set/i.test(p.targetStatus)) {
+      setTargetNotice('');
+      return;
+    }
+    setTargetNotice(p.targetStatus);
+    const timer = window.setTimeout(() => setTargetNotice(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [p.targetStatus]);
   const off = p.busy || p.locked;
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -146,8 +157,7 @@ export default function GroupManager(p: Props) {
                 <Switch on={p.bangEnabled} disabled={off || !p.selectedTargetId}
                   label="Jaiden mode" onClick={() => p.onSaveTarget(!p.bangEnabled)} />
               </Row>
-              {p.targetStatus && !/choose a group|no permanent target is set/i.test(p.targetStatus) &&
-                <p className="gm-note" role="status">{p.targetStatus}</p>}
+              {targetNotice && <p className="gm-note" role="status" aria-live="polite">{targetNotice}</p>}
             </Section>
             {open && p.renderProfile?.(group, acc)}
           </div></div>
