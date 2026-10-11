@@ -111,6 +111,12 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     }
   };
 
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   const off = busy || disabled;
   return <Section
     id={'profile-' + threadId}
