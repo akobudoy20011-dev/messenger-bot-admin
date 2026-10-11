@@ -36,6 +36,7 @@ type Props = {
   targetStatus: string;
   groupStatus: string;
   onRefresh: () => void;
+  renderProfile?: (group: Group) => ReactNode;
 };
 
 function timeAgo(iso: string | null) {
@@ -144,6 +145,7 @@ export default function GroupManager(p: Props) {
               </div>
               <p className="gm-note">{p.targetStatus}</p>
             </div>
+            {open && p.renderProfile?.(group)}
           </div></div>
         </article>;
       })}
