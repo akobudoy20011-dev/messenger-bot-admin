@@ -82,6 +82,12 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     }
   }, [disabled, loaded, request, url]);
 
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
   // Thresholds and switches save automatically after the user pauses for 400ms.
   useEffect(() => {
     if (!dirty || !loaded) return;
