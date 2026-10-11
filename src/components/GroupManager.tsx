@@ -13,6 +13,7 @@ export type Group = {
   slash_pool_enabled?: boolean;
   fun_enabled?: boolean;
   target_user_id?: string | null;
+  target_name?: string | null;
   bang_enabled?: boolean;
   target_set_at?: string | null;
 };
