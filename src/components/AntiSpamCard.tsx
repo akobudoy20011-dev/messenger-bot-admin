@@ -20,6 +20,7 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
   const [secs, setSecs] = useState(8);
   const [warn, setWarn] = useState(true);
   const [loaded, setLoaded] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Loading persistent automod settings…');
   const url = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/antispam';
@@ -31,19 +32,22 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
       if (!next) throw new Error('The bot returned no automod settings.');
       setCfg(next);
       setEnabled(next.enabled === true);
-      setMax(Number(next.max_messages) || 6);
-      setSecs(Number(next.window_seconds) || 8);
-      setWarn(next.warn_first !== false);
+      if (!quiet || !dirty) {
+        setMax(Number(next.max_messages) || 6);
+        setSecs(Number(next.window_seconds) || 8);
+        setWarn(next.warn_first !== false);
+      }
       setLoaded(true);
       if (!quiet) setStatus(next.enabled ? 'Watching every member in this group.' : 'Automod is off. It can be enabled while you are away.');
     } catch (error) {
       if (!quiet) setStatus(error instanceof Error ? error.message : 'Could not load automod settings.');
     }
-  }, [request, url]);
+  }, [dirty, request, url]);
 
   useEffect(() => {
     setCfg(null);
     setLoaded(false);
+    setDirty(false);
     setStatus('Loading persistent automod settings…');
     void load();
     const timer = window.setInterval(() => { void load(true); }, 20000);
@@ -66,6 +70,7 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
       setMax(Number(next.max_messages) || max);
       setSecs(Number(next.window_seconds) || secs);
       setWarn(next.warn_first !== false);
+      setDirty(false);
       setStatus(next.enabled
         ? 'Automod is ON: all members are monitored even when you are away.'
         : 'Automod is OFF. No automatic spam warnings or removals will run.');
@@ -86,6 +91,7 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
       setMax(6);
       setSecs(8);
       setWarn(true);
+      setDirty(false);
       setStatus('Automod is OFF and this group’s custom spam settings were cleared.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not clear automod settings.');
@@ -108,20 +114,20 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
     <label className="gm-automod-range">
       <span>Messages</span>
       <input type="range" min={3} max={15} value={max} disabled={off}
-        onChange={event => setMax(Number(event.target.value))} aria-label="Spam message threshold" />
+        onChange={event => { setMax(Number(event.target.value)); setDirty(true); }} aria-label="Spam message threshold" />
       <output>{max}</output>
     </label>
     <label className="gm-automod-range">
       <span>Time window</span>
       <input type="range" min={3} max={30} value={secs} disabled={off}
-        onChange={event => setSecs(Number(event.target.value))} aria-label="Spam time window in seconds" />
+        onChange={event => { setSecs(Number(event.target.value)); setDirty(true); }} aria-label="Spam time window in seconds" />
       <output>{secs}s</output>
     </label>
 
     <div className="gm-row">
       <div><strong>Warn first</strong><small>Warn once, then kick if the same member continues within 2 minutes.</small></div>
       <button type="button" role="switch" aria-checked={warn} className="gm-switch" disabled={off}
-        onClick={() => setWarn(value => !value)} aria-label="Warn before removal"><span /></button>
+        onClick={() => { setWarn(value => !value); setDirty(true); }} aria-label="Warn before removal"><span /></button>
     </div>
 
     <div className="gm-actions">
