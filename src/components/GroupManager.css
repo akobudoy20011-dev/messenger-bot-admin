@@ -147,3 +147,23 @@
   .gm-sheet-backdrop { align-items: center; }
   .gm-sheet { border-radius: 20px; }
 }
+
+
+/* Group profile controls */
+.gm-profile { min-width: 0; }
+.gm-profile .gm-target-head span { max-width: 55%; overflow-wrap: anywhere; text-align: right; }
+.gm-photo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.gm-photo img, .gm-photo-empty {
+  display: block; width: 64px; height: 64px; flex: 0 0 64px;
+  border: 1px solid var(--gm-line); border-radius: 14px;
+  object-fit: cover; background: var(--gm-fill);
+}
+.gm-photo-empty { display: grid; place-items: center; padding: 4px; color: var(--gm-dim); font-size: 11px; text-align: center; }
+.gm-file-pick { display: inline-flex; align-items: center; justify-content: center; }
+.gm-file-pick input { display: none; }
+.gm-file-pick.is-disabled { opacity: .45; cursor: not-allowed; }
+.gm-profile .gm-actions { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .gm-photo { gap: 8px; }
+  .gm-photo img, .gm-photo-empty { width: 56px; height: 56px; flex-basis: 56px; }
+}
