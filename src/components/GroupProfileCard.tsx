@@ -53,12 +53,28 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Name and photo changes have a separate 10-minute cooldown per group.');
+  const [guardEnabled, setGuardEnabled] = useState(false);
+  const [hasBackup, setHasBackup] = useState(false);
+  const [guardBusy, setGuardBusy] = useState(false);
 
   useEffect(() => {
     setTitle('');
     setPhoto('');
     setStatus('Name and photo changes have a separate 10-minute cooldown per group.');
-  }, [threadId]);
+    setGuardEnabled(false);
+    setHasBackup(false);
+    let cancelled = false;
+    void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/guard')
+      .then(result => {
+        if (cancelled) return;
+        setGuardEnabled(Boolean(result?.enabled));
+        setHasBackup(Boolean(result?.has_backup));
+      })
+      .catch(error => {
+        if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load photo protection settings.');
+      });
+    return () => { cancelled = true; };
+  }, [threadId, request]);
 
   const send = async (body: { title?: string; image?: string }, done: string) => {
     if (busy || disabled) return;
@@ -72,7 +88,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       );
       const kind = body.image ? 'image' : 'title';
       setStatus(done);
-      if (body.image) setPhoto('');
+      if (body.image) { setPhoto(''); setHasBackup(Boolean(result?.backup_saved)); }
       if (body.title) setTitle('');
       onUpdated?.({ kind, ...(typeof result?.title === 'string' ? { title: result.title } : {}) });
     } catch (error) {
@@ -145,6 +161,32 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       {photo && <button type="button" className="gm-btn" disabled={off} onClick={() => { setPhoto(''); setStatus('Photo preview cleared.'); }}>Remove</button>}
     </div>
 
+    <div className="gm-photo-guard">
+      <div className="gm-photo-guard-copy">
+        <strong>Photo protection</strong>
+        <small>{hasBackup ? 'Saved backup' : 'Set a photo to create a backup'}</small>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={guardEnabled}
+        aria-label="Automatically restore this group's saved photo"
+        className="gm-switch"
+        disabled={off || guardBusy || !hasBackup}
+        onClick={() => {
+          const next = !guardEnabled;
+          setGuardBusy(true);
+          void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/guard', 'PATCH', { enabled: next })
+            .then(result => {
+              setGuardEnabled(Boolean(result?.enabled));
+              setHasBackup(Boolean(result?.has_backup));
+              setStatus(next ? 'Photo protection enabled for this group.' : 'Photo protection disabled for this group.');
+            })
+            .catch(error => setStatus(error instanceof Error ? error.message : 'Could not update photo protection.'))
+            .finally(() => setGuardBusy(false));
+        }}
+      ><span /></button>
+    </div>
     <p className="gm-note" role="status" aria-live="polite">{status}</p>
   </section>;
 }
