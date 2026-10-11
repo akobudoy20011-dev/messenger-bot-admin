@@ -668,17 +668,19 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           targetStatus={targetStatus}
           groupStatus={groupStatus}
           onRefresh={() => void refreshGroups()}
-          renderProfile={group => <>
+          renderProfile={(group, acc) => <>
             <AntiSpamCard
               threadId={group.thread_id}
               disabled={busy || !dashboardKey}
               request={request}
+              acc={acc}
             />
             <GroupProfileCard
               threadId={group.thread_id}
               groupName={group.name}
               disabled={busy || !dashboardKey}
               request={request}
+              acc={acc}
               onUpdated={result => {
                 if (result.kind === 'title' && result.title) {
                   setGroups(current => current.map(item =>
