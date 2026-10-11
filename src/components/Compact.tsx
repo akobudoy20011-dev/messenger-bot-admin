@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import './Compact.css';
 
 // Only one section open at a time.
@@ -26,21 +26,48 @@ type SectionProps = {
 export function Section({ id, title, status, on, hint, acc, headerSwitch, children }: SectionProps) {
   const [showHint, setShowHint] = useState(false);
   const open = acc.isOpen(id);
+  // useId keeps panel IDs unique even when multiple groups render the same section IDs.
+  const panelId = `cp-panel-${useId()}`;
+
   return <section className={'cp-section' + (open ? ' is-open' : '')}>
     <div className="cp-head">
-      <button type="button" className="cp-title" aria-expanded={open} onClick={() => acc.toggle(id)}>
+      <button
+        type="button"
+        className="cp-title"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => acc.toggle(id)}
+      >
         <span className="cp-title-text">{title}</span>
         {status && <em className={on ? 'is-on' : ''} title={status}>{status}</em>}
-        <i aria-hidden>{open ? '−' : '+'}</i>
+        <i aria-hidden="true">{open ? '−' : '+'}</i>
       </button>
-      {hint && <button type="button" className="cp-info" aria-label={'About ' + title}
-        aria-expanded={showHint} onClick={() => setShowHint(value => !value)}>i</button>}
-      {headerSwitch && <button type="button" role="switch" aria-checked={headerSwitch.checked}
-        aria-label={headerSwitch.label} className="gm-switch" disabled={headerSwitch.disabled}
-        onClick={headerSwitch.onChange}><span /></button>}
+      {hint && <button
+        type="button"
+        className="cp-info"
+        aria-label={'About ' + title}
+        aria-expanded={showHint}
+        onClick={event => {
+          event.stopPropagation();
+          setShowHint(value => !value);
+        }}
+      >i</button>}
+      {headerSwitch && <button
+        type="button"
+        role="switch"
+        aria-checked={headerSwitch.checked}
+        aria-label={headerSwitch.label}
+        className="gm-switch cp-header-switch"
+        disabled={headerSwitch.disabled}
+        onClick={event => {
+          // Keep the quick toggle independent from the accordion header.
+          event.stopPropagation();
+          headerSwitch.onChange();
+        }}
+      ><span /></button>}
     </div>
     {showHint && hint && <p className="cp-hint">{hint}</p>}
-    {open && <div className="cp-body">{children}</div>}
+    <div id={panelId} className="cp-body" hidden={!open}>{children}</div>
   </section>;
 }
 
