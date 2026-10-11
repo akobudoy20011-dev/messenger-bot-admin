@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Section, Row, useOneOpen } from './Compact';
 import type { ReactNode } from 'react';
 import { Check, RotateCcw, Search, X } from 'lucide-react';
 import './GroupManager.css';
@@ -36,7 +37,7 @@ type Props = {
   targetStatus: string;
   groupStatus: string;
   onRefresh: () => void;
-  renderProfile?: (group: Group) => ReactNode;
+  renderProfile?: (group: Group, acc: ReturnType<typeof useOneOpen>) => ReactNode;
 };
 
 function timeAgo(iso: string | null) {
@@ -69,6 +70,18 @@ export default function GroupManager(p: Props) {
   const [filter, setFilter] = useState<'all' | 'active' | 'inbox'>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
+  const [targetNotice, setTargetNotice] = useState('');
+  const acc = useOneOpen();
+
+  useEffect(() => {
+    if (!p.targetStatus || /choose a group|no permanent target is set/i.test(p.targetStatus)) {
+      setTargetNotice('');
+      return;
+    }
+    setTargetNotice(p.targetStatus);
+    const timer = window.setTimeout(() => setTargetNotice(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [p.targetStatus]);
   const off = p.busy || p.locked;
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -123,11 +136,13 @@ export default function GroupManager(p: Props) {
                 onClick={() => p.onToggle(group, 'fun_enabled', 'games')}>Games</Chip>
             </div>
 
-            <div className="gm-target">
-              <div className="gm-target-head">
-                <strong>Banat target</strong>
-                <span className={hasTarget ? 'is-on' : ''}>{hasTarget ? 'Active' : 'None'}</span>
-              </div>
+            <Section
+              id={'target-' + group.thread_id}
+              title="Banat target"
+              status={hasTarget ? (group.target_name || 'Set') : 'None'}
+              on={hasTarget}
+              acc={acc}
+            >
               <button type="button" className="gm-target-picker-trigger" onClick={() => setTargetPickerOpen(true)}>
                 <span><Search size={15} />{p.members.find(m => m.user_id === p.selectedTargetId)?.name || 'Choose a member'}</span>
                 <span className="gm-target-picker-meta">{p.members.length} members <span aria-hidden="true">›</span></span>
@@ -135,17 +150,16 @@ export default function GroupManager(p: Props) {
               <div className="gm-actions">
                 <button type="button" className="gm-btn is-primary" onClick={() => p.onSaveTarget()}
                   disabled={off || !p.selectedTargetId}>Set target</button>
-                <button type="button" className="gm-btn" onClick={p.onClearTarget}
+                <button type="button" className="gm-text-link" onClick={p.onClearTarget}
                   disabled={off || !hasTarget}>Clear</button>
               </div>
-              <div className="gm-row">
-                <div><strong>! Jaiden mode</strong><small>Messages starting with ! trigger the Jaiden replies for this target.</small></div>
+              <Row label="Jaiden mode">
                 <Switch on={p.bangEnabled} disabled={off || !p.selectedTargetId}
                   label="Jaiden mode" onClick={() => p.onSaveTarget(!p.bangEnabled)} />
-              </div>
-              <p className="gm-note">{p.targetStatus}</p>
-            </div>
-            {open && p.renderProfile?.(group)}
+              </Row>
+              {targetNotice && <p className="gm-note" role="status" aria-live="polite">{targetNotice}</p>}
+            </Section>
+            {open && p.renderProfile?.(group, acc)}
           </div></div>
         </article>;
       })}

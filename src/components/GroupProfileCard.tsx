@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Section, Row, type AccordionController } from './Compact';
 
 type Props = {
   threadId: string;
@@ -6,6 +7,7 @@ type Props = {
   disabled: boolean;
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   onUpdated?: (result: { kind: 'title' | 'image'; title?: string }) => void;
+  acc: AccordionController;
 };
 
 // Resizes locally so the dashboard only sends a small JPEG data URL.
@@ -48,11 +50,11 @@ function shrink(file: File, max = 512): Promise<string> {
   });
 }
 
-export default function GroupProfileCard({ threadId, groupName, disabled, request, onUpdated }: Props) {
+export default function GroupProfileCard({ threadId, groupName, disabled, request, onUpdated, acc }: Props) {
   const [title, setTitle] = useState('');
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Name and photo changes have a separate 10-minute cooldown per group.');
+  const [status, setStatus] = useState('');
   const [guardEnabled, setGuardEnabled] = useState(false);
   const [hasBackup, setHasBackup] = useState(false);
   const [guardBusy, setGuardBusy] = useState(false);
@@ -60,7 +62,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
   useEffect(() => {
     setTitle('');
     setPhoto('');
-    setStatus('Name and photo changes have a separate 10-minute cooldown per group.');
+    setStatus('');
     setGuardEnabled(false);
     setHasBackup(false);
     let cancelled = false;
@@ -109,14 +111,21 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     }
   };
 
-  const off = busy || disabled;
-  return <section className="gm-target gm-profile" aria-label={'Group profile for ' + groupName}>
-    <div className="gm-target-head">
-      <strong>Group profile</strong>
-      <span>{groupName}</span>
-    </div>
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
-    <label className="gm-search gm-search-sm">
+  const off = busy || disabled;
+  return <Section
+    id={'profile-' + threadId}
+    title="Group profile"
+    status="Name · Photo"
+    acc={acc}
+    hint="Group name and photo changes have a separate 10-minute cooldown per group."
+  >
+    <div className="cp-profile-name">
       <input
         value={title}
         maxLength={80}
@@ -125,8 +134,6 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         placeholder="New group name"
         aria-label="New group name"
       />
-    </label>
-    <div className="gm-actions">
       <button
         type="button"
         className="gm-btn is-primary"
@@ -135,12 +142,9 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       >Set name</button>
     </div>
 
-    <div className="gm-photo">
-      {photo
-        ? <img src={photo} alt="Selected group photo preview" />
-        : <div className="gm-photo-empty">No preview</div>}
-      <label className={'gm-btn gm-file-pick' + (off ? ' is-disabled' : '')}>
-        Choose photo
+    <div className="cp-photo-row">
+      <label className={'cp-photo-pick' + (off ? ' is-disabled' : '')} aria-label="Choose group photo">
+        {photo ? <img src={photo} alt="Selected group photo preview" /> : <span>Photo</span>}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
@@ -152,20 +156,15 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
           }}
         />
       </label>
-      <button
-        type="button"
-        className="gm-btn is-primary"
-        disabled={off || !photo}
-        onClick={() => void send({ image: photo }, 'Group photo changed.')}
-      >Set photo</button>
-      {photo && <button type="button" className="gm-btn" disabled={off} onClick={() => { setPhoto(''); setStatus('Photo preview cleared.'); }}>Remove</button>}
+      <div className="cp-photo-actions">
+        {photo && <button type="button" className="gm-btn is-primary" disabled={off}
+          onClick={() => void send({ image: photo }, 'Group photo changed.')}>Set photo</button>}
+        {photo && <button type="button" className="gm-text-link" disabled={off}
+          onClick={() => { setPhoto(''); setStatus(''); }}>Remove</button>}
+      </div>
     </div>
 
-    <div className="gm-photo-guard">
-      <div className="gm-photo-guard-copy">
-        <strong>Photo protection</strong>
-        <small>{hasBackup ? 'Saved backup' : 'Set a photo to create a backup'}</small>
-      </div>
+    <Row label="Photo protection">
       <button
         type="button"
         role="switch"
@@ -180,13 +179,13 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
             .then(result => {
               setGuardEnabled(Boolean(result?.enabled));
               setHasBackup(Boolean(result?.has_backup));
-              setStatus(next ? 'Photo protection enabled for this group.' : 'Photo protection disabled for this group.');
+              setStatus(next ? 'Photo protection enabled.' : 'Photo protection disabled.');
             })
             .catch(error => setStatus(error instanceof Error ? error.message : 'Could not update photo protection.'))
             .finally(() => setGuardBusy(false));
         }}
       ><span /></button>
-    </div>
-    <p className="gm-note" role="status" aria-live="polite">{status}</p>
-  </section>;
+    </Row>
+    {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
+  </Section>;
 }

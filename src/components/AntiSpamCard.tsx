@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Section, Row, Stepper, type AccordionController } from './Compact';
 
 type Config = {
   enabled: boolean;
@@ -11,9 +12,10 @@ type Props = {
   threadId: string;
   disabled: boolean;
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  acc: AccordionController;
 };
 
-export default function AntiSpamCard({ threadId, disabled, request }: Props) {
+export default function AntiSpamCard({ threadId, disabled, request, acc }: Props) {
   const [cfg, setCfg] = useState<Config>(null);
   const [enabled, setEnabled] = useState(false);
   const [max, setMax] = useState(6);
@@ -22,67 +24,82 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Loading persistent automod settings…');
+  const [status, setStatus] = useState('');
+  const busyRef = useRef(false);
   const url = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/antispam';
 
-  const load = useCallback(async (quiet = false) => {
+  const load = useCallback(async () => {
     try {
       const payload = await request(url);
       const next = payload.antispam;
       if (!next) throw new Error('The bot returned no automod settings.');
       setCfg(next);
       setEnabled(next.enabled === true);
-      if (!quiet || !dirty) {
-        setMax(Number(next.max_messages) || 6);
-        setSecs(Number(next.window_seconds) || 8);
-        setWarn(next.warn_first !== false);
-      }
+      setMax(Number(next.max_messages) || 6);
+      setSecs(Number(next.window_seconds) || 8);
+      setWarn(next.warn_first !== false);
       setLoaded(true);
-      if (!quiet) setStatus(next.enabled ? 'Watching every member in this group.' : 'Automod is off. It can be enabled while you are away.');
+      setDirty(false);
+      setStatus('');
     } catch (error) {
-      if (!quiet) setStatus(error instanceof Error ? error.message : 'Could not load automod settings.');
+      setStatus(error instanceof Error ? error.message : 'Could not load automod settings.');
     }
-  }, [dirty, request, url]);
+  }, [request, url]);
 
   useEffect(() => {
     setCfg(null);
     setLoaded(false);
     setDirty(false);
-    setStatus('Loading persistent automod settings…');
+    setStatus('');
     void load();
-    const timer = window.setInterval(() => { void load(true); }, 20000);
-    return () => window.clearInterval(timer);
   }, [load, threadId]);
 
-  const save = async (nextEnabled = enabled) => {
-    if (busy || disabled) return;
+  const persist = useCallback(async (values: { enabled: boolean; max: number; secs: number; warn: boolean }) => {
+    if (busyRef.current || disabled || !loaded) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       const payload = await request(url, 'PUT', {
-        enabled: nextEnabled,
-        max_messages: max,
-        window_seconds: secs,
-        warn_first: warn,
+        enabled: values.enabled,
+        max_messages: values.max,
+        window_seconds: values.secs,
+        warn_first: values.warn,
       });
       const next = payload.antispam;
+      if (!next) throw new Error('The bot returned no saved automod settings.');
       setCfg(next);
       setEnabled(next.enabled === true);
-      setMax(Number(next.max_messages) || max);
-      setSecs(Number(next.window_seconds) || secs);
+      setMax(Number(next.max_messages) || values.max);
+      setSecs(Number(next.window_seconds) || values.secs);
       setWarn(next.warn_first !== false);
       setDirty(false);
-      setStatus(next.enabled
-        ? 'Automod is ON: all members are monitored even when you are away.'
-        : 'Automod is OFF. No automatic spam warnings or removals will run.');
+      setStatus('');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save automod settings.');
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
-  };
+  }, [disabled, loaded, request, url]);
+
+  useEffect(() => {
+    if (!status) return;
+    const timer = window.setTimeout(() => setStatus(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  // Thresholds and switches save automatically after the user pauses for 400ms.
+  useEffect(() => {
+    if (!dirty || !loaded) return;
+    const timer = window.setTimeout(() => {
+      void persist({ enabled, max, secs, warn });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [dirty, loaded, enabled, max, secs, warn, persist]);
 
   const clear = async () => {
-    if (busy || disabled) return;
+    if (busyRef.current || disabled || !loaded) return;
+    busyRef.current = true;
     setBusy(true);
     try {
       await request(url, 'DELETE');
@@ -92,50 +109,44 @@ export default function AntiSpamCard({ threadId, disabled, request }: Props) {
       setSecs(8);
       setWarn(true);
       setDirty(false);
-      setStatus('Automod is OFF and this group’s custom spam settings were cleared.');
+      setStatus('Custom settings cleared.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not clear automod settings.');
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
 
   const off = disabled || busy || !loaded;
-  return <section className="gm-target gm-automod" aria-label="All-member spam automod">
-    <div className="gm-target-head">
-      <strong>!automod · Spam protection</strong>
-      <span className={enabled ? 'is-on' : ''}>{enabled ? 'ON · all members' : 'OFF'}</span>
-    </div>
-    <p className="gm-note">Runs whether you are online or away. Settings persist across bot restarts; the bot must remain connected to Messenger.</p>
-
-    <div className="gm-row">
-      <div><strong>Spam threshold: {max} messages in {secs}s</strong><small>Repeating identical text 4 times also counts.</small></div>
-    </div>
-    <label className="gm-automod-range">
-      <span>Messages</span>
-      <input type="range" min={3} max={15} value={max} disabled={off}
-        onChange={event => { setMax(Number(event.target.value)); setDirty(true); }} aria-label="Spam message threshold" />
-      <output>{max}</output>
-    </label>
-    <label className="gm-automod-range">
-      <span>Time window</span>
-      <input type="range" min={3} max={30} value={secs} disabled={off}
-        onChange={event => { setSecs(Number(event.target.value)); setDirty(true); }} aria-label="Spam time window in seconds" />
-      <output>{secs}s</output>
-    </label>
-
-    <div className="gm-row">
-      <div><strong>Warn first</strong><small>Warn once, then kick if the same member continues within 2 minutes.</small></div>
+  return <Section
+    id={'automod-' + threadId}
+    title="Automod"
+    status={enabled ? max + ' msgs / ' + secs + 's' : 'OFF'}
+    on={enabled}
+    acc={acc}
+    hint="Monitors every member while the bot is connected to Messenger. Warn-first mode warns once, then removes a member if spam continues."
+    headerSwitch={{
+      checked: enabled,
+      onChange: () => { if (!off) { setEnabled(value => !value); setDirty(true); } },
+      label: 'Automod',
+      disabled: off,
+    }}
+  >
+    <Row label="Messages">
+      <Stepper value={max} min={3} max={15} onChange={value => { setMax(value); setDirty(true); }} />
+    </Row>
+    <Row label="Window">
+      <Stepper value={secs} min={3} max={30} unit="s" onChange={value => { setSecs(value); setDirty(true); }} />
+    </Row>
+    <Row label="Warn first">
       <button type="button" role="switch" aria-checked={warn} className="gm-switch" disabled={off}
         onClick={() => { setWarn(value => !value); setDirty(true); }} aria-label="Warn before removal"><span /></button>
+    </Row>
+    <div className="cp-footer">
+      <button type="button" className="gm-text-link" disabled={off || !cfg} onClick={() => void clear()}>Clear</button>
+      {busy && <span className="cp-muted">Saving…</span>}
+      {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
     </div>
-
-    <div className="gm-actions">
-      <button type="button" className="gm-btn is-primary" disabled={off} onClick={() => void save(enabled)}>Save settings</button>
-      <button type="button" className="gm-btn" disabled={off || enabled} onClick={() => void save(true)}>Turn on</button>
-      <button type="button" className="gm-btn" disabled={off || !enabled} onClick={() => void save(false)}>Turn off</button>
-      <button type="button" className="gm-btn" disabled={off || !cfg} onClick={() => void clear()}>Clear</button>
-    </div>
-    {status && <p className="gm-note" role="status">{status}</p>}
-  </section>;
+  </Section>;
 }
