@@ -4,10 +4,11 @@ import {
   Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
+import GroupProfileCard from './GroupProfileCard';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
@@ -666,6 +667,20 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           targetStatus={targetStatus}
           groupStatus={groupStatus}
           onRefresh={() => void refreshGroups()}
+          renderProfile={group => <GroupProfileCard
+            threadId={group.thread_id}
+            groupName={group.name}
+            disabled={busy || !dashboardKey}
+            request={request}
+            onUpdated={result => {
+              if (result.kind === 'title' && result.title) {
+                setGroups(current => current.map(item =>
+                  item.thread_id === group.thread_id ? { ...item, name: result.title! } : item
+                ));
+              }
+              recordAudit((result.kind === 'title' ? 'Changed group name in ' : 'Changed group photo in ') + group.name);
+            }}
+          />}
         />
       </Panel>
 
