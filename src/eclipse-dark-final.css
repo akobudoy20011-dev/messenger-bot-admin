@@ -1,0 +1,92 @@
+/* Final dark-mode layer. Imported after legacy styles so white surfaces cannot win the cascade. */
+:root {
+  color-scheme: dark;
+  --eclipse-canvas: #07080b;
+  --eclipse-surface: #0d0e12;
+  --eclipse-elevated: #121319;
+  --eclipse-text: #f0f1f4;
+  --eclipse-text-secondary: #a0a4af;
+  --eclipse-text-muted: #777d89;
+  --eclipse-border: rgba(255,255,255,.085);
+  --eclipse-accent: #c75a6a;
+}
+html, body, #root, .eclipse-shell, .eclipse-deadpool, .ec-dashboard, .ec-main, .ec-content {
+  background-color: #07080b !important;
+  color: #f0f1f4;
+}
+.galaxy-root {
+  background: #07080b !important;
+  background-image: none !important;
+}
+.eclipse-shell > .pointer-events-none.absolute.inset-0 {
+  background: linear-gradient(90deg, rgba(7,8,11,.97), rgba(7,8,11,.92) 55%, rgba(7,8,11,.86)) !important;
+}
+.ec-sidebar, .ec-topbar, .ec-mobile-nav, .deadpool-header {
+  background: rgba(12,13,17,.98) !important;
+  color: #f0f1f4 !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+.ec-nav button.is-active, .ec-mobile-nav button.is-active,
+.deadpool-workspace-tabs button.is-active, .deadpool-nav-grid button.is-active {
+  background: rgba(199,90,106,.15) !important;
+  border-color: rgba(199,90,106,.30) !important;
+  color: #f7e6e9 !important;
+}
+.deadpool-workspace-tabs, .deadpool-account, .deadpool-stat,
+.deadpool-connection, .deadpool-panel, .deadpool-detail, .deadpool-events,
+.command-panel, .command-panel.is-overview, .command-surface,
+.ops-panel, .ops-section-intro, .signal-card, .user-inspector {
+  background: rgba(16,17,22,.97) !important;
+  color: #f0f1f4 !important;
+  border-color: rgba(255,255,255,.085) !important;
+  box-shadow: 0 12px 38px rgba(0,0,0,.22) !important;
+}
+.deadpool-workspace-tabs button { color: #a0a4af !important; }
+.deadpool-workspace-tabs button:hover, .deadpool-nav-grid button:hover {
+  background: rgba(255,255,255,.055) !important;
+  color: #fff !important;
+}
+.deadpool-connection-title h2, .deadpool-panel-head h2, .deadpool-detail-head h2,
+.deadpool-account b, .deadpool-stat b, .ops-panel-head h3, .ops-section-intro h2 {
+  color: #f0f1f4 !important;
+}
+.deadpool-connection-meta > div, .deadpool-nav-grid button, .deadpool-runtime-list,
+.deadpool-detail, .deadpool-events, .ops-audit-list > div {
+  background: rgba(255,255,255,.025) !important;
+  border-color: rgba(255,255,255,.075) !important;
+}
+.ec-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ec-dashboard textarea, .ec-dashboard select,
+.command-panel input, .command-panel textarea, .command-panel select,
+.ops-label input:not([type="range"]):not([type="color"]), .ops-label select {
+  background: #0b0c10 !important;
+  color: #f0f1f4 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.ec-dashboard input::placeholder, .ec-dashboard textarea::placeholder,
+.command-panel input::placeholder, .command-panel textarea::placeholder {
+  color: #777d89 !important;
+}
+.ops-eyebrow, .ops-panel-head > div p, .ops-panel-head > svg,
+.deadpool-connection-title span, .deadpool-panel-head span, .deadpool-detail-head span,
+.ec-eyebrow {
+  color: #c75a6a !important;
+}
+.ops-button, .ops-tab.is-active {
+  background: rgba(199,90,106,.13) !important;
+  border-color: rgba(199,90,106,.28) !important;
+  color: #f3dfe2 !important;
+}
+.ops-button:hover:not(:disabled) { background: rgba(199,90,106,.20) !important; }
+.command-panel [class*="bg-white"], .command-panel [class*="bg-gray-50"],
+.command-panel [class*="bg-slate-50"], .command-panel [class*="bg-coquette-50"],
+.command-panel [class*="bg-lilac-50"], .command-panel [class*="bg-blush-50"] {
+  background-color: rgba(255,255,255,.035) !important;
+}
+.command-panel [class*="text-gray-900"], .command-panel [class*="text-slate-900"],
+.command-panel [class*="text-coquette-900"], .command-panel [class*="text-lilac-900"] {
+  color: #f0f1f4 !important;
+}
+@media (prefers-color-scheme: light) {
+  html, body, #root { color-scheme: dark; }
+}
