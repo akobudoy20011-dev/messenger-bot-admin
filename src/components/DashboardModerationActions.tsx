@@ -25,6 +25,7 @@ export default function DashboardModerationActions({
   useEffect(() => {
     let cancelled = false;
     if (!apiUrl || !dashboardKey || !threadId) {
+      setMembersLoading(false);
       setGroupMembers([]);
       setMembersError(!dashboardKey ? 'Unlock the dashboard to load members.' : 'Bot API URL is not configured.');
       return;
