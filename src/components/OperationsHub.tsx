@@ -86,6 +86,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [interval, setInterval] = useState(10);
   const [singleNickname, setSingleNickname] = useState('');
   const [singleNicknameTargetId, setSingleNicknameTargetId] = useState('');
+  const [singleNicknameMemberQuery, setSingleNicknameMemberQuery] = useState('');
   const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
@@ -656,10 +657,25 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
         <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
+        <label className="ops-label">Search members
+          <input
+            type="search"
+            value={singleNicknameMemberQuery}
+            onChange={e => setSingleNicknameMemberQuery(e.target.value)}
+            disabled={!selectedGroup || busy}
+            placeholder="Type a member name or ID…"
+            aria-label="Search members for single-member SetNN"
+          />
+        </label>
         <label className="ops-label">Target member
           <select value={singleNicknameTargetId} onChange={e => setSingleNicknameTargetId(e.target.value)} disabled={!selectedGroup || busy}>
             <option value="">Select one member</option>
-            {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
+            {groupMembers
+              .filter(member => {
+                const query = singleNicknameMemberQuery.trim().toLocaleLowerCase();
+                return !query || member.name.toLocaleLowerCase().includes(query) || member.user_id.includes(query);
+              })
+              .map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
           </select>
         </label>
         <p className="ops-footnote">{groupMembers.length ? groupMembers.length + ' members loaded from Messenger.' : selectedGroup ? 'Loading members or no members returned yet.' : 'Choose a Messenger group above first.'}</p>
