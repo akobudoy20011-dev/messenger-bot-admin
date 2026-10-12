@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
 import type { ReactNode } from 'react';
-import { Archive, Check, LogOut, RotateCcw, Search, X } from 'lucide-react';
+import { Archive, Check, LogOut, MessageCircle, RotateCcw, Search, X } from 'lucide-react';
 import './GroupManager.css';
 
 export type Group = {
@@ -41,6 +41,7 @@ type Props = {
   onRefresh: () => void;
   onArchive: (group: Group, archived: boolean) => void;
   onLeave: (group: Group) => void;
+  onOpenChat?: (group: Group) => void;
   renderProfile?: (group: Group, acc: ReturnType<typeof useOneOpen>) => ReactNode;
 };
 
@@ -171,6 +172,10 @@ export default function GroupManager(p: Props) {
             </Section>
             {open && p.renderProfile?.(group, acc)}
             <div className="gm-meta-actions">
+              {!group.left && p.onOpenChat && <button type="button" className="gm-link" disabled={off}
+                onClick={() => p.onOpenChat?.(group)}>
+                <MessageCircle size={14} /> Chat
+              </button>}
               {!group.left
                 ? <button type="button" className="gm-link" disabled={off}
                     onClick={() => p.onArchive(group, !group.archived)}>
