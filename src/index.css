@@ -433,7 +433,7 @@ button {
   border: 1px solid rgba(216,210,227,.12);
   border-radius: 7px;
   padding: 3px 6px;
-  color: rgba(216,210,227,.28);
+  color: rgba(216,210,227,.55);
   font-size: 9px;
 }
 
@@ -481,7 +481,7 @@ button {
 
 .command-palette-item small {
   margin-top: 4px;
-  color: rgba(216,210,227,.28);
+  color: rgba(216,210,227,.55);
   font-size: 9px;
 }
 
@@ -509,7 +509,7 @@ button {
   border: 1px solid rgba(216,210,227,.11);
   border-radius: 999px;
   background: rgba(0,0,0,.24);
-  color: rgba(216,210,227,.48);
+  color: rgba(216,210,227,.62);
   backdrop-filter: blur(18px);
   transition: transform .2s ease, color .2s ease, background .2s ease, border-color .2s ease;
 }
@@ -1236,7 +1236,7 @@ button {
   border: 1px solid rgba(216,210,227,.08);
   border-radius: 999px;
   background: rgba(5,5,9,.42);
-  color: rgba(216,210,227,.28);
+  color: rgba(216,210,227,.55);
   font-size: 8px;
   letter-spacing: .18em;
   text-transform: uppercase;
