@@ -137,11 +137,13 @@ export default function GroupManager(p: Props) {
 
           <div className="gm-body"><div className="gm-body-inner">
             <div className="gm-actions gm-group-actions">
-              <button type="button" className="gm-text-link" disabled={off}
-                onClick={() => p.onArchive(group, !group.archived)}>
-                {group.archived ? <RotateCcw size={13} /> : <Archive size={13} />}
-                {group.archived ? 'Restore group' : 'Archive'}
-              </button>
+              {!group.left
+                ? <button type="button" className="gm-text-link" disabled={off}
+                    onClick={() => p.onArchive(group, !group.archived)}>
+                    {group.archived ? <RotateCcw size={13} /> : <Archive size={13} />}
+                    {group.archived ? 'Restore group' : 'Archive'}
+                  </button>
+                : <span className="gm-note">Left Messenger group</span>}
               {!group.left && <button type="button" className="gm-btn" disabled={off}
                 onClick={() => p.onLeave(group)}>
                 <LogOut size={13} /> Leave group
