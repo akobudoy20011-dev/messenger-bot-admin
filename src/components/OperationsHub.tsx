@@ -9,7 +9,7 @@ import AntiSpamCard from './AntiSpamCard';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; target_set_at?: string | null };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; target_set_at?: string | null; archived?: boolean; left?: boolean };
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
@@ -148,6 +148,47 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
   }, [dashboardKey, request]);
+
+  const archiveGroup = async (group: Group, archived: boolean) => {
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request(
+        '/api/dashboard/groups/' + encodeURIComponent(group.thread_id) + '/archive',
+        'POST',
+        { archived },
+      );
+      setGroups(current => current.map(item => item.thread_id === group.thread_id
+        ? { ...item, archived: payload.archived === true }
+        : item));
+      recordAudit((archived ? 'Archived ' : 'Restored ') + group.name);
+      setGroupStatus(archived
+        ? group.name + ' is archived and will be ignored by ECLIPSE.'
+        : group.name + ' restored to the active group list.');
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not update archive state.');
+    } finally { setBusy(false); }
+  };
+
+  const leaveGroup = async (group: Group) => {
+    if (!window.confirm('Leave "' + group.name + '"? ECLIPSE will be removed from this Messenger group, and the group will be archived.')) return;
+    setBusy(true);
+    setApiError('');
+    try {
+      const payload = await request(
+        '/api/dashboard/groups/' + encodeURIComponent(group.thread_id) + '/leave',
+        'POST',
+        {},
+      );
+      setGroups(current => current.map(item => item.thread_id === group.thread_id
+        ? { ...item, archived: payload.archived === true, left: payload.left === true }
+        : item));
+      recordAudit('ECLIPSE left and archived ' + group.name);
+      setGroupStatus('ECLIPSE left ' + group.name + ' and archived it.');
+    } catch (error) {
+      setApiError(error instanceof Error ? error.message : 'Could not leave this group.');
+    } finally { setBusy(false); }
+  };
 
   const toggleGroupSetting = async (
     group: Group,
@@ -668,6 +709,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           targetStatus={targetStatus}
           groupStatus={groupStatus}
           onRefresh={() => void refreshGroups()}
+          onArchive={(group, archived) => void archiveGroup(group, archived)}
+          onLeave={group => void leaveGroup(group)}
           renderProfile={(group, acc) => <>
             <AntiSpamCard
               threadId={group.thread_id}
