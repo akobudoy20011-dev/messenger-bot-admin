@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
 import type { ReactNode } from 'react';
-import { Check, RotateCcw, Search, X } from 'lucide-react';
+import { Archive, Check, LogOut, RotateCcw, Search, X } from 'lucide-react';
 import './GroupManager.css';
 
 export type Group = {
@@ -17,6 +17,8 @@ export type Group = {
   target_name?: string | null;
   bang_enabled?: boolean;
   target_set_at?: string | null;
+  archived?: boolean;
+  left?: boolean;
 };
 export type GroupMember = { user_id: string; name: string };
 type SettingKey = 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled';
@@ -37,6 +39,8 @@ type Props = {
   targetStatus: string;
   groupStatus: string;
   onRefresh: () => void;
+  onArchive: (group: Group, archived: boolean) => void;
+  onLeave: (group: Group) => void;
   renderProfile?: (group: Group, acc: ReturnType<typeof useOneOpen>) => ReactNode;
 };
 
@@ -67,7 +71,7 @@ function Chip({ on, onClick, disabled, children, title }: {
 
 export default function GroupManager(p: Props) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'active' | 'inbox'>('all');
+  const [filter, setFilter] = useState<'all' | 'active' | 'inbox' | 'archived'>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [targetNotice, setTargetNotice] = useState('');
@@ -85,8 +89,13 @@ export default function GroupManager(p: Props) {
   const off = p.busy || p.locked;
 
   const visible = useMemo(() => p.groups.filter(g => {
-    if (filter === 'active' && !g.last_seen_at) return false;
-    if (filter === 'inbox' && g.last_seen_at) return false;
+    if (filter === 'archived') {
+      if (!g.archived) return false;
+    } else {
+      if (g.archived) return false;
+      if (filter === 'active' && !g.last_seen_at) return false;
+      if (filter === 'inbox' && g.last_seen_at) return false;
+    }
     return g.name.toLowerCase().includes(query.trim().toLowerCase());
   }), [p.groups, query, filter]);
 
@@ -101,10 +110,10 @@ export default function GroupManager(p: Props) {
         <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search groups" aria-label="Search groups" />
       </label>
       <div className="gm-filters" role="tablist" aria-label="Filter groups">
-        {(['all', 'active', 'inbox'] as const).map(f =>
+        {(['all', 'active', 'inbox', 'archived'] as const).map(f =>
           <button key={f} type="button" role="tab" aria-selected={filter === f}
             className={filter === f ? 'is-on' : ''} onClick={() => setFilter(f)}>
-            {f === 'all' ? 'All' : f === 'active' ? 'Active' : 'In inbox'}
+            {f === 'all' ? 'All' : f === 'active' ? 'Active' : f === 'inbox' ? 'In inbox' : 'Archived'}
           </button>)}
       </div>
     </div>
@@ -127,14 +136,26 @@ export default function GroupManager(p: Props) {
           </div>
 
           <div className="gm-body"><div className="gm-body-inner">
-            <div className="gm-chips">
+            <div className="gm-actions gm-group-actions">
+              <button type="button" className="gm-text-link" disabled={off}
+                onClick={() => p.onArchive(group, !group.archived)}>
+                {group.archived ? <RotateCcw size={13} /> : <Archive size={13} />}
+                {group.archived ? 'Restore group' : 'Archive'}
+              </button>
+              {!group.left && <button type="button" className="gm-btn" disabled={off}
+                onClick={() => p.onLeave(group)}>
+                <LogOut size={13} /> Leave group
+              </button>}
+            </div>
+            {!group.archived && <div className="gm-chips">
               <Chip on={group.roast_enabled !== false} disabled={off}
                 onClick={() => p.onToggle(group, 'roast_enabled', '/ Banat')}>/ Banat</Chip>
               <Chip on={group.slash_pool_enabled === true} disabled={off}
                 onClick={() => p.onToggle(group, 'slash_pool_enabled', '\\ Banat')}>{'\\'} Banat</Chip>
               <Chip on={group.fun_enabled !== false} disabled={off}
                 onClick={() => p.onToggle(group, 'fun_enabled', 'games')}>Games</Chip>
-            </div>
+            </div>}
+            {group.archived && <p className="gm-note">Archived — ECLIPSE ignores this group until you restore it.</p>}
 
             <Section
               id={'target-' + group.thread_id}
