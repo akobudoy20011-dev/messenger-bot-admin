@@ -97,6 +97,10 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
         if (disposed || !activeRef.current) return;
         const incoming = Array.isArray(payload.messages) ? payload.messages as ChatMessage[] : [];
+        // Advance the cursor even when the buffer has evicted older messages. Otherwise
+        // the client can repeatedly request a sequence the server can no longer return.
+        const latestSeq = Number(payload.latest_seq);
+        if (Number.isFinite(latestSeq) && latestSeq >= 0) seqRef.current = Math.max(seqRef.current, latestSeq);
         if (incoming.length) {
           seqRef.current = Math.max(seqRef.current, ...incoming.map(m => Number(m.seq) || 0));
           lastActivityRef.current = Date.now();
