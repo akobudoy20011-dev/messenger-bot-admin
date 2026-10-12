@@ -131,3 +131,24 @@ html, body, #root { min-height:100%; }
 @media(prefers-reduced-motion:reduce) {
   .deadpool-dashboard *, .deadpool-header * { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
 }
+
+.deadpool-module-nav { margin:0 0 16px; padding:18px; border:1px solid var(--dash-line); border-radius:20px; background:rgba(255,255,255,.91); box-shadow:0 10px 30px rgba(22,25,35,.045); }
+.deadpool-module-nav-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; margin-bottom:14px; }
+.deadpool-module-nav-head h2 { margin-top:5px; color:#242731; font-size:17px; font-weight:900; letter-spacing:-.035em; }
+.deadpool-module-nav-head p:not(.deadpool-eyebrow) { margin-top:5px; color:#777c88; font-size:10px; line-height:1.6; }
+.deadpool-module-nav-head > span { flex:0 0 auto; padding:7px 10px; border:1px solid var(--dash-line); border-radius:99px; color:#666b77; background:#fafafa; font-size:9px; font-weight:850; }
+.deadpool-module-nav-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.deadpool-module-nav-grid button { display:flex; align-items:center; gap:9px; min-width:0; min-height:44px; padding:0 11px; border:1px solid var(--dash-line); border-radius:12px; background:#fff; color:#5e6370; text-align:left; font-size:10px; font-weight:800; transition:background .16s,border-color .16s,color .16s,transform .16s; }
+.deadpool-module-nav-grid button:hover { border-color:rgba(201,31,50,.22); background:#fff8f8; color:#8f1524; }
+.deadpool-module-nav-grid button.is-active { border-color:rgba(201,31,50,.24); background:linear-gradient(135deg,rgba(201,31,50,.09),rgba(201,31,50,.035)); color:#8f1524; box-shadow:inset 3px 0 #c91f32; }
+.deadpool-module-nav-grid button svg { flex:0 0 auto; }
+.deadpool-module-nav-grid button span { min-width:0; flex:1; }
+.deadpool-module-nav-grid .module-nav-arrow { opacity:.3; }
+.deadpool-module-nav-grid button.is-active .module-nav-arrow { opacity:.8; }
+@media(max-width:900px) { .deadpool-module-nav-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .deadpool-module-nav { padding:13px; border-radius:16px; }
+  .deadpool-module-nav-head { align-items:flex-start; flex-direction:column; }
+  .deadpool-module-nav-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .deadpool-module-nav-grid button { min-height:42px; padding:0 9px; }
+}
