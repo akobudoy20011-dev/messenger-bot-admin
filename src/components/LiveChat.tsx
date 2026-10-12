@@ -48,6 +48,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let disposed = false;
     let opened = false;
     let reconnecting = false;
+    let poll: () => Promise<void>;
     const reconnect = async () => {
       if (disposed || !activeRef.current || reconnecting || document.visibilityState === 'hidden') return;
       reconnecting = true;
@@ -86,7 +87,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
         reconnecting = false;
       }
     };
-    const poll = async () => {
+    poll = async () => {
       timer = undefined;
       if (disposed || !activeRef.current) return;
       // Do not run fake "polls" in the background: they cannot renew the server lease.
