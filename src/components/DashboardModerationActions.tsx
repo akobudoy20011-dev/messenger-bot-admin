@@ -56,8 +56,11 @@ export default function DashboardModerationActions({
         setReason('');
       } else {
         const detail = payload.message || payload.error_code || 'Messenger refused the removal.';
+        const banNote = action === 'ban' && payload.ban_saved === true
+          ? ' The local ban was saved, but group removal failed.'
+          : '';
         const uncertainty = payload.uncertain ? ' Messenger may still be processing the action; verify the group before retrying.' : '';
-        setError(`${detail}${uncertainty}`);
+        setError(`${detail}${banNote}${uncertainty}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Moderation request failed.');
