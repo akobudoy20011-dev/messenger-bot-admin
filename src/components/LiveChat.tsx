@@ -90,17 +90,15 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     };
     poll = async () => {
       timer = undefined;
-      if (disposed || !activeRef.current || pollInFlight) return;
+      // Check visibility before claiming the single-flight lock; otherwise a hidden-tab
+      // poll can leave the lock stuck and prevent polling after the tab becomes visible.
+      if (disposed || !activeRef.current || pollInFlight || document.visibilityState === 'hidden') return;
       pollInFlight = true;
-      // Do not run fake "polls" in the background: they cannot renew the server lease.
-      // The visibility handler reopens the subscription when the tab becomes visible.
-      if (document.visibilityState === 'hidden') return;
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
-        if (disposed || !activeRef.current) { pollInFlight = false; return; }
+        if (disposed || !activeRef.current) return;
         const incoming = Array.isArray(payload.messages) ? payload.messages as ChatMessage[] : [];
-        // Advance the cursor even when the buffer has evicted older messages. Otherwise
-        // the client can repeatedly request a sequence the server can no longer return.
+        // Advance even on empty responses so an evicted buffer cannot pin the cursor.
         const latestSeq = Number(payload.latest_seq);
         if (Number.isFinite(latestSeq) && latestSeq >= 0) seqRef.current = Math.max(seqRef.current, latestSeq);
         if (incoming.length) {
@@ -124,13 +122,14 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           const message = e instanceof Error ? e.message : 'Could not load messages.';
           setError(message);
           // Recover automatically if the server expired this chat's subscription.
-          if (message.toLowerCase().includes('open the chat before polling')) {
-            void reconnect();
-          }
+          if (message.toLowerCase().includes('open the chat before polling')) void reconnect();
+        }
+      } finally {
+        pollInFlight = false;
+        if (!disposed && activeRef.current && document.visibilityState !== 'hidden') {
+          timer = window.setTimeout(poll, pollMsRef.current);
         }
       }
-      pollInFlight = false;
-      if (!disposed && activeRef.current && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, pollMsRef.current);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && activeRef.current) void reconnect();
