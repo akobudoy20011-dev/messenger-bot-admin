@@ -19,7 +19,7 @@
 .ec-topbar-actions{display:flex;align-items:center;gap:12px}.ec-connection{display:flex;align-items:center;gap:7px;color:#838b9c;font-size:9px;font-weight:700;letter-spacing:.1em}.ec-connection.is-live{color:#9bcab0}.ec-refresh{width:35px;height:35px;display:grid;place-items:center;border:1px solid var(--ec-border);border-radius:10px;background:var(--ec-panel);color:#aeb5c3;cursor:pointer}.ec-refresh:hover{background:var(--ec-panel-2)}
 .ec-content{padding:clamp(16px,2.4vw,32px);min-width:0;max-width:1800px;margin:0 auto;width:100%}
 .ec-mobile-nav{display:none}
-.ec-dashboard .deadpool-header,.ec-dashboard .deadpool-bg,.ec-dashboard .deadpool-shade,.ec-dashboard .galaxy-canvas,.ec-dashboard .deadpool-module-nav,.ec-dashboard .deadpool-side{display:none!important}
+.ec-dashboard .deadpool-header,.ec-dashboard .deadpool-bg,.ec-dashboard .deadpool-shade,.ec-dashboard .galaxy-canvas,.ec-dashboard .deadpool-side,.ec-dashboard .deadpool-hero,.ec-dashboard .deadpool-stat-grid,.ec-dashboard .deadpool-workspace-tabs{display:none!important}
 .ec-dashboard .deadpool-detail,.ec-dashboard .deadpool-events,.ec-dashboard .deadpool-grid,.ec-dashboard .deadpool-overview{width:100%;max-width:none}
 .ec-dashboard .deadpool-detail{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
 .ec-dashboard .deadpool-detail-head{display:none}
@@ -29,3 +29,18 @@
 .ec-dashboard .deadpool-login{min-height:calc(100vh - 150px)}
 @media(max-width:850px){.ec-dashboard{display:block;padding-bottom:67px}.ec-sidebar{display:none}.ec-topbar{height:72px;padding:12px 17px}.ec-topbar h1{font-size:18px}.ec-content{padding:15px 12px 22px}.ec-mobile-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:7px 4px max(7px,env(safe-area-inset-bottom));background:rgba(13,15,21,.97);border-top:1px solid var(--ec-border);backdrop-filter:blur(18px)}.ec-mobile-nav button{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;padding:5px 0;border:0;border-radius:8px;background:transparent;color:#778092;font-size:9px}.ec-mobile-nav button.is-active{color:#d9cbf3;background:rgba(182,161,223,.09)}.ec-connection{font-size:8px}.ec-dashboard .deadpool-grid{display:block}.ec-dashboard .deadpool-side{display:none!important}}
 @media(min-width:851px){.ec-dashboard .ec-mobile-nav{display:none}}
+
+.ec-dashboard .eclipse-shell{min-height:0!important;overflow:visible!important;background:transparent!important;isolation:auto}
+.ec-dashboard .deadpool-dashboard{width:100%;max-width:none;padding:0}
+.ec-dashboard .deadpool-detail{margin:0;padding:0}
+.ec-dashboard .deadpool-module-nav{margin:0 0 18px}
+.ec-dashboard .deadpool-module-nav-head{margin-bottom:14px}
+.ec-dashboard .deadpool-module-nav-head h2{font-size:18px}
+.ec-dashboard .deadpool-module-nav-grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.ec-dashboard .deadpool-module-nav-grid button{min-height:58px;border-radius:12px;background:var(--ec-panel);border-color:var(--ec-border)}
+.ec-dashboard .deadpool-module-nav-grid button.is-active{background:rgba(182,161,223,.11);border-color:rgba(182,161,223,.25)}
+.ec-dashboard .deadpool-alert{margin-bottom:16px}
+.ec-dashboard .deadpool-events{margin-top:16px}
+.ec-dashboard .deadpool-events:empty{display:none!important}
+.ec-dashboard .deadpool-dashboard{padding-bottom:20px}
+@media(max-width:850px){.ec-dashboard .deadpool-module-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ec-dashboard .deadpool-dashboard{padding-bottom:8px}}
