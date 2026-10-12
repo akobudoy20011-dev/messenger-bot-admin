@@ -33,7 +33,7 @@ export default function DashboardModerationActions({
     setMembersError('');
     setGroupMembers([]);
     setTargetId('');
-    fetch(apiUrl.replace(/\\/$/, '') + '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/members', {
+    fetch(apiUrl.replace(/\/$/, '') + '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/members', {
       headers: { 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
     })
       .then(async response => {
