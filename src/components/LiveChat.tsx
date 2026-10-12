@@ -48,6 +48,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let disposed = false;
     let opened = false;
     const poll = async () => {
+      timer = undefined;
       if (disposed || !activeRef.current) return;
       if (document.visibilityState === 'hidden') return;
       try {
