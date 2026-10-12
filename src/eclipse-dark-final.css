@@ -249,3 +249,47 @@ html, body, #root, .eclipse-shell, .eclipse-deadpool, .ec-dashboard, .ec-main, .
   color: #f3dfe2 !important;
   border-color: rgba(199,90,106,.28) !important;
 }
+
+
+/* Remaining component-specific light backgrounds found in dashboard-polish.css. */
+.eclipse-deadpool .deadpool-dashboard .ops-code-preview,
+.eclipse-deadpool .deadpool-dashboard .ops-label input:not([type="range"]):not([type="color"]),
+.eclipse-deadpool .deadpool-dashboard .ops-button-muted,
+.eclipse-deadpool .deadpool-dashboard .ops-tabs,
+.eclipse-deadpool .deadpool-module-nav-head > span,
+.eclipse-deadpool .deadpool-dashboard .gm-search,
+.eclipse-deadpool .deadpool-dashboard .gm-target-picker-trigger,
+.eclipse-deadpool .deadpool-dashboard .gm-members,
+.eclipse-deadpool .deadpool-dashboard .ops-health-pill.is-pending,
+.eclipse-deadpool .deadpool-dashboard .ops-empty-state {
+  background: #0b0c10 !important;
+  background-image: none !important;
+  color: #c2c5ce !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+.eclipse-deadpool .deadpool-dashboard .deadpool-refresh:hover,
+.eclipse-deadpool .deadpool-dashboard .deadpool-nav-grid button:hover,
+.eclipse-deadpool .deadpool-dashboard .deadpool-module-nav-grid button:hover,
+.eclipse-deadpool .deadpool-dashboard .ops-button-muted:hover:not(:disabled) {
+  background: rgba(199,90,106,.10) !important;
+  color: #f3dfe2 !important;
+  border-color: rgba(199,90,106,.24) !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-tab { color: #a0a4af !important; }
+.eclipse-deadpool .deadpool-dashboard .ops-tab.is-active {
+  background: rgba(199,90,106,.15) !important;
+  color: #f7e6e9 !important;
+  border-color: rgba(199,90,106,.30) !important;
+}
+.eclipse-deadpool .deadpool-dashboard .gm-search::placeholder,
+.eclipse-deadpool .deadpool-dashboard input::placeholder,
+.eclipse-deadpool .deadpool-dashboard textarea::placeholder {
+  color: #777d89 !important;
+}
+.eclipse-deadpool .deadpool-dashboard .gm-card.is-open { background: #171116 !important; }
+.eclipse-deadpool .deadpool-dashboard .ops-health-pill.is-bad {
+  background: rgba(199,90,106,.12) !important;
+  color: #f0c9cf !important;
+  border-color: rgba(199,90,106,.25) !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-diagnostic-event pre { color: #d4d6de !important; }
