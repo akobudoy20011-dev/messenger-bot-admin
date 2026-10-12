@@ -33,6 +33,17 @@ type DeliveryAnalytics = {
   hourly: DeliveryBucket[];
   note: string;
 };
+type LiveChatStats = {
+  ok: boolean;
+  active_threads: number;
+  buffered_messages: number;
+  max_threads: number;
+  max_messages_per_thread: number;
+  rss_mb: number;
+  heap_used_mb: number;
+  heap_total_mb: number;
+  checked_at: string;
+};
 type LiveHealth = {
   ok: boolean;
   botDisabled?: boolean;
@@ -109,6 +120,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [liveHealth, setLiveHealth] = useState<LiveHealth | null>(null);
   const [healthCheckedAt, setHealthCheckedAt] = useState<string | null>(null);
   const [healthError, setHealthError] = useState('');
+  const [liveChatStats, setLiveChatStats] = useState<LiveChatStats | null>(null);
+  const [liveChatStatsError, setLiveChatStatsError] = useState('');
   const [deliveryAnalytics, setDeliveryAnalytics] = useState<DeliveryAnalytics | null>(null);
   const [deliveryAnalyticsError, setDeliveryAnalyticsError] = useState('');
   const [eventQuery, setEventQuery] = useState('');
@@ -294,6 +307,25 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
   }, []);
 
+  const refreshLiveChatStats = useCallback(async () => {
+    if (!dashboardKey || !API_URL) {
+      setLiveChatStats(null);
+      setLiveChatStatsError(API_URL ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/livechat/stats');
+      if (payload.ok !== true || typeof payload.active_threads !== 'number' || typeof payload.rss_mb !== 'number') {
+        throw new Error('LiveChat stats returned an unreadable response.');
+      }
+      setLiveChatStats(payload as LiveChatStats);
+      setLiveChatStatsError('');
+    } catch (error) {
+      setLiveChatStats(null);
+      setLiveChatStatsError(error instanceof Error ? error.message : 'LiveChat runtime stats are unavailable.');
+    }
+  }, [dashboardKey, request]);
+
   const refreshDeliveryAnalytics = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
       setDeliveryAnalyticsError(API_URL ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
@@ -343,15 +375,17 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     void refreshGroups();
     void refreshDeployment();
     void refreshLiveHealth();
+    void refreshLiveChatStats();
     void refreshDeliveryAnalytics();
     const timer = window.setInterval(() => {
       void refreshGroups();
       void refreshDeployment();
       void refreshLiveHealth();
+      void refreshLiveChatStats();
       void refreshDeliveryAnalytics();
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [refreshGroups, refreshDeployment, refreshLiveHealth, refreshDeliveryAnalytics]);
+  }, [refreshGroups, refreshDeployment, refreshLiveHealth, refreshLiveChatStats, refreshDeliveryAnalytics]);
 
   const diagnosticEvents = useMemo(() => {
     const query = eventQuery.trim().toLowerCase();
@@ -776,6 +810,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-status-row"><span>Database</span><b>{liveHealth?.database === true ? 'Reachable' : liveHealth?.database === false ? 'Unavailable' : 'Unknown'}</b></div>
         <div className="ops-status-row"><span>Watchdog mode</span><b>{liveHealth?.watchdog?.mode ? liveHealth.watchdog.mode.toUpperCase() : 'Unknown'}</b></div>
         <div className="ops-status-row"><span>Listener activity</span><b>{typeof liveHealth?.watchdog?.listenerActivityAgeMs === 'number' && liveHealth.watchdog.messengerConnected ? (Math.floor(liveHealth.watchdog.listenerActivityAgeMs / 1000) + 's ago') : 'No recent activity'}</b></div>
+        <div className="ops-status-row"><span>LiveChat subscriptions</span><b>{liveChatStats ? liveChatStats.active_threads + ' / ' + liveChatStats.max_threads : 'Unavailable'}</b></div>
+        <div className="ops-status-row"><span>Buffered chat messages</span><b>{liveChatStats ? liveChatStats.buffered_messages.toLocaleString() : 'Unavailable'}</b></div>
+        <div className="ops-status-row"><span>Process RSS / heap</span><b>{liveChatStats ? liveChatStats.rss_mb.toFixed(1) + ' / ' + liveChatStats.heap_used_mb.toFixed(1) + ' MB' : 'Unavailable'}</b></div>
+        {liveChatStatsError && <p className="ops-health-error" role="status">{liveChatStatsError}</p>}
         {healthError && <p className="ops-health-error" role="status">{healthError}</p>}
         <p className="ops-footnote">Last successful response: {healthCheckedAt ? new Date(healthCheckedAt).toLocaleTimeString() : 'none yet'} · refreshes every 30 seconds</p>
         <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
