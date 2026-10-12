@@ -216,7 +216,7 @@
 .gm-switch { min-height: 0; padding: 0; }
 
 /* Keep native controls and muted copy readable against the dark dashboard. */
-.gm input, .gm select, .gm textarea {
+ .gm select, .gm textarea {
   color: #f4eff8;
   background-color: #17141c;
 }
