@@ -4,6 +4,7 @@ import {
   Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
+import DashboardModerationActions from './DashboardModerationActions';
 import LiveChat from './LiveChat';
 import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
@@ -715,6 +716,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           onLeave={group => void leaveGroup(group)}
           onOpenChat={group => setChatFor(group)}
           renderProfile={(group, acc) => <>
+            <DashboardModerationActions
+              apiUrl={API_URL}
+              dashboardKey={dashboardKey}
+              threadId={group.thread_id}
+              members={groupMembers}
+              disabled={busy || !dashboardKey}
+              onComplete={message => { recordAudit(message); setGroupStatus(message); }}
+            />
             <AntiSpamCard
               threadId={group.thread_id}
               disabled={busy || !dashboardKey}
