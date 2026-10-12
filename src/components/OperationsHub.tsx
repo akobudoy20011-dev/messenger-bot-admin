@@ -4,6 +4,7 @@ import {
   Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
+import LiveChat from './LiveChat';
 import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
 import './OperationsHubHealth.css';
@@ -91,6 +92,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [appearanceSyncStatus, setAppearanceSyncStatus] = useState('Appearance is saved in this browser.');
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [chatFor, setChatFor] = useState<Group | null>(null);
   const [selectedGroup, setSelectedGroup] = useState('');
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [selectedTargetId, setSelectedTargetId] = useState('');
@@ -711,6 +713,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           onRefresh={() => void refreshGroups()}
           onArchive={(group, archived) => void archiveGroup(group, archived)}
           onLeave={group => void leaveGroup(group)}
+          onOpenChat={group => setChatFor(group)}
           renderProfile={(group, acc) => <>
             <AntiSpamCard
               threadId={group.thread_id}
@@ -876,5 +879,15 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
       </div>
     </div>
+    {chatFor && <LiveChat
+      key={chatFor.thread_id}
+      threadId={chatFor.thread_id}
+      groupName={chatFor.name}
+      memberCount={chatFor.participant_count}
+      disabled={!dashboardKey}
+      request={request}
+      onClose={() => setChatFor(null)}
+    />}
+
   </div>;
 }
