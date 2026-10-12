@@ -16,6 +16,10 @@ export type Group = {
   target_user_id?: string | null;
   target_name?: string | null;
   bang_enabled?: boolean;
+  jaiden_interval_seconds?: number;
+  jaiden_cooldown_mode?: 'extend' | 'queue' | 'ignore';
+  jaiden_reply_mode?: 'always' | 'random';
+  jaiden_typing_enabled?: boolean;
   target_set_at?: string | null;
   archived?: boolean;
   left?: boolean;
@@ -34,6 +38,14 @@ type Props = {
   selectedTargetId: string;
   onPickTarget: (userId: string) => void;
   bangEnabled: boolean;
+  jaidenIntervalSeconds: number;
+  onJaidenIntervalChange: (seconds: number) => void;
+  jaidenCooldownMode: 'extend' | 'queue' | 'ignore';
+  onJaidenCooldownModeChange: (mode: 'extend' | 'queue' | 'ignore') => void;
+  jaidenReplyMode: 'always' | 'random';
+  onJaidenReplyModeChange: (mode: 'always' | 'random') => void;
+  jaidenTypingEnabled: boolean;
+  onJaidenTypingChange: (enabled: boolean) => void;
   onSaveTarget: (bang?: boolean) => void;
   onClearTarget: () => void;
   targetStatus: string;
@@ -168,6 +180,41 @@ export default function GroupManager(p: Props) {
                 <Switch on={p.bangEnabled} disabled={off || !p.selectedTargetId}
                   label="Jaiden mode" onClick={() => p.onSaveTarget(!p.bangEnabled)} />
               </Row>
+              <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+                <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                    <span>Minimum reply interval</span><strong>{p.jaidenIntervalSeconds}s</strong>
+                  </span>
+                  <input type="range" min={3} max={120} step={1} value={p.jaidenIntervalSeconds}
+                    onChange={e => p.onJaidenIntervalChange(Number(e.target.value))}
+                    disabled={off || !p.selectedTargetId} aria-label="Jaiden minimum reply interval" />
+                  <span style={{ opacity: 0.7 }}>3–120 seconds. Extend waits until the group has been quiet for this long.</span>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12 }}>
+                  <span>Cooldown behavior</span>
+                  <select value={p.jaidenCooldownMode} onChange={e => p.onJaidenCooldownModeChange(e.target.value as 'extend' | 'queue' | 'ignore')}
+                    disabled={off || !p.selectedTargetId}>
+                    <option value="extend">Extend — restart timer on each message</option>
+                    <option value="queue">Queue — reply to each message in order</option>
+                    <option value="ignore">Ignore — keep the first pending reply</option>
+                  </select>
+                </label>
+                <label style={{ display: 'grid', gap: 5, fontSize: 12 }}>
+                  <span>Reply mode</span>
+                  <select value={p.jaidenReplyMode} onChange={e => p.onJaidenReplyModeChange(e.target.value as 'always' | 'random')}
+                    disabled={off || !p.selectedTargetId}>
+                    <option value="always">Always reply</option>
+                    <option value="random">Random — 50% reply chance</option>
+                  </select>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, fontSize: 12 }}>
+                  <span>Typing indicator</span>
+                  <Switch on={p.jaidenTypingEnabled} disabled={off || !p.selectedTargetId}
+                    label="Jaiden typing indicator" onClick={() => p.onJaidenTypingChange(!p.jaidenTypingEnabled)} />
+                </label>
+                <button type="button" className="gm-btn is-primary" onClick={() => p.onSaveTarget()}
+                  disabled={off || !p.selectedTargetId}>Save Jaiden settings</button>
+              </div>
               {targetNotice && <p className="gm-note" role="status" aria-live="polite">{targetNotice}</p>}
             </Section>
             {open && p.renderProfile?.(group, acc)}

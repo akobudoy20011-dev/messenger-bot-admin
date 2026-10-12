@@ -11,7 +11,7 @@ import AntiSpamCard from './AntiSpamCard';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
-type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; target_set_at?: string | null; archived?: boolean; left?: boolean };
+type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; jaiden_interval_seconds?: number; jaiden_cooldown_mode?: 'extend' | 'queue' | 'ignore'; jaiden_reply_mode?: 'always' | 'random'; jaiden_typing_enabled?: boolean; target_set_at?: string | null; archived?: boolean; left?: boolean };
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
 type AuditRow = { message: string; at: string };
@@ -111,6 +111,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [groupMembersStatus, setGroupMembersStatus] = useState('Choose a group to load its members.');
   const [selectedTargetId, setSelectedTargetId] = useState('');
   const [selectedBangEnabled, setSelectedBangEnabled] = useState(false);
+  const [jaidenIntervalSeconds, setJaidenIntervalSeconds] = useState(3);
+  const [jaidenCooldownMode, setJaidenCooldownMode] = useState<'extend' | 'queue' | 'ignore'>('extend');
+  const [jaidenReplyMode, setJaidenReplyMode] = useState<'always' | 'random'>('always');
+  const [jaidenTypingEnabled, setJaidenTypingEnabled] = useState(true);
   const [targetStatus, setTargetStatus] = useState('Choose a group to manage its Banat target.');
   const [job, setJob] = useState<Job | null>(null);
   const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
@@ -247,11 +251,31 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     setBusy(true);
     setApiError('');
     try {
-      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'PUT', { target_user_id: selectedTargetId, bang_enabled: bangEnabled });
+      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'PUT', {
+        target_user_id: selectedTargetId,
+        bang_enabled: bangEnabled,
+        jaiden_interval_seconds: jaidenIntervalSeconds,
+        jaiden_cooldown_mode: jaidenCooldownMode,
+        jaiden_reply_mode: jaidenReplyMode,
+        jaiden_typing_enabled: jaidenTypingEnabled,
+      });
       setGroups(current => current.map(item => item.thread_id === selectedGroup
-        ? { ...item, target_user_id: payload.target_user_id, bang_enabled: payload.bang_enabled === true, target_set_at: payload.target_set_at || null }
+        ? {
+            ...item,
+            target_user_id: payload.target_user_id,
+            bang_enabled: payload.bang_enabled === true,
+            jaiden_interval_seconds: payload.jaiden_interval_seconds,
+            jaiden_cooldown_mode: payload.jaiden_cooldown_mode,
+            jaiden_reply_mode: payload.jaiden_reply_mode,
+            jaiden_typing_enabled: payload.jaiden_typing_enabled,
+            target_set_at: payload.target_set_at || null,
+          }
         : item));
       setSelectedBangEnabled(payload.bang_enabled === true);
+      setJaidenIntervalSeconds(payload.jaiden_interval_seconds || 3);
+      setJaidenCooldownMode(payload.jaiden_cooldown_mode || 'extend');
+      setJaidenReplyMode(payload.jaiden_reply_mode || 'always');
+      setJaidenTypingEnabled(payload.jaiden_typing_enabled !== false);
       setTargetStatus('Target saved for ' + (group?.name || 'this group') + (payload.bang_enabled === true ? '. ! Jaiden mode is ON.' : '. ! Jaiden mode is OFF.'));
       recordAudit('Set Banat target in ' + (group?.name || selectedGroup));
     } catch (error) {
@@ -267,9 +291,13 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     try {
       await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'DELETE');
       setGroups(current => current.map(item => item.thread_id === selectedGroup
-        ? { ...item, target_user_id: null, bang_enabled: false, target_set_at: null }
+        ? { ...item, target_user_id: null, bang_enabled: false, jaiden_interval_seconds: 3, jaiden_cooldown_mode: 'extend', jaiden_reply_mode: 'always', jaiden_typing_enabled: true, target_set_at: null }
         : item));
       setSelectedBangEnabled(false);
+      setJaidenIntervalSeconds(3);
+      setJaidenCooldownMode('extend');
+      setJaidenReplyMode('always');
+      setJaidenTypingEnabled(true);
       setTargetStatus('Banat target and ! Jaiden mode cleared for ' + (group?.name || 'this group') + '.');
       recordAudit('Cleared Banat target in ' + (group?.name || selectedGroup));
     } catch (error) {
@@ -412,6 +440,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
   const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
   const selectedBangFromGroup = selectedGroupRecord?.bang_enabled === true;
+  const selectedJaidenInterval = selectedGroupRecord?.jaiden_interval_seconds || 3;
+  const selectedJaidenCooldown = selectedGroupRecord?.jaiden_cooldown_mode || 'extend';
+  const selectedJaidenReplyMode = selectedGroupRecord?.jaiden_reply_mode || 'always';
+  const selectedJaidenTyping = selectedGroupRecord?.jaiden_typing_enabled !== false;
 
   useEffect(() => {
     if (!selectedGroup || !dashboardKey || !API_URL) {
@@ -423,6 +455,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     let cancelled = false;
     setSelectedTargetId(selectedTargetFromGroup);
     setSelectedBangEnabled(selectedBangFromGroup);
+    setJaidenIntervalSeconds(selectedJaidenInterval);
+    setJaidenCooldownMode(selectedJaidenCooldown);
+    setJaidenReplyMode(selectedJaidenReplyMode);
+    setJaidenTypingEnabled(selectedJaidenTyping);
     setGroupMembers([]);
     setGroupMembersStatus('Loading members from Messenger…');
     void request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members')
@@ -444,7 +480,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         }
       });
     return () => { cancelled = true; };
-  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup]);
+  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup, selectedJaidenInterval, selectedJaidenCooldown, selectedJaidenReplyMode, selectedJaidenTyping]);
 
   useEffect(() => {
     void refreshJob();
@@ -767,6 +803,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           selectedTargetId={selectedTargetId}
           onPickTarget={setSelectedTargetId}
           bangEnabled={selectedBangEnabled}
+          jaidenIntervalSeconds={jaidenIntervalSeconds}
+          onJaidenIntervalChange={setJaidenIntervalSeconds}
+          jaidenCooldownMode={jaidenCooldownMode}
+          onJaidenCooldownModeChange={setJaidenCooldownMode}
+          jaidenReplyMode={jaidenReplyMode}
+          onJaidenReplyModeChange={setJaidenReplyMode}
+          jaidenTypingEnabled={jaidenTypingEnabled}
+          onJaidenTypingChange={setJaidenTypingEnabled}
           onSaveTarget={bang => void saveBanatTarget(bang)}
           onClearTarget={() => void clearBanatTarget()}
           targetStatus={targetStatus}
