@@ -1,0 +1,133 @@
+/* Dashboard polish: responsive control-room layout. Keeps existing API and actions intact. */
+:root {
+  --dash-ink: #171923;
+  --dash-muted: #686d79;
+  --dash-line: rgba(23,25,35,.10);
+  --dash-card: rgba(255,255,255,.92);
+  --dash-red: #c91f32;
+  --dash-red-dark: #8f1524;
+}
+html, body, #root { min-height:100%; }
+.eclipse-deadpool { color:var(--dash-ink); padding:0 0 max(28px,env(safe-area-inset-bottom)); overflow:clip !important; }
+.deadpool-bg, .deadpool-shade { pointer-events:none; }
+.deadpool-header {
+  position:relative; z-index:20; display:flex; align-items:center; justify-content:space-between; gap:16px;
+  width:min(1440px,100%); margin:0 auto; padding:18px clamp(16px,3vw,40px);
+  border-bottom:1px solid rgba(23,25,35,.08); background:rgba(255,255,255,.84);
+  backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+}
+.deadpool-brand { display:flex; align-items:center; gap:11px; min-width:0; text-align:left; border:0; background:transparent; color:var(--dash-ink); cursor:pointer; }
+.deadpool-logo { display:grid; place-items:center; width:42px; height:42px; flex:0 0 auto; border-radius:14px; color:#fff; background:linear-gradient(145deg,#e52b42,var(--dash-red-dark)); box-shadow:0 8px 20px rgba(185,28,44,.22); font-size:21px; }
+.deadpool-title { font-size:14px; font-weight:950; letter-spacing:.15em; line-height:1.2; }
+.deadpool-subtitle { margin-top:4px; color:var(--dash-muted); font-size:9px; font-weight:800; letter-spacing:.15em; }
+.deadpool-header-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; min-width:0; }
+.deadpool-status { display:inline-flex; align-items:center; gap:7px; min-height:35px; padding:0 11px; border:1px solid var(--dash-line); border-radius:999px; background:#fff; color:#7b808b; font-size:9px; font-weight:850; letter-spacing:.09em; }
+.deadpool-status > span { width:7px; height:7px; border-radius:99px; background:#a4a8b0; }
+.deadpool-status.is-live > span { background:#169a63; box-shadow:0 0 0 4px rgba(22,154,99,.10); }
+.deadpool-refresh { display:grid; place-items:center; width:38px; height:38px; border:1px solid var(--dash-line); border-radius:12px; background:#fff; color:#424653; transition:transform .2s,background .2s; }
+.deadpool-refresh:hover { background:#f7f7f9; transform:rotate(-12deg); }
+.deadpool-dashboard { position:relative; z-index:2; width:min(1440px,100%); margin:0 auto; padding:clamp(18px,3vw,38px) clamp(14px,3vw,40px) 36px; }
+.deadpool-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin:0 0 22px; padding:clamp(20px,3vw,32px); border:1px solid rgba(255,255,255,.8); border-radius:24px; background:linear-gradient(120deg,rgba(255,255,255,.97),rgba(255,255,255,.82) 68%,rgba(255,246,247,.9)); box-shadow:0 18px 50px rgba(22,25,35,.07); }
+.deadpool-eyebrow { color:var(--dash-red); font-size:9px; font-weight:950; letter-spacing:.19em; text-transform:uppercase; }
+.deadpool-hero h1 { margin-top:8px; color:#191b24; font-size:clamp(27px,4vw,42px); line-height:1.05; font-weight:900; letter-spacing:-.055em; }
+.deadpool-hero > div:first-child > p:last-child { margin-top:9px; color:var(--dash-muted); font-size:12px; line-height:1.65; }
+.deadpool-account { display:flex; align-items:center; gap:11px; max-width:310px; min-width:0; padding:12px 15px; border:1px solid var(--dash-line); border-radius:16px; background:rgba(255,255,255,.82); }
+.deadpool-account > span { width:9px; height:9px; flex:0 0 auto; border-radius:50%; background:#9da1aa; }
+.deadpool-account > span.is-online { background:#169a63; box-shadow:0 0 0 5px rgba(22,154,99,.10); }
+.deadpool-account > div { min-width:0; }
+.deadpool-account b { display:block; overflow:hidden; color:#252833; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.deadpool-account small { display:block; margin-top:4px; color:var(--dash-muted); font-size:9px; }
+.deadpool-stat-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:18px; }
+.deadpool-stat { min-width:0; padding:17px 18px; border:1px solid var(--dash-line); border-radius:18px; background:rgba(255,255,255,.91); box-shadow:0 8px 24px rgba(22,25,35,.035); }
+.deadpool-stat span { display:block; color:#777c88; font-size:9px; font-weight:850; letter-spacing:.13em; }
+.deadpool-stat b { display:block; margin-top:9px; overflow-wrap:anywhere; color:#20232d; font-size:clamp(13px,1.5vw,17px); font-weight:900; letter-spacing:-.02em; }
+.deadpool-workspace-tabs { position:sticky; top:8px; z-index:12; display:flex; flex-wrap:wrap; gap:5px; margin:0 0 18px; padding:6px; border:1px solid rgba(23,25,35,.10); border-radius:16px; background:rgba(255,255,255,.9); box-shadow:0 10px 28px rgba(22,25,35,.07); backdrop-filter:blur(18px); }
+.deadpool-workspace-tabs button { display:inline-flex; flex:1 1 100px; align-items:center; justify-content:center; min-height:42px; padding:0 15px; border:1px solid transparent; border-radius:11px; background:transparent; color:#646977; font-size:11px; font-weight:800; transition:background .18s,color .18s,box-shadow .18s; }
+.deadpool-workspace-tabs button:hover { background:#f5f5f7; color:#20232d; }
+.deadpool-workspace-tabs button.is-active { background:#20232d; color:white; box-shadow:0 5px 14px rgba(32,35,45,.16); }
+.deadpool-grid { grid-template-columns:minmax(0,1.45fr) minmax(270px,.8fr); align-items:start; gap:16px; }
+.deadpool-main-column, .deadpool-side { display:grid; gap:15px; min-width:0; }
+.deadpool-panel, .deadpool-detail, .deadpool-events, .deadpool-alert { min-width:0; border:1px solid var(--dash-line); border-radius:20px; background:var(--dash-card); box-shadow:0 12px 34px rgba(22,25,35,.055); }
+.deadpool-panel { padding:19px; }
+.deadpool-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.deadpool-panel-head > div > span, .deadpool-detail-head > div > span { color:var(--dash-red); font-size:8px; font-weight:950; letter-spacing:.16em; }
+.deadpool-panel-head h2, .deadpool-detail-head h2 { margin-top:5px; color:#242731; font-size:14px; font-weight:900; letter-spacing:-.02em; }
+.deadpool-panel-head > svg { color:#737887; }
+.deadpool-nav-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.deadpool-nav-grid button { display:flex; align-items:center; gap:8px; min-width:0; min-height:42px; padding:9px 10px; border:1px solid var(--dash-line); border-radius:12px; background:#fff; color:#5b606c; text-align:left; font-size:10px; font-weight:750; transition:background .18s,border-color .18s,color .18s; }
+.deadpool-nav-grid button:hover, .deadpool-nav-grid button.is-active { border-color:rgba(201,31,50,.2); background:rgba(201,31,50,.055); color:var(--dash-red-dark); }
+.deadpool-nav-grid button svg { flex:0 0 auto; }
+.deadpool-runtime-list > div { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid rgba(23,25,35,.07); font-size:10px; }
+.deadpool-runtime-list > div:last-child { border-bottom:0; }
+.deadpool-runtime-list span { color:#777c88; }
+.deadpool-runtime-list b { max-width:65%; color:#303440; text-align:right; overflow-wrap:anywhere; }
+.deadpool-disconnect { width:100%; min-height:40px; padding:0 12px; border:1px solid rgba(201,31,50,.18); border-radius:11px; background:rgba(201,31,50,.045); color:var(--dash-red-dark); font-size:10px; font-weight:900; }
+.deadpool-disconnect:hover { background:rgba(201,31,50,.09); }
+.deadpool-detail { overflow:hidden; margin-bottom:16px; padding:clamp(15px,2vw,24px); }
+.deadpool-detail-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.deadpool-detail-head button { min-height:35px; padding:0 12px; border:1px solid var(--dash-line); border-radius:10px; background:#fff; color:#5e6370; font-size:9px; font-weight:850; }
+.deadpool-alert { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px 12px; margin-bottom:14px; padding:13px 15px; border-color:rgba(201,31,50,.18); background:#fff7f7; color:#8f1524; font-size:11px; }
+.deadpool-alert strong { flex:0 0 auto; font-weight:900; }
+.deadpool-alert span { min-width:0; overflow-wrap:anywhere; }
+.deadpool-events { margin-top:16px; overflow:hidden; }
+.deadpool-login { position:relative; z-index:2; display:grid; min-height:calc(100dvh - 80px); place-items:center; padding:24px 16px; }
+.deadpool-login-card { width:min(470px,100%); padding:clamp(22px,4vw,36px); border:1px solid rgba(255,255,255,.9); border-radius:26px; background:rgba(255,255,255,.94); box-shadow:0 24px 80px rgba(22,25,35,.12); }
+.deadpool-login-card h1 { margin-top:9px; color:#20232d; font-size:clamp(26px,5vw,36px); font-weight:900; letter-spacing:-.05em; }
+.deadpool-login-card > p:not(.deadpool-eyebrow) { margin-top:9px; color:#696e7a; font-size:12px; line-height:1.7; }
+.deadpool-key-row { display:flex; gap:8px; margin-top:20px; }
+.deadpool-input { width:100%; min-width:0; min-height:45px; padding:0 13px; border:1px solid var(--dash-line); border-radius:12px; background:#fff; color:#20232d; outline:none; font-size:12px; }
+.deadpool-input:focus { border-color:rgba(201,31,50,.45); box-shadow:0 0 0 3px rgba(201,31,50,.08); }
+.deadpool-button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:45px; padding:0 15px; border:1px solid var(--dash-red-dark); border-radius:12px; background:linear-gradient(135deg,#e52b42,var(--dash-red-dark)); color:white; white-space:nowrap; font-size:10px; font-weight:900; }
+.deadpool-mini-links { display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+.deadpool-mini-links span { padding:6px 8px; border:1px solid var(--dash-line); border-radius:99px; color:#767b86; font-size:8px; font-weight:850; letter-spacing:.08em; }
+.deadpool-dashboard .command-surface { border:1px solid var(--dash-line) !important; border-radius:18px !important; background:rgba(255,255,255,.94) !important; color:#242731 !important; box-shadow:0 10px 30px rgba(22,25,35,.045) !important; }
+.deadpool-dashboard .command-surface [class*="text-white/"] { color:#555b68; }
+.deadpool-dashboard .command-surface .text-white { color:#242731; }
+.deadpool-dashboard .command-surface button:not(.deadpool-workspace-tabs button) { transition:transform .16s ease,background .16s ease,border-color .16s ease; }
+.deadpool-dashboard .command-surface button:active { transform:translateY(1px); }
+.deadpool-dashboard .deadpool-events .command-surface { margin:0; }
+.deadpool-dashboard table th { color:#686d79; }
+.deadpool-dashboard table td { color:#393d48; }
+.deadpool-dashboard .ops-hub { color:#242731; }
+.deadpool-dashboard .ops-section-intro, .deadpool-dashboard .ops-panel { border-color:var(--dash-line); background:rgba(255,255,255,.95); color:#242731; box-shadow:0 10px 28px rgba(22,25,35,.045); }
+.deadpool-dashboard .ops-section-intro p:not(.ops-eyebrow), .deadpool-dashboard .ops-copy, .deadpool-dashboard .ops-label, .deadpool-dashboard .ops-footnote, .deadpool-dashboard .ops-empty-state, .deadpool-dashboard .ops-status-row span { color:#686d79; }
+.deadpool-dashboard .ops-panel-head h3, .deadpool-dashboard .ops-status-row b, .deadpool-dashboard .ops-audit-list span { color:#303440; }
+.deadpool-dashboard .ops-code-preview, .deadpool-dashboard .ops-label input:not([type=range]):not([type=color]) { border-color:var(--dash-line); background:#f7f7f9; color:#242731; }
+.deadpool-dashboard .ops-code-preview code, .deadpool-dashboard .ops-label input:not([type=range]):not([type=color]) { color:#242731; }
+.deadpool-dashboard .ops-button { border-color:rgba(23,25,35,.13); background:#272a34; color:white; }
+.deadpool-dashboard .ops-button-muted { background:#f5f5f7; color:#555b68; }
+.deadpool-dashboard .ops-tabs { border-color:var(--dash-line); background:#f3f4f6; }
+.deadpool-dashboard .ops-tab { color:#666b77; }
+.deadpool-dashboard .ops-tab.is-active { border-color:rgba(23,25,35,.12); background:#252832; color:white; }
+@media(max-width:900px) {
+  .deadpool-dashboard { padding-top:18px; }
+  .deadpool-grid { grid-template-columns:1fr; }
+  .deadpool-side { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; }
+  .deadpool-side .deadpool-panel-small { grid-column:1/-1; }
+  .deadpool-hero { align-items:flex-start; flex-direction:column; }
+  .deadpool-account { max-width:100%; width:100%; }
+}
+@media(max-width:600px) {
+  .deadpool-header { padding:12px 13px; }
+  .deadpool-logo { width:37px; height:37px; border-radius:12px; }
+  .deadpool-title { font-size:12px; }
+  .deadpool-subtitle { font-size:8px; letter-spacing:.1em; }
+  .deadpool-header-actions { gap:6px; }
+  .deadpool-status { min-height:32px; padding:0 8px; font-size:8px; }
+  .deadpool-refresh { width:34px; height:34px; }
+  .deadpool-dashboard { padding:15px 11px 26px; }
+  .deadpool-hero { padding:19px; border-radius:19px; }
+  .deadpool-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .deadpool-stat { padding:13px; border-radius:14px; }
+  .deadpool-stat b { font-size:13px; }
+  .deadpool-workspace-tabs { top:4px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:5px; border-radius:14px; }
+  .deadpool-workspace-tabs button { min-width:0; min-height:39px; padding:0 6px; font-size:10px; }
+  .deadpool-side { grid-template-columns:1fr; }
+  .deadpool-side .deadpool-panel-small { grid-column:auto; }
+  .deadpool-panel { padding:15px; border-radius:16px; }
+  .deadpool-key-row { flex-direction:column; }
+  .deadpool-button { width:100%; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .deadpool-dashboard *, .deadpool-header * { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
+}
