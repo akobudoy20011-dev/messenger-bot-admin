@@ -111,7 +111,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [groupMembersStatus, setGroupMembersStatus] = useState('Choose a group to load its members.');
   const [selectedTargetId, setSelectedTargetId] = useState('');
   const [selectedBangEnabled, setSelectedBangEnabled] = useState(false);
-  const [jaidenIntervalSeconds, setJaidenIntervalSeconds] = useState(15);
+  const [jaidenIntervalSeconds, setJaidenIntervalSeconds] = useState(3);
   const [jaidenCooldownMode, setJaidenCooldownMode] = useState<'extend' | 'queue' | 'ignore'>('extend');
   const [jaidenReplyMode, setJaidenReplyMode] = useState<'always' | 'random'>('always');
   const [jaidenTypingEnabled, setJaidenTypingEnabled] = useState(true);
@@ -272,7 +272,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           }
         : item));
       setSelectedBangEnabled(payload.bang_enabled === true);
-      setJaidenIntervalSeconds(payload.jaiden_interval_seconds || 15);
+      setJaidenIntervalSeconds(payload.jaiden_interval_seconds || 3);
       setJaidenCooldownMode(payload.jaiden_cooldown_mode || 'extend');
       setJaidenReplyMode(payload.jaiden_reply_mode || 'always');
       setJaidenTypingEnabled(payload.jaiden_typing_enabled !== false);
@@ -291,10 +291,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     try {
       await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/target', 'DELETE');
       setGroups(current => current.map(item => item.thread_id === selectedGroup
-        ? { ...item, target_user_id: null, bang_enabled: false, jaiden_interval_seconds: 15, jaiden_cooldown_mode: 'extend', jaiden_reply_mode: 'always', jaiden_typing_enabled: true, target_set_at: null }
+        ? { ...item, target_user_id: null, bang_enabled: false, jaiden_interval_seconds: 3, jaiden_cooldown_mode: 'extend', jaiden_reply_mode: 'always', jaiden_typing_enabled: true, target_set_at: null }
         : item));
       setSelectedBangEnabled(false);
-      setJaidenIntervalSeconds(15);
+      setJaidenIntervalSeconds(3);
       setJaidenCooldownMode('extend');
       setJaidenReplyMode('always');
       setJaidenTypingEnabled(true);
@@ -440,7 +440,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
   const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
   const selectedBangFromGroup = selectedGroupRecord?.bang_enabled === true;
-  const selectedJaidenInterval = selectedGroupRecord?.jaiden_interval_seconds || 15;
+  const selectedJaidenInterval = selectedGroupRecord?.jaiden_interval_seconds || 3;
   const selectedJaidenCooldown = selectedGroupRecord?.jaiden_cooldown_mode || 'extend';
   const selectedJaidenReplyMode = selectedGroupRecord?.jaiden_reply_mode || 'always';
   const selectedJaidenTyping = selectedGroupRecord?.jaiden_typing_enabled !== false;
