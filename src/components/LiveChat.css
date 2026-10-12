@@ -28,3 +28,38 @@
 .lc-composer button:disabled{opacity:.45;cursor:not-allowed}
 @media(min-width:761px){.lc-overlay{padding:24px}.lc-window{height:calc(100dvh - 48px);border-radius:18px}.lc-composer{padding-bottom:10px}}
 @media(prefers-reduced-motion:reduce){.lc-window{scroll-behavior:auto}}
+
+
+/* Keep the navigation controls visible above global dashboard button styles. */
+.lc-overlay{z-index:2147483000;isolation:isolate}
+.lc-window{position:relative;min-height:0;min-width:0}
+.lc-header{position:relative;z-index:3;flex-shrink:0;min-width:0}
+.lc-window .lc-header .lc-back-button{
+  position:relative;z-index:4;visibility:visible;opacity:1;display:inline-flex;
+  flex:0 0 auto;min-width:78px;min-height:42px;padding:0 12px;
+  color:#24252a!important;background:#f1efeb!important;border:1px solid #c9c4ba!important;
+  border-radius:999px;font-size:13px;line-height:1.2;font-weight:700;
+  box-shadow:0 1px 2px #00000012;touch-action:manipulation
+}
+.lc-window .lc-header .lc-back-button svg{display:block;flex:0 0 19px;visibility:visible;opacity:1}
+.lc-window .lc-header .lc-back-button span{display:inline!important;visibility:visible;opacity:1}
+.lc-window .lc-header .lc-back-button:active{background:#ded9d0!important;transform:translateY(1px)}
+.lc-window .lc-header .lc-back-button:focus-visible{outline:3px solid #2f7650;outline-offset:2px}
+.lc-icon-button{flex:0 0 42px;min-width:42px;min-height:42px}
+.lc-heading{overflow:hidden}
+.lc-messages{min-height:0;-webkit-overflow-scrolling:touch}
+.lc-composer{position:relative;z-index:2}
+@media(max-width:420px){
+  .lc-header{gap:7px;padding:10px 9px}
+  .lc-window .lc-header .lc-back-button{min-width:72px;padding:0 9px;gap:5px;font-size:12px}
+  .lc-heading strong{font-size:13px}
+  .lc-heading span{font-size:10px;gap:4px}
+  .lc-data-note{font-size:10px;padding:7px 9px}
+  .lc-messages{padding:12px 9px 18px}
+  .lc-bubble{max-width:90%}
+}
+@media(max-width:340px){
+  .lc-window .lc-header .lc-back-button{min-width:42px;width:42px;padding:0}
+  .lc-window .lc-header .lc-back-button span{display:none!important}
+  .lc-heading strong{font-size:12px}
+}
