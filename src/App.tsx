@@ -1021,6 +1021,37 @@ return (
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
           </nav>
 
+          {workspace === 'modules' && (
+            <nav className="deadpool-module-nav" aria-label="Bot modules">
+              <div className="deadpool-module-nav-head">
+                <div>
+                  <p className="deadpool-eyebrow">BOT MODULES</p>
+                  <h2>Choose a module</h2>
+                  <p>Switch between real data surfaces without leaving this workspace.</p>
+                </div>
+                <span>{NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).length} modules</span>
+              </div>
+              <div className="deadpool-module-nav-grid">
+                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={activeSection === item.id ? 'is-active' : ''}
+                      aria-current={activeSection === item.id ? 'page' : undefined}
+                      onClick={() => setActiveSection(item.id)}
+                    >
+                      <Icon size={16} />
+                      <span>{item.label}</span>
+                      <ChevronRight size={13} className="module-nav-arrow" />
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+
           <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
               <ConnectionCard
@@ -1088,7 +1119,7 @@ return (
             </aside>
           </div>
 
-          {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && snapshot && (
+          {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && (
             <div className="deadpool-detail">
               <div className="deadpool-detail-head">
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
