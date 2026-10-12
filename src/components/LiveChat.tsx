@@ -86,7 +86,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
         opened = true;
         if (disposed) {
           opened = false;
-          if (opened) void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
+          void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
           return;
         }
         activeRef.current = true;
@@ -102,7 +102,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
       activeRef.current = false;
       if (timer !== undefined) window.clearTimeout(timer);
       // Closing the overlay releases the server-side subscription and drops its in-memory buffer.
-      void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
+      if (opened) void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
     };
   }, [threadId, request, changePollMs]);
 
