@@ -114,3 +114,62 @@ body,
     font-size: 10px;
   }
 }
+
+
+/* Force the legacy shell to inherit ECLIPSE's dark palette instead of its old white wallpaper. */
+html, body, #root, .eclipse-shell {
+  background: #07080b !important;
+  color: #f0f1f4 !important;
+  color-scheme: dark;
+}
+.galaxy-root {
+  background: #07080b !important;
+  background-image: none !important;
+}
+.eclipse-shell > .pointer-events-none.absolute.inset-0 {
+  background: linear-gradient(90deg, rgba(7,8,11,.96), rgba(7,8,11,.90) 55%, rgba(7,8,11,.84)) !important;
+}
+.command-panel,
+.command-panel.is-overview {
+  border-color: rgba(255,255,255,.09) !important;
+  background: rgba(16,17,22,.97) !important;
+  color: #f0f1f4 !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.48) !important;
+}
+.deadpool-workspace-tabs {
+  border-color: rgba(255,255,255,.09) !important;
+  background: rgba(16,17,22,.94) !important;
+  box-shadow: none !important;
+}
+.deadpool-workspace-tabs button { color: rgba(240,241,244,.62) !important; }
+.deadpool-workspace-tabs button:hover { background: rgba(255,255,255,.05) !important; color: #fff !important; }
+.deadpool-workspace-tabs button.is-active {
+  border-color: rgba(199,90,106,.32) !important;
+  background: rgba(199,90,106,.16) !important;
+  color: #f6e5e8 !important;
+  box-shadow: none !important;
+}
+/* Legacy utility classes used inside older panels should not reintroduce white surfaces. */
+.command-panel [class*="bg-white"],
+.command-panel [class*="bg-gray-50"],
+.command-panel [class*="bg-slate-50"],
+.command-panel [class*="bg-coquette-50"],
+.command-panel [class*="bg-lilac-50"],
+.command-panel [class*="bg-blush-50"] {
+  background-color: rgba(255,255,255,.035) !important;
+}
+.command-panel [class*="text-gray-900"],
+.command-panel [class*="text-slate-900"],
+.command-panel [class*="text-coquette-900"],
+.command-panel [class*="text-lilac-900"] { color: #f0f1f4 !important; }
+.command-panel [class*="text-gray-700"],
+.command-panel [class*="text-slate-700"],
+.command-panel [class*="text-coquette-700"],
+.command-panel [class*="text-lilac-700"] { color: #c2c5ce !important; }
+.command-panel input,
+.command-panel textarea,
+.command-panel select {
+  color: #f0f1f4 !important;
+  background: #0b0c10 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
