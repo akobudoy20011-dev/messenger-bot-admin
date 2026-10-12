@@ -7,6 +7,7 @@ type Config = {
   window_seconds: number;
   warn_first: boolean;
   sensitive_admin_enabled: boolean;
+  profile_abuse_enabled: boolean;
 } | null;
 
 type Props = {
@@ -23,6 +24,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
   const [secs, setSecs] = useState(8);
   const [warn, setWarn] = useState(true);
   const [sensitiveAdmin, setSensitiveAdmin] = useState(true);
+  const [profileAbuse, setProfileAbuse] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,6 +43,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setSecs(Number(next.window_seconds) || 8);
       setWarn(next.warn_first !== false);
       setSensitiveAdmin(next.sensitive_admin_enabled !== false);
+      setProfileAbuse(next.profile_abuse_enabled !== false);
       setLoaded(true);
       setDirty(false);
       setStatus('');
@@ -57,7 +60,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     void load();
   }, [load, threadId]);
 
-  const persist = useCallback(async (values: { enabled: boolean; max: number; secs: number; warn: boolean; sensitiveAdmin: boolean }) => {
+  const persist = useCallback(async (values: { enabled: boolean; max: number; secs: number; warn: boolean; sensitiveAdmin: boolean; profileAbuse: boolean }) => {
     if (busyRef.current || disabled || !loaded) return;
     busyRef.current = true;
     setBusy(true);
@@ -68,6 +71,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
         window_seconds: values.secs,
         warn_first: values.warn,
         sensitive_admin_enabled: values.sensitiveAdmin,
+        profile_abuse_enabled: values.profileAbuse,
       });
       const next = payload.antispam;
       if (!next) throw new Error('The bot returned no saved automod settings.');
@@ -77,6 +81,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setSecs(Number(next.window_seconds) || values.secs);
       setWarn(next.warn_first !== false);
       setSensitiveAdmin(next.sensitive_admin_enabled !== false);
+      setProfileAbuse(next.profile_abuse_enabled !== false);
       setDirty(false);
       setStatus('');
     } catch (error) {
@@ -97,10 +102,10 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
   useEffect(() => {
     if (!dirty || !loaded) return;
     const timer = window.setTimeout(() => {
-      void persist({ enabled, max, secs, warn, sensitiveAdmin });
+      void persist({ enabled, max, secs, warn, sensitiveAdmin, profileAbuse });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [dirty, loaded, enabled, max, secs, warn, sensitiveAdmin, persist]);
+  }, [dirty, loaded, enabled, max, secs, warn, sensitiveAdmin, profileAbuse, persist]);
 
   const clear = async () => {
     if (busyRef.current || disabled || !loaded) return;
@@ -114,6 +119,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setSecs(8);
       setWarn(true);
       setSensitiveAdmin(true);
+      setProfileAbuse(true);
       setDirty(false);
       setStatus('Custom settings cleared.');
     } catch (error) {
@@ -144,6 +150,10 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     </Row>
     <Row label="Window">
       <Stepper value={secs} min={3} max={30} unit="s" onChange={value => { setSecs(value); setDirty(true); }} />
+    </Row>
+    <Row label="GC picture & name protection">
+      <button type="button" role="switch" aria-checked={profileAbuse} className="gm-switch" disabled={off}
+        onClick={() => { setProfileAbuse(value => !value); setDirty(true); }} aria-label="GC picture and name change protection"><span /></button>
     </Row>
     <Row label="Sensitive admin protection">
       <button type="button" role="switch" aria-checked={sensitiveAdmin} className="gm-switch" disabled={off}
