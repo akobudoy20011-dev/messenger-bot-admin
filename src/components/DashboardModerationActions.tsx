@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ShieldAlert, UserMinus, Ban } from 'lucide-react';
 
 type Props = {
@@ -14,17 +14,52 @@ export default function DashboardModerationActions({
   apiUrl, dashboardKey, threadId, members, disabled = false, onComplete,
 }: Props) {
   const [targetId, setTargetId] = useState('');
+  const [groupMembers, setGroupMembers] = useState<Array<{ user_id: string; name: string }>>([]);
+  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersError, setMembersError] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!apiUrl || !dashboardKey || !threadId) {
+      setGroupMembers([]);
+      setMembersError(!dashboardKey ? 'Unlock the dashboard to load members.' : 'Bot API URL is not configured.');
+      return;
+    }
+    setMembersLoading(true);
+    setMembersError('');
+    setGroupMembers([]);
+    setTargetId('');
+    fetch(apiUrl.replace(/\\/$/, '') + '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/members', {
+      headers: { 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+    })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({})) as { members?: Array<{ user_id: string; name: string }>; error?: string };
+        if (!response.ok) throw new Error(payload.error || 'Could not load members (' + response.status + ').');
+        return payload;
+      })
+      .then(payload => {
+        if (cancelled) return;
+        const rows = Array.isArray(payload.members) ? payload.members : [];
+        setGroupMembers(rows.filter(member => /^\\d{6,32}$/.test(String(member.user_id || '')) && member.name));
+        if (!rows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
+      })
+      .catch(error => {
+        if (!cancelled) setMembersError(error instanceof Error ? error.message : 'Could not load group members.');
+      })
+      .finally(() => { if (!cancelled) setMembersLoading(false); });
+    return () => { cancelled = true; };
+  }, [apiUrl, dashboardKey, threadId]);
 
   async function act(action: 'kick' | 'ban') {
     if (!/^\d{6,20}$/.test(targetId)) {
       setError('Choose a member from the list so the numeric Messenger ID is used.');
       return;
     }
-    const target = members.find(member => member.user_id === targetId);
+    const target = groupMembers.find(member => member.user_id === targetId);
     if (!target) {
       setError('That member is no longer in the current member list. Refresh the group and try again.');
       return;
@@ -76,11 +111,13 @@ export default function DashboardModerationActions({
     </div>
     <label className="block space-y-1.5 text-xs text-white/50">
       <span>Messenger member</span>
-      <select className="eclipse-input w-full" value={targetId} onChange={event => setTargetId(event.target.value)} disabled={disabled || busy}>
-        <option value="">Choose a member…</option>
-        {members.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
+      <select className="eclipse-input w-full" value={targetId} onChange={event => setTargetId(event.target.value)} disabled={disabled || busy || membersLoading}>
+        <option value="">{membersLoading ? 'Loading members…' : 'Choose a member…'}</option>
+        {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
       </select>
     </label>
+    {membersError && <p className="text-xs text-amber-200" role="status">{membersError}</p>}
+    {!membersLoading && !membersError && groupMembers.length > 0 && <p className="text-[10px] text-white/40">{groupMembers.length} members loaded for this group.</p>}
     <label className="block space-y-1.5 text-xs text-white/50">
       <span>Reason (optional)</span>
       <input className="eclipse-input w-full" maxLength={200} value={reason} onChange={event => setReason(event.target.value)} placeholder="Reason for removal" disabled={disabled || busy} />
