@@ -151,9 +151,9 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     <Row label="Window">
       <Stepper value={secs} min={3} max={30} unit="s" onChange={value => { setSecs(value); setDirty(true); }} />
     </Row>
-    <Row label="GC picture & name protection">
+    <Row label="GC protection">
       <button type="button" role="switch" aria-checked={profileAbuse} className="gm-switch" disabled={off}
-        onClick={() => { setProfileAbuse(value => !value); setDirty(true); }} aria-label="GC picture and name change protection"><span /></button>
+        onClick={() => { setProfileAbuse(value => !value); setDirty(true); }} aria-label="GC protection"><span /></button>
     </Row>
     <Row label="Sensitive admin protection">
       <button type="button" role="switch" aria-checked={sensitiveAdmin} className="gm-switch" disabled={off}
