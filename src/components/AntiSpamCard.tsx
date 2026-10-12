@@ -6,6 +6,7 @@ type Config = {
   max_messages: number;
   window_seconds: number;
   warn_first: boolean;
+  sensitive_admin_enabled: boolean;
 } | null;
 
 type Props = {
@@ -21,6 +22,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
   const [max, setMax] = useState(6);
   const [secs, setSecs] = useState(8);
   const [warn, setWarn] = useState(true);
+  const [sensitiveAdmin, setSensitiveAdmin] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setMax(Number(next.max_messages) || 6);
       setSecs(Number(next.window_seconds) || 8);
       setWarn(next.warn_first !== false);
+      setSensitiveAdmin(next.sensitive_admin_enabled !== false);
       setLoaded(true);
       setDirty(false);
       setStatus('');
@@ -54,7 +57,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     void load();
   }, [load, threadId]);
 
-  const persist = useCallback(async (values: { enabled: boolean; max: number; secs: number; warn: boolean }) => {
+  const persist = useCallback(async (values: { enabled: boolean; max: number; secs: number; warn: boolean; sensitiveAdmin: boolean }) => {
     if (busyRef.current || disabled || !loaded) return;
     busyRef.current = true;
     setBusy(true);
@@ -64,6 +67,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
         max_messages: values.max,
         window_seconds: values.secs,
         warn_first: values.warn,
+        sensitive_admin_enabled: values.sensitiveAdmin,
       });
       const next = payload.antispam;
       if (!next) throw new Error('The bot returned no saved automod settings.');
@@ -72,6 +76,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setMax(Number(next.max_messages) || values.max);
       setSecs(Number(next.window_seconds) || values.secs);
       setWarn(next.warn_first !== false);
+      setSensitiveAdmin(next.sensitive_admin_enabled !== false);
       setDirty(false);
       setStatus('');
     } catch (error) {
@@ -92,10 +97,10 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
   useEffect(() => {
     if (!dirty || !loaded) return;
     const timer = window.setTimeout(() => {
-      void persist({ enabled, max, secs, warn });
+      void persist({ enabled, max, secs, warn, sensitiveAdmin });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [dirty, loaded, enabled, max, secs, warn, persist]);
+  }, [dirty, loaded, enabled, max, secs, warn, sensitiveAdmin, persist]);
 
   const clear = async () => {
     if (busyRef.current || disabled || !loaded) return;
@@ -108,6 +113,7 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
       setMax(6);
       setSecs(8);
       setWarn(true);
+      setSensitiveAdmin(true);
       setDirty(false);
       setStatus('Custom settings cleared.');
     } catch (error) {
@@ -138,6 +144,10 @@ export default function AntiSpamCard({ threadId, disabled, request, acc }: Props
     </Row>
     <Row label="Window">
       <Stepper value={secs} min={3} max={30} unit="s" onChange={value => { setSecs(value); setDirty(true); }} />
+    </Row>
+    <Row label="Sensitive admin protection">
+      <button type="button" role="switch" aria-checked={sensitiveAdmin} className="gm-switch" disabled={off}
+        onClick={() => { setSensitiveAdmin(value => !value); setDirty(true); }} aria-label="Sensitive admin protection"><span /></button>
     </Row>
     <Row label="Warn first">
       <button type="button" role="switch" aria-checked={warn} className="gm-switch" disabled={off}
