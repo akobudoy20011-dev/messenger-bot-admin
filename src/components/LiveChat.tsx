@@ -49,8 +49,11 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let opened = false;
     let reconnecting = false;
     let poll: () => Promise<void>;
+    // Read visibility through a helper so TypeScript doesn't incorrectly keep
+    // a stale narrowing across awaited requests in the polling lifecycle.
+    const isHidden = () => document.visibilityState === 'hidden';
     const reconnect = async () => {
-      if (disposed || !activeRef.current || reconnecting || document.visibilityState === 'hidden') return;
+      if (disposed || !activeRef.current || reconnecting || isHidden()) return;
       reconnecting = true;
       if (timer !== undefined) window.clearTimeout(timer);
       timer = undefined;
@@ -92,7 +95,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
       if (disposed || !activeRef.current) return;
       // Do not run fake "polls" in the background: they cannot renew the server lease.
       // The visibility handler reopens the subscription when the tab becomes visible.
-      if (document.visibilityState === 'hidden') return;
+      if (isHidden()) return;
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
         if (disposed || !activeRef.current) return;
@@ -123,7 +126,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           }
         }
       }
-      if (!disposed && activeRef.current && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, pollMsRef.current);
+      if (!disposed && activeRef.current && !isHidden()) timer = window.setTimeout(poll, pollMsRef.current);
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && activeRef.current) void reconnect();
