@@ -47,13 +47,51 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let timer: number | undefined;
     let disposed = false;
     let opened = false;
+    let reconnecting = false;
+    const reconnect = async () => {
+      if (disposed || !activeRef.current || reconnecting || document.visibilityState === 'hidden') return;
+      reconnecting = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      activeRef.current = false;
+      setConnected(false);
+      try {
+        // A hidden tab does not renew the server lease. Release the old subscription
+        // before opening a fresh one so returning from sleep cannot leave a stale lease.
+        if (opened) {
+          try {
+            await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST');
+          } catch (_) {
+            // Still attempt to recover; an expired server lease is cleaned up there.
+          }
+          opened = false;
+        }
+        await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/open', 'POST');
+        opened = true;
+        if (disposed) {
+          opened = false;
+          void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
+          return;
+        }
+        activeRef.current = true;
+        lastActivityRef.current = Date.now();
+        setError('');
+        void poll();
+      } catch (e) {
+        if (!disposed) {
+          setConnected(false);
+          setError(e instanceof Error ? e.message : 'Could not reconnect chat.');
+        }
+      } finally {
+        reconnecting = false;
+      }
+    };
     const poll = async () => {
       timer = undefined;
       if (disposed || !activeRef.current) return;
-      if (document.visibilityState === 'hidden') {
-        timer = window.setTimeout(poll, 15000);
-        return;
-      }
+      // Do not run fake "polls" in the background: they cannot renew the server lease.
+      // The visibility handler reopens the subscription when the tab becomes visible.
+      if (document.visibilityState === 'hidden') return;
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
         if (disposed || !activeRef.current) return;
@@ -76,13 +114,18 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
       } catch (e) {
         if (!disposed && activeRef.current) {
           setConnected(false);
-          setError(e instanceof Error ? e.message : 'Could not load messages.');
+          const message = e instanceof Error ? e.message : 'Could not load messages.';
+          setError(message);
+          // Recover automatically if the server expired this chat's subscription.
+          if (message.toLowerCase().includes('open the chat before polling')) {
+            void reconnect();
+          }
         }
       }
       if (!disposed && activeRef.current && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, pollMsRef.current);
     };
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && activeRef.current && timer === undefined) void poll();
+      if (document.visibilityState === 'visible' && activeRef.current) void reconnect();
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
     const open = async () => {
@@ -142,7 +185,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
         <div className="lc-heading"><strong>{groupName || 'Group chat'}</strong><span>{memberCount} members · <i className={connected ? 'is-live' : ''} />{connected ? 'Connected' : 'Connecting…'}</span></div>
         <button type="button" className="lc-icon-button" aria-label="Close chat" title="Close chat and stop chat polling" onClick={closeChat}><X size={19} /></button>
       </header>
-      <div className="lc-data-note"><MessageCircle size={13} /> Polls every {pollMs / 1000}s while active; 15s when hidden. Closing stops polling and clears temporary chat history.</div>
+      <div className="lc-data-note"><MessageCircle size={13} /> Polls every {pollMs / 1000}s while active; pauses when hidden and reconnects when visible. Closing stops polling and clears temporary chat history.</div>
       {error && <div className="lc-error" role="alert">{error}</div>}
       <div className="lc-messages" ref={listRef} onScroll={() => { if (listRef.current && listRef.current.scrollHeight - listRef.current.scrollTop - listRef.current.clientHeight < 30) setNewCount(0); }}>
         {!messages.length && <div className="lc-empty"><MessageCircle size={24} /><strong>No messages yet</strong><span>New messages appear while this chat is open.</span></div>}
