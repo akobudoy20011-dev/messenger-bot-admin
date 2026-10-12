@@ -39,8 +39,8 @@ export function Section({ id, title, status, on, hint, acc, headerSwitch, childr
         onClick={() => acc.toggle(id)}
       >
         <span className="cp-title-text">{title}</span>
-        {status && <em className={on ? 'is-on' : ''} title={status}>{status}</em>}
-        <i aria-hidden="true">{open ? '−' : '+'}</i>
+        {status && !headerSwitch && <em className={on ? 'is-on' : ''} title={status}>{status}</em>}
+        {!headerSwitch && <i aria-hidden="true">{open ? '−' : '+'}</i>}
       </button>
       {hint && <button
         type="button"
