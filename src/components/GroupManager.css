@@ -182,3 +182,35 @@
 .gm-automod-range output { color: #fff; text-align: right; font-variant-numeric: tabular-nums; }
 .gm-automod .gm-actions { flex-wrap: wrap; }
 .gm-automod .gm-note { line-height: 1.5; }
+
+
+/* Low-profile archive and leave actions at the bottom of the expanded card */
+.gm-meta-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.gm-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 13px !important;
+  line-height: 1.35;
+  color: rgba(255,255,255,.5) !important;
+  text-decoration: none;
+  cursor: pointer;
+}
+.gm-link:hover:not(:disabled) { color: rgba(255,255,255,.82) !important; }
+.gm-link.is-danger { color: #e0707c !important; }
+.gm-link.is-danger:hover:not(:disabled) { color: #ff9aa5 !important; }
+.gm-switch { min-height: 0; padding: 0; }
