@@ -185,10 +185,10 @@ export default function GroupManager(p: Props) {
                   <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                     <span>Minimum reply interval</span><strong>{p.jaidenIntervalSeconds}s</strong>
                   </span>
-                  <input type="range" min={15} max={120} step={1} value={p.jaidenIntervalSeconds}
+                  <input type="range" min={3} max={120} step={1} value={p.jaidenIntervalSeconds}
                     onChange={e => p.onJaidenIntervalChange(Number(e.target.value))}
                     disabled={off || !p.selectedTargetId} aria-label="Jaiden minimum reply interval" />
-                  <span style={{ opacity: 0.7 }}>15–120 seconds. Extend waits until the group has been quiet for this long.</span>
+                  <span style={{ opacity: 0.7 }}>3–120 seconds. Extend waits until the group has been quiet for this long.</span>
                 </label>
                 <label style={{ display: 'grid', gap: 5, fontSize: 12 }}>
                   <span>Cooldown behavior</span>
