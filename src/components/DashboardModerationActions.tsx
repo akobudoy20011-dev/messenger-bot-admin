@@ -44,7 +44,7 @@ export default function DashboardModerationActions({
       .then(payload => {
         if (cancelled) return;
         const rows = Array.isArray(payload.members) ? payload.members : [];
-        setGroupMembers(rows.filter(member => /^\\d{6,32}$/.test(String(member.user_id || '')) && member.name));
+        setGroupMembers(rows.filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) && member.name));
         if (!rows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
       })
       .catch(error => {
