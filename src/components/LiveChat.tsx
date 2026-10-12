@@ -182,7 +182,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
   return <div className="lc-overlay" role="dialog" aria-modal="true" aria-label={'Chat with ' + groupName}>
     <section className="lc-window">
       <header className="lc-header">
-        <button type="button" className="lc-icon-button" aria-label="Close chat" onClick={closeChat}><ArrowLeft size={19} /></button>
+        <button type="button" className="lc-back-button" aria-label="Back to groups" title="Back to groups" onClick={closeChat}><ArrowLeft size={19} /><span>Back</span></button>
         <div className="lc-heading"><strong>{groupName || 'Group chat'}</strong><span>{memberCount} members · <i className={connected ? 'is-live' : ''} />{connected ? 'Connected' : 'Connecting…'}</span></div>
         <button type="button" className="lc-icon-button" aria-label="Close chat" title="Close chat and stop chat polling" onClick={closeChat}><X size={19} /></button>
       </header>
