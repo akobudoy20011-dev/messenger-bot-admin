@@ -35,6 +35,8 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
   const seqRef = useRef(0);
   const lastActivityRef = useRef(0);
   const firstLoadRef = useRef(true);
+  const pollMsRef = useRef(5000);
+  const changePollMs = useCallback((value: number) => { pollMsRef.current = value; setPollMs(value); }, []);
 
   const closeChat = useCallback(() => {
     activeRef.current = false;
@@ -63,9 +65,9 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           });
           if (!firstLoadRef.current) setNewCount(n => n + incoming.length);
           firstLoadRef.current = false;
-          setPollMs(2000);
+          changePollMs(2000);
         } else if (Date.now() - lastActivityRef.current > 30000) {
-          setPollMs(5000);
+          changePollMs(5000);
         }
         setConnected(true);
         setError('');
@@ -75,7 +77,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           setError(e instanceof Error ? e.message : 'Could not load messages.');
         }
       }
-      if (!disposed && activeRef.current) timer = window.setTimeout(poll, pollMs);
+      if (!disposed && activeRef.current) timer = window.setTimeout(poll, pollMsRef.current);
     };
     const open = async () => {
       try {
@@ -99,7 +101,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
       // Closing the overlay releases the server-side subscription and drops its in-memory buffer.
       void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
     };
-  }, [threadId, request, pollMs]);
+  }, [threadId, request, changePollMs]);
 
   useEffect(() => {
     if (!listRef.current) return;
