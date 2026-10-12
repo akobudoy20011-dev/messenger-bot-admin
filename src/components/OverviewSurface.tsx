@@ -4,7 +4,6 @@ import {
   BarChart3,
   Bot,
   CheckCircle2,
-  Database,
   MessageCircle,
   RefreshCw,
   ShieldCheck,
