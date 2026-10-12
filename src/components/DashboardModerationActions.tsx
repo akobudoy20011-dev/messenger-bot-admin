@@ -35,7 +35,7 @@ export default function DashboardModerationActions({
     setError('');
     setStatus('');
     try {
-      const response = await fetch(`${apiUrl.replace(/\\/$/, '')}/api/dashboard/groups/${encodeURIComponent(threadId)}/${action}`, {
+      const response = await fetch(`${apiUrl.replace(/\/$/, '')}/api/dashboard/groups/${encodeURIComponent(threadId)}/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
         body: JSON.stringify({ user_id: targetId, reason: reason.trim() || undefined }),
