@@ -49,10 +49,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let opened = false;
     const poll = async () => {
       if (disposed || !activeRef.current) return;
-      if (document.visibilityState === 'hidden') {
-        timer = window.setTimeout(poll, 5000);
-        return;
-      }
+      if (document.visibilityState === 'hidden') return;
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
         if (disposed || !activeRef.current) return;
@@ -78,8 +75,12 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           setError(e instanceof Error ? e.message : 'Could not load messages.');
         }
       }
-      if (!disposed && activeRef.current) timer = window.setTimeout(poll, pollMsRef.current);
+      if (!disposed && activeRef.current && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, pollMsRef.current);
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && activeRef.current && timer === undefined) void poll();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     const open = async () => {
       try {
         await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/open', 'POST');
@@ -99,6 +100,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     void open();
     return () => {
       disposed = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       activeRef.current = false;
       if (timer !== undefined) window.clearTimeout(timer);
       // Closing the overlay releases the server-side subscription and drops its in-memory buffer.
