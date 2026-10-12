@@ -189,10 +189,11 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     <section className="lc-window">
       <header className="lc-header">
         <button type="button" className="lc-back-button" aria-label="Back to groups" title="Back to groups" onClick={closeChat}><ArrowLeft size={19} /><span>Back</span></button>
-        <div className="lc-heading"><strong>{groupName || 'Group chat'}</strong><span>{memberCount} members · <i className={connected ? 'is-live' : ''} />{connected ? 'Connected' : 'Connecting…'}</span></div>
+        <div className="lc-avatar" aria-hidden="true"><MessageCircle size={17} /></div>
+        <div className="lc-heading"><strong>{groupName || 'Group chat'}</strong><span>{memberCount} members · <i className={connected ? 'is-live' : ''} />{connected ? 'Active now' : 'Connecting…'}</span></div>
         <button type="button" className="lc-icon-button" aria-label="Close chat" title="Close chat and stop chat polling" onClick={closeChat}><X size={19} /></button>
       </header>
-      <div className="lc-data-note"><MessageCircle size={13} /> Polls every {pollMs / 1000}s while active; pauses when hidden and reconnects when visible. Closing stops polling and clears temporary chat history.</div>
+      <div className="lc-data-note"><MessageCircle size={12} /> Live chat · updates automatically while open</div>
       {error && <div className="lc-error" role="alert">{error}</div>}
       <div className="lc-messages" ref={listRef} onScroll={() => { if (listRef.current && listRef.current.scrollHeight - listRef.current.scrollTop - listRef.current.clientHeight < 30) setNewCount(0); }}>
         {!messages.length && <div className="lc-empty"><MessageCircle size={24} /><strong>No messages yet</strong><span>New messages appear while this chat is open.</span></div>}
