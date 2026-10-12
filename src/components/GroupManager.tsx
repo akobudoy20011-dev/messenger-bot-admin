@@ -136,19 +136,6 @@ export default function GroupManager(p: Props) {
           </div>
 
           <div className="gm-body"><div className="gm-body-inner">
-            <div className="gm-actions gm-group-actions">
-              {!group.left
-                ? <button type="button" className="gm-text-link" disabled={off}
-                    onClick={() => p.onArchive(group, !group.archived)}>
-                    {group.archived ? <RotateCcw size={13} /> : <Archive size={13} />}
-                    {group.archived ? 'Restore group' : 'Archive'}
-                  </button>
-                : <span className="gm-note">Left Messenger group</span>}
-              {!group.left && <button type="button" className="gm-btn" disabled={off}
-                onClick={() => p.onLeave(group)}>
-                <LogOut size={13} /> Leave group
-              </button>}
-            </div>
             {!group.archived && <div className="gm-chips">
               <Chip on={group.roast_enabled !== false} disabled={off}
                 onClick={() => p.onToggle(group, 'roast_enabled', '/ Banat')}>/ Banat</Chip>
@@ -183,6 +170,19 @@ export default function GroupManager(p: Props) {
               {targetNotice && <p className="gm-note" role="status" aria-live="polite">{targetNotice}</p>}
             </Section>
             {open && p.renderProfile?.(group, acc)}
+            <div className="gm-meta-actions">
+              {!group.left
+                ? <button type="button" className="gm-link" disabled={off}
+                    onClick={() => p.onArchive(group, !group.archived)}>
+                    {group.archived ? <RotateCcw size={14} /> : <Archive size={14} />}
+                    {group.archived ? 'Restore group' : 'Archive'}
+                  </button>
+                : <span className="gm-note">Left Messenger group</span>}
+              {!group.left && <button type="button" className="gm-link is-danger" disabled={off}
+                onClick={() => p.onLeave(group)}>
+                <LogOut size={14} /> Leave group
+              </button>}
+            </div>
           </div></div>
         </article>;
       })}
