@@ -30,6 +30,7 @@ import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
+import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
 const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
@@ -1096,6 +1097,25 @@ return (
               <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />
             </div>
           )}
+
+          <div style={{ display: workspace === 'overview' ? 'block' : 'none' }}>
+            <OverviewSurface
+              state={state}
+              runtime={runtime}
+              snapshot={snapshot}
+              apiReady={apiReady}
+              events={events}
+              onNavigate={selectSection}
+              onRefresh={() => {
+                void Promise.all([
+                  syncRuntimeState().catch(() => undefined),
+                  syncDashboardSnapshot().catch(() => undefined),
+                  syncDashboardEvents().catch(() => undefined),
+                  syncDashboardAnalytics().catch(() => undefined),
+                ]);
+              }}
+            />
+          </div>
 
           <div className="deadpool-events" style={{ display: workspace === 'overview' || workspace === 'activity' ? 'block' : 'none' }}>
             <LiveEventFeed events={events.slice(0, 8)} />
