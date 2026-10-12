@@ -46,6 +46,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
   useEffect(() => {
     let timer: number | undefined;
     let disposed = false;
+    let opened = false;
     const poll = async () => {
       if (disposed || !activeRef.current) return;
       if (document.visibilityState === 'hidden') {
@@ -82,8 +83,10 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     const open = async () => {
       try {
         await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/open', 'POST');
+        opened = true;
         if (disposed) {
-          void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
+          opened = false;
+          if (opened) void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat/close', 'POST').catch(() => {});
           return;
         }
         activeRef.current = true;
