@@ -44,3 +44,80 @@
 .ec-dashboard .deadpool-events:empty{display:none!important}
 .ec-dashboard .deadpool-dashboard{padding-bottom:20px}
 @media(max-width:850px){.ec-dashboard .deadpool-module-nav-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ec-dashboard .deadpool-dashboard{padding-bottom:8px}}
+
+
+/* ECLIPSE dark-mode correction: keep every workspace low-glare and readable. */
+:root {
+  --ec-bg: #07080b;
+  --ec-panel: #101116;
+  --ec-panel-2: #171920;
+  --ec-border: rgba(255,255,255,.085);
+  --ec-text: #f0f1f4;
+  --ec-muted: #9296a3;
+  --ec-faint: #626875;
+  --ec-accent: #c75a6a;
+}
+.ec-dashboard,
+.ec-dashboard .ec-main,
+.ec-dashboard .ec-content {
+  background: #07080b !important;
+  color: #f0f1f4;
+}
+.ec-dashboard .ec-sidebar,
+.ec-dashboard .ec-topbar,
+.ec-dashboard .ec-mobile-nav {
+  background: rgba(12,13,17,.97) !important;
+}
+.ec-dashboard .ec-brand-mark {
+  border-color: rgba(199,90,106,.34);
+  color: #e6a0aa;
+  background: rgba(199,90,106,.08);
+}
+.ec-dashboard .ec-nav button.is-active,
+.ec-dashboard .ec-mobile-nav button.is-active,
+.ec-dashboard .deadpool-module-nav-grid button.is-active {
+  color: #f3dce0 !important;
+  background: rgba(199,90,106,.12) !important;
+  border-color: rgba(199,90,106,.25) !important;
+}
+.ec-dashboard .command-surface,
+.ec-dashboard .ops-panel,
+.ec-dashboard .deadpool-panel,
+.ec-dashboard .deadpool-connection,
+.ec-dashboard .deadpool-detail,
+.ec-dashboard .deadpool-events,
+.ec-dashboard .deadpool-stat,
+.ec-dashboard .deadpool-account {
+  color: #f0f1f4 !important;
+  background: rgba(16,17,22,.96) !important;
+  border-color: rgba(255,255,255,.08) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.22) !important;
+}
+.ec-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ec-dashboard textarea,
+.ec-dashboard select,
+.ec-dashboard .ops-label input:not([type="range"]):not([type="color"]) {
+  color: #f0f1f4 !important;
+  background: #0b0c10 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.ec-dashboard input::placeholder,
+.ec-dashboard textarea::placeholder {
+  color: #777d8a !important;
+}
+.ec-dashboard .ops-button,
+.ec-dashboard .ops-tab.is-active {
+  border-color: rgba(199,90,106,.30) !important;
+  background: rgba(199,90,106,.13) !important;
+  color: #f4dfe2 !important;
+}
+.ec-dashboard .ops-button:hover:not(:disabled) {
+  background: rgba(199,90,106,.20) !important;
+}
+.ec-dashboard .ec-eyebrow,
+.ec-dashboard .ops-panel-head > div p,
+.ec-dashboard .ops-panel-head > svg,
+.ec-dashboard .deadpool-panel-head span,
+.ec-dashboard .deadpool-connection-title span {
+  color: #c75a6a !important;
+}
