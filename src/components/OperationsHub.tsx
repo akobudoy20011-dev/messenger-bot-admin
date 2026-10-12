@@ -108,6 +108,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [chatFor, setChatFor] = useState<Group | null>(null);
   const [selectedGroup, setSelectedGroup] = useState('');
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
+  const [groupMembersStatus, setGroupMembersStatus] = useState('Choose a group to load its members.');
   const [selectedTargetId, setSelectedTargetId] = useState('');
   const [selectedBangEnabled, setSelectedBangEnabled] = useState(false);
   const [targetStatus, setTargetStatus] = useState('Choose a group to manage its Banat target.');
@@ -415,6 +416,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   useEffect(() => {
     if (!selectedGroup || !dashboardKey || !API_URL) {
       setGroupMembers([]);
+      setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !dashboardKey ? 'Unlock the dashboard to load members.' : 'Set VITE_ECLIPSE_API_URL to the bot API URL.');
       setSelectedTargetId('');
       return;
     }
@@ -422,16 +424,24 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     setSelectedTargetId(selectedTargetFromGroup);
     setSelectedBangEnabled(selectedBangFromGroup);
     setGroupMembers([]);
+    setGroupMembersStatus('Loading members from Messenger…');
     void request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members')
       .then(payload => {
         if (cancelled) return;
-        setGroupMembers(Array.isArray(payload.members) ? payload.members as GroupMember[] : []);
+        const members = Array.isArray(payload.members) ? payload.members as GroupMember[] : [];
+        setGroupMembers(members);
+        setGroupMembersStatus(members.length ? members.length + ' members loaded from Messenger.' : 'Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
         setTargetStatus(selectedTargetFromGroup
           ? 'A target is active until you clear it.'
           : 'No permanent target is set for this group.');
       })
       .catch(error => {
-        if (!cancelled) setTargetStatus(error instanceof Error ? error.message : 'Could not load group members.');
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : 'Could not load group members.';
+          setGroupMembersStatus(message);
+          setTargetStatus(message);
+          setSingleNicknameStatus(message);
+        }
       });
     return () => { cancelled = true; };
   }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup]);
@@ -712,7 +722,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               .map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
           </select>
         </label>
-        <p className="ops-footnote">{groupMembers.length ? groupMembers.length + ' members loaded from Messenger.' : selectedGroup ? 'Loading members or no members returned yet.' : 'Choose a Messenger group above first.'}</p>
+        <p className="ops-footnote">{groupMembersStatus}</p>
         <label className="ops-label">Nickname for this member
           <input value={singleNickname} maxLength={80} onChange={e => setSingleNickname(e.target.value)} placeholder="Nickname for selected member" />
         </label>
