@@ -50,7 +50,10 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     const poll = async () => {
       timer = undefined;
       if (disposed || !activeRef.current) return;
-      if (document.visibilityState === 'hidden') return;
+      if (document.visibilityState === 'hidden') {
+        timer = window.setTimeout(poll, 15000);
+        return;
+      }
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
         if (disposed || !activeRef.current) return;
@@ -139,7 +142,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
         <div className="lc-heading"><strong>{groupName || 'Group chat'}</strong><span>{memberCount} members · <i className={connected ? 'is-live' : ''} />{connected ? 'Connected' : 'Connecting…'}</span></div>
         <button type="button" className="lc-icon-button" aria-label="Close chat" title="Close chat and stop chat polling" onClick={closeChat}><X size={19} /></button>
       </header>
-      <div className="lc-data-note"><MessageCircle size={13} /> Polls every {pollMs / 1000}s when visible. Closing stops polling and clears temporary chat history.</div>
+      <div className="lc-data-note"><MessageCircle size={13} /> Polls every {pollMs / 1000}s while active; 15s when hidden. Closing stops polling and clears temporary chat history.</div>
       {error && <div className="lc-error" role="alert">{error}</div>}
       <div className="lc-messages" ref={listRef} onScroll={() => { if (listRef.current && listRef.current.scrollHeight - listRef.current.scrollTop - listRef.current.clientHeight < 30) setNewCount(0); }}>
         {!messages.length && <div className="lc-empty"><MessageCircle size={24} /><strong>No messages yet</strong><span>New messages appear while this chat is open.</span></div>}
