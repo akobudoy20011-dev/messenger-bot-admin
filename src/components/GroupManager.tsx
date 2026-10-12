@@ -100,6 +100,10 @@ export default function GroupManager(p: Props) {
     return () => window.clearTimeout(timer);
   }, [p.targetStatus]);
   const off = p.busy || p.locked;
+  const memberDisplayName = (member: GroupMember | undefined) => {
+    const name = String(member?.name || '').trim();
+    return !name || /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
+  };
 
   const visible = useMemo(() => p.groups.filter(g => {
     if (filter === 'archived') {
@@ -138,6 +142,11 @@ export default function GroupManager(p: Props) {
         const open = p.selectedGroup === group.thread_id;
         const botOn = group.bot_enabled !== false;
         const hasTarget = !!group.target_user_id;
+        const targetMember = p.members.find(member => member.user_id === group.target_user_id);
+        const savedTargetName = String(group.target_name || '').trim();
+        const targetDisplayName = memberDisplayName(targetMember) !== 'Name unavailable'
+          ? memberDisplayName(targetMember)
+          : (savedTargetName && !/^Messenger user \d+$/i.test(savedTargetName) ? savedTargetName : 'Name unavailable');
         return <article key={group.thread_id} className={'gm-card' + (open ? ' is-open' : '') + (botOn ? '' : ' is-off')}>
           <div className="gm-head">
             <button type="button" className="gm-name" onClick={() => p.onSelect(group.thread_id)} aria-expanded={open}>
@@ -162,12 +171,12 @@ export default function GroupManager(p: Props) {
             <Section
               id={'target-' + group.thread_id}
               title="Banat target"
-              status={hasTarget ? (group.target_name || 'Set') : 'None'}
+              status={hasTarget ? targetDisplayName : 'None'}
               on={hasTarget}
               acc={acc}
             >
               <button type="button" className="gm-target-picker-trigger" onClick={() => setTargetPickerOpen(true)}>
-                <span><Search size={15} />{p.members.find(m => m.user_id === p.selectedTargetId)?.name || 'Choose a member'}</span>
+                <span><Search size={15} />{p.selectedTargetId ? memberDisplayName(p.members.find(m => m.user_id === p.selectedTargetId)) : 'Choose a member'}</span>
                 <span className="gm-target-picker-meta">{p.members.length} members <span aria-hidden="true">›</span></span>
               </button>
               <div className="gm-actions">
@@ -254,7 +263,7 @@ export default function GroupManager(p: Props) {
             {filteredMembers.map(m => <li key={m.user_id}>
               <button type="button" className={p.selectedTargetId === m.user_id ? 'is-picked' : ''}
                 onClick={() => { p.onPickTarget(m.user_id); setTargetPickerOpen(false); }}>
-                <span>{m.name}</span>{p.selectedTargetId === m.user_id && <Check size={15} />}
+                <span>{memberDisplayName(m)}</span>{p.selectedTargetId === m.user_id && <Check size={15} />}
               </button>
             </li>)}
             {!filteredMembers.length && <li className="gm-empty">No members found.</li>}
