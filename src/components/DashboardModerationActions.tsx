@@ -20,7 +20,7 @@ export default function DashboardModerationActions({
   const [error, setError] = useState('');
 
   async function act(action: 'kick' | 'ban') {
-    if (!/^\\d{6,20}$/.test(targetId)) {
+    if (!/^\d{6,20}$/.test(targetId)) {
       setError('Choose a member from the list so the numeric Messenger ID is used.');
       return;
     }
