@@ -1,0 +1,24 @@
+/* Transitional dark skin for legacy OperationsHub pages; import after operations-hub.css. */
+body .ops-hub, body .ops-panel {
+  --s1: #11141b; --s2: #171b24; --s3: #1f2430; --line: rgba(255,255,255,.08); --text: #e7e9ee; --mute: #8d95a8;
+  color: var(--text);
+}
+body .ops-panel { background: var(--s1); border: 1px solid var(--line); border-radius: 16px; box-shadow: none; backdrop-filter: none; }
+body .ops-panel-head p, body .ops-eyebrow { color: #5f677a; letter-spacing: .1em; font-size: 11px; text-transform: uppercase; }
+body .ops-panel-head h3, body .ops-section-intro h2 { color: var(--text); }
+body .ops-copy, body .ops-footnote, body .ops-section-intro p { color: var(--mute); }
+body .ops-label { display: grid; gap: 6px; color: var(--mute); font-size: 12px; }
+body .ops-label select, body .ops-label input:not([type=range]):not([type=color]):not([type=checkbox]) {
+  width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--s2); color: var(--text); font-size: 16px;
+}
+body .ops-button { background: var(--s2); color: var(--text); border: 1px solid rgba(255,255,255,.13); border-radius: 10px; }
+body .ops-button:hover:not(:disabled) { background: var(--s3); }
+body .ops-button-muted { background: none; color: var(--mute); border-color: var(--line); }
+body .ops-status-row { background: var(--s2); border: 1px solid var(--line); color: var(--text); border-radius: 12px; }
+body .ops-code-preview { background: #0b0d12; border: 1px solid var(--line); color: var(--text); border-radius: 12px; }
+body .ops-code-preview span { color: #5f677a; }
+body .ops-empty-state { color: var(--mute); }
+body .ops-tabs { background: var(--s1); border: 1px solid var(--line); border-radius: 12px; }
+body .ops-tab { color: var(--mute); }
+body .ops-tab.is-active { background: var(--s3); color: var(--text); }

@@ -7,6 +7,7 @@ import './deadpool-background.css';
 import './deadpool-override.css';
 import './dashboard-polish.css';
 import './operations-hub.css';
+import './ops-dark-skin.css';
 
 const root = document.getElementById('root');
 

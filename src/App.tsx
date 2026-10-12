@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import GalaxyCanvas, { type GalaxyNodeId } from '@/components/GalaxyCanvas';
+import Dashboard, { type DashboardPage } from './Dashboard';
 import ConnectionCard from '@/components/ConnectionCard';
 import SessionCard from '@/components/SessionCard';
 import BotStatusCard from '@/components/BotStatusCard';
@@ -593,6 +594,7 @@ export default function App() {
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
+  const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -866,6 +868,17 @@ export default function App() {
     setMobileNavOpen(false);
   };
 
+  const navigateDashboardPage = (page: DashboardPage) => {
+    setDashboardPage(page);
+    if (page === 'overview') { setWorkspace('overview'); setActiveSection('overview'); }
+    else if (page === 'groups') { setWorkspace('operations'); setActiveSection('settings'); }
+    else if (page === 'moderation') { setWorkspace('operations'); setActiveSection('moderation'); }
+    else if (page === 'analytics') { setWorkspace('modules'); setActiveSection('analytics'); }
+    else if (page === 'session') { setWorkspace('messenger'); setActiveSection('messenger'); }
+    else { setWorkspace('modules'); setActiveSection('games'); }
+    setPanelOpen(true);
+    setMobileNavOpen(false);
+  };
   const commandItems = useMemo(() => [
     ...NAV.map((item) => ({ id: `nav:${item.id}`, label: `Open ${item.label}`, hint: `Navigate to the ${item.label.toLowerCase()} constellation`, keywords: item.label })),
     { id: 'action:reconnect', label: 'Reconnect Messenger', hint: 'Request a fresh Messenger listener connection', keywords: 'facebook session messenger' },
@@ -952,6 +965,7 @@ export default function App() {
   }
 
 return (
+    <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} onRefresh={() => void handleCommand("action:refresh")}>
     <main className="eclipse-shell eclipse-deadpool relative min-h-screen overflow-hidden">
       <GalaxyCanvas focusId={activeSection} onSelect={selectSection} />
 
@@ -1195,6 +1209,7 @@ return (
         </section>
       )}
     </main>
+    </Dashboard>
   );
 
 }

@@ -4,6 +4,7 @@ import {
   Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
+import DashboardModerationActions from './DashboardModerationActions';
 import LiveChat from './LiveChat';
 import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
@@ -85,6 +86,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [interval, setInterval] = useState(10);
   const [singleNickname, setSingleNickname] = useState('');
   const [singleNicknameTargetId, setSingleNicknameTargetId] = useState('');
+  const [singleNicknameMemberQuery, setSingleNicknameMemberQuery] = useState('');
   const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
@@ -655,10 +657,25 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
         <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
+        <label className="ops-label">Search members
+          <input
+            type="search"
+            value={singleNicknameMemberQuery}
+            onChange={e => setSingleNicknameMemberQuery(e.target.value)}
+            disabled={!selectedGroup || busy}
+            placeholder="Type a member name or ID…"
+            aria-label="Search members for single-member SetNN"
+          />
+        </label>
         <label className="ops-label">Target member
           <select value={singleNicknameTargetId} onChange={e => setSingleNicknameTargetId(e.target.value)} disabled={!selectedGroup || busy}>
             <option value="">Select one member</option>
-            {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
+            {groupMembers
+              .filter(member => {
+                const query = singleNicknameMemberQuery.trim().toLocaleLowerCase();
+                return !query || member.name.toLocaleLowerCase().includes(query) || member.user_id.includes(query);
+              })
+              .map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
           </select>
         </label>
         <p className="ops-footnote">{groupMembers.length ? groupMembers.length + ' members loaded from Messenger.' : selectedGroup ? 'Loading members or no members returned yet.' : 'Choose a Messenger group above first.'}</p>
@@ -715,6 +732,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           onLeave={group => void leaveGroup(group)}
           onOpenChat={group => setChatFor(group)}
           renderProfile={(group, acc) => <>
+            <DashboardModerationActions
+              apiUrl={API_URL}
+              dashboardKey={dashboardKey}
+              threadId={group.thread_id}
+              members={groupMembers}
+              disabled={busy || !dashboardKey}
+              onComplete={message => { recordAudit(message); setGroupStatus(message); }}
+            />
             <AntiSpamCard
               threadId={group.thread_id}
               disabled={busy || !dashboardKey}
