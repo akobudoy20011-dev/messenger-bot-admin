@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function DashboardModerationActions({
-  apiUrl, dashboardKey, threadId, members, disabled = false, onComplete,
+  apiUrl, dashboardKey, threadId, disabled = false, onComplete,
 }: Props) {
   const [targetId, setTargetId] = useState('');
   const [groupMembers, setGroupMembers] = useState<Array<{ user_id: string; name: string }>>([]);
