@@ -90,3 +90,162 @@ html, body, #root, .eclipse-shell, .eclipse-deadpool, .ec-dashboard, .ec-main, .
 @media (prefers-color-scheme: light) {
   html, body, #root { color-scheme: dark; }
 }
+
+
+/* Comprehensive legacy-surface override.
+   dashboard-polish.css uses more-specific selectors such as
+   .deadpool-dashboard .command-surface, so match or exceed that specificity here. */
+.eclipse-deadpool,
+.eclipse-deadpool .deadpool-dashboard,
+.eclipse-deadpool .deadpool-main-column,
+.eclipse-deadpool .deadpool-side,
+.eclipse-deadpool .deadpool-grid,
+.eclipse-deadpool .deadpool-actions,
+.eclipse-deadpool .deadpool-bg,
+.eclipse-deadpool .deadpool-shade {
+  background-color: #07080b !important;
+  color: #f0f1f4 !important;
+}
+.eclipse-deadpool .deadpool-header,
+.eclipse-deadpool .deadpool-hero,
+.eclipse-deadpool .deadpool-account,
+.eclipse-deadpool .deadpool-stat,
+.eclipse-deadpool .deadpool-workspace-tabs,
+.eclipse-deadpool .deadpool-module-nav,
+.eclipse-deadpool .deadpool-panel,
+.eclipse-deadpool .deadpool-detail,
+.eclipse-deadpool .deadpool-events,
+.eclipse-deadpool .deadpool-login-card,
+.eclipse-deadpool .deadpool-status,
+.eclipse-deadpool .deadpool-refresh,
+.eclipse-deadpool .deadpool-nav-grid button,
+.eclipse-deadpool .deadpool-module-nav-grid button,
+.eclipse-deadpool .deadpool-detail-head button,
+.eclipse-deadpool .deadpool-alert,
+.eclipse-deadpool .deadpool-dashboard .command-surface,
+.eclipse-deadpool .deadpool-dashboard .ops-section-intro,
+.eclipse-deadpool .deadpool-dashboard .ops-panel,
+.eclipse-deadpool .deadpool-dashboard .gm-card,
+.eclipse-deadpool .deadpool-dashboard .gm-card.is-open,
+.eclipse-deadpool .deadpool-dashboard .gm-chip,
+.eclipse-deadpool .deadpool-dashboard .ops-diagnostic-event pre,
+.eclipse-deadpool .deadpool-dashboard .ops-health-pill.is-bad {
+  background: #111217 !important;
+  background-image: none !important;
+  color: #e9eaf0 !important;
+  border-color: rgba(255,255,255,.09) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22) !important;
+}
+.eclipse-deadpool .deadpool-hero {
+  background: linear-gradient(120deg, #101116, #14151b 68%, #171116) !important;
+}
+.eclipse-deadpool .deadpool-alert {
+  background: rgba(199,90,106,.10) !important;
+  color: #f0c9cf !important;
+  border-color: rgba(199,90,106,.25) !important;
+}
+.eclipse-deadpool .deadpool-status,
+.eclipse-deadpool .deadpool-refresh,
+.eclipse-deadpool .deadpool-detail-head button,
+.eclipse-deadpool .deadpool-nav-grid button,
+.eclipse-deadpool .deadpool-module-nav-grid button,
+.eclipse-deadpool .deadpool-input {
+  background: #0b0c10 !important;
+  color: #d4d6de !important;
+  border-color: rgba(255,255,255,.10) !important;
+}
+.eclipse-deadpool .deadpool-title,
+.eclipse-deadpool .deadpool-hero h1,
+.eclipse-deadpool .deadpool-account b,
+.eclipse-deadpool .deadpool-stat b,
+.eclipse-deadpool .deadpool-panel-head h2,
+.eclipse-deadpool .deadpool-detail-head h2,
+.eclipse-deadpool .deadpool-connection-title h2 {
+  color: #f0f1f4 !important;
+}
+.eclipse-deadpool .deadpool-subtitle,
+.eclipse-deadpool .deadpool-hero p,
+.eclipse-deadpool .deadpool-account span,
+.eclipse-deadpool .deadpool-stat span,
+.eclipse-deadpool .deadpool-panel p,
+.eclipse-deadpool .deadpool-detail p,
+.eclipse-deadpool .deadpool-nav-grid button,
+.eclipse-deadpool .deadpool-module-nav-grid button {
+  color: #a0a4af !important;
+}
+.eclipse-deadpool .deadpool-workspace-tabs button,
+.eclipse-deadpool .deadpool-module-nav-grid button.is-active {
+  color: #a0a4af !important;
+  background: transparent !important;
+}
+.eclipse-deadpool .deadpool-workspace-tabs button.is-active,
+.eclipse-deadpool .deadpool-module-nav-grid button.is-active {
+  background: rgba(199,90,106,.15) !important;
+  border-color: rgba(199,90,106,.30) !important;
+  color: #f7e6e9 !important;
+}
+.eclipse-deadpool .deadpool-logo {
+  background: linear-gradient(145deg, #c75a6a, #742a38) !important;
+  color: #fff !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-section-intro,
+.eclipse-deadpool .deadpool-dashboard .ops-panel,
+.eclipse-deadpool .deadpool-dashboard .command-surface {
+  border-color: rgba(255,255,255,.085) !important;
+  color: #f0f1f4 !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-panel-head h3,
+.eclipse-deadpool .deadpool-dashboard .ops-section-intro h2 {
+  color: #f0f1f4 !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-copy,
+.eclipse-deadpool .deadpool-dashboard .ops-section-intro p:not(.ops-eyebrow),
+.eclipse-deadpool .deadpool-dashboard .ops-footnote {
+  color: #a0a4af !important;
+}
+.eclipse-deadpool .deadpool-input,
+.eclipse-deadpool .deadpool-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.eclipse-deadpool .deadpool-dashboard textarea,
+.eclipse-deadpool .deadpool-dashboard select {
+  background: #090a0e !important;
+  color: #f0f1f4 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.eclipse-deadpool .deadpool-dashboard input::placeholder,
+.eclipse-deadpool .deadpool-dashboard textarea::placeholder {
+  color: #777d89 !important;
+}
+/* Neutralize Tailwind light-surface utilities throughout the dashboard, not just the old command panel. */
+.eclipse-deadpool [class*="bg-white"],
+.eclipse-deadpool [class*="bg-gray-50"],
+.eclipse-deadpool [class*="bg-gray-100"],
+.eclipse-deadpool [class*="bg-slate-50"],
+.eclipse-deadpool [class*="bg-slate-100"],
+.eclipse-deadpool [class*="bg-coquette-50"],
+.eclipse-deadpool [class*="bg-lilac-50"],
+.eclipse-deadpool [class*="bg-blush-50"] {
+  background-color: rgba(255,255,255,.035) !important;
+  background-image: none !important;
+}
+.eclipse-deadpool [class*="text-gray-900"],
+.eclipse-deadpool [class*="text-gray-800"],
+.eclipse-deadpool [class*="text-slate-900"],
+.eclipse-deadpool [class*="text-slate-800"],
+.eclipse-deadpool [class*="text-coquette-900"],
+.eclipse-deadpool [class*="text-lilac-900"] {
+  color: #f0f1f4 !important;
+}
+.eclipse-deadpool [class*="text-gray-700"],
+.eclipse-deadpool [class*="text-gray-600"],
+.eclipse-deadpool [class*="text-slate-700"],
+.eclipse-deadpool [class*="text-slate-600"],
+.eclipse-deadpool [class*="text-coquette-700"],
+.eclipse-deadpool [class*="text-lilac-700"] {
+  color: #c2c5ce !important;
+}
+.eclipse-deadpool .deadpool-dashboard .ops-button,
+.eclipse-deadpool .deadpool-dashboard .ops-tab.is-active {
+  background: rgba(199,90,106,.13) !important;
+  color: #f3dfe2 !important;
+  border-color: rgba(199,90,106,.28) !important;
+}
