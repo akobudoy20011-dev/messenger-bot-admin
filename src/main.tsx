@@ -8,6 +8,7 @@ import './deadpool-override.css';
 import './dashboard-polish.css';
 import './operations-hub.css';
 import './ops-dark-skin.css';
+import './eclipse-dark-final.css';
 
 const root = document.getElementById('root');
 
@@ -20,4 +21,3 @@ createRoot(root).render(
     <App />
   </StrictMode>
 );
-import './eclipse-dark-final.css';
