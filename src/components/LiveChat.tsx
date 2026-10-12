@@ -48,6 +48,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     let disposed = false;
     let opened = false;
     let reconnecting = false;
+    let pollInFlight = false;
     let poll: () => Promise<void>;
     const reconnect = async () => {
       if (disposed || !activeRef.current || reconnecting || document.visibilityState === 'hidden') return;
@@ -89,13 +90,14 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
     };
     poll = async () => {
       timer = undefined;
-      if (disposed || !activeRef.current) return;
+      if (disposed || !activeRef.current || pollInFlight) return;
+      pollInFlight = true;
       // Do not run fake "polls" in the background: they cannot renew the server lease.
       // The visibility handler reopens the subscription when the tab becomes visible.
       if (document.visibilityState === 'hidden') return;
       try {
         const payload = await request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/chat?after=' + seqRef.current);
-        if (disposed || !activeRef.current) return;
+        if (disposed || !activeRef.current) { pollInFlight = false; return; }
         const incoming = Array.isArray(payload.messages) ? payload.messages as ChatMessage[] : [];
         // Advance the cursor even when the buffer has evicted older messages. Otherwise
         // the client can repeatedly request a sequence the server can no longer return.
@@ -127,6 +129,7 @@ export default function LiveChat({ threadId, groupName, memberCount, disabled = 
           }
         }
       }
+      pollInFlight = false;
       if (!disposed && activeRef.current && document.visibilityState !== 'hidden') timer = window.setTimeout(poll, pollMsRef.current);
     };
     const onVisibilityChange = () => {
