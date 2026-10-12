@@ -1,0 +1,56 @@
+import type { ReactNode } from 'react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw } from 'lucide-react';
+import './ec.css';
+
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules';
+
+type Props = {
+  page: DashboardPage;
+  onNavigate: (page: DashboardPage) => void;
+  apiReady: boolean;
+  onRefresh: () => void;
+  children: ReactNode;
+};
+
+const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = [
+  { id: 'overview', label: 'Overview', icon: Activity },
+  { id: 'groups', label: 'Groups', icon: Users },
+  { id: 'moderation', label: 'Moderation', icon: ShieldCheck },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'session', label: 'Session', icon: MessageSquare },
+  { id: 'modules', label: 'Modules', icon: Layers3 },
+];
+
+export default function Dashboard({ page, onNavigate, apiReady, onRefresh, children }: Props) {
+  return <div className="ec-dashboard">
+    <aside className="ec-sidebar">
+      <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
+        <span className="ec-brand-mark"><Bot size={20} /></span>
+        <span><strong>ECLIPSE</strong><small>MESSENGER CONTROL</small></span>
+      </button>
+      <div className="ec-nav-label">WORKSPACE</div>
+      <nav className="ec-nav" aria-label="Main navigation">
+        {NAV.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}>
+          <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
+        </button>)}
+      </nav>
+      <div className="ec-sidebar-bottom">
+        <span className={apiReady ? 'ec-status-dot is-live' : 'ec-status-dot'} />
+        <span><strong>{apiReady ? 'API connected' : 'API unavailable'}</strong><small>{apiReady ? 'Live bot data' : 'Check API settings'}</small></span>
+      </div>
+    </aside>
+    <div className="ec-main">
+      <header className="ec-topbar">
+        <div><p className="ec-eyebrow">CONTROL CENTER</p><h1>{NAV.find(item => item.id === page)?.label || 'Overview'}</h1></div>
+        <div className="ec-topbar-actions">
+          <span className={apiReady ? 'ec-connection is-live' : 'ec-connection'}><i />{apiReady ? 'CONNECTED' : 'DISCONNECTED'}</span>
+          <button className="ec-refresh" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} /></button>
+        </div>
+      </header>
+      <main className="ec-content">{children}</main>
+      <nav className="ec-mobile-nav" aria-label="Mobile navigation">
+        {NAV.filter(item => ['overview','groups','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+      </nav>
+    </div>
+  </div>;
+}
