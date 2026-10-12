@@ -152,3 +152,61 @@ html, body, #root { min-height:100%; }
   .deadpool-module-nav-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
   .deadpool-module-nav-grid button { min-height:42px; padding:0 9px; }
 }
+
+/* Keep group controls and diagnostics legible after the light-surface refresh. */
+.deadpool-dashboard .gm {
+  --gm-accent:#c91f32;
+  --gm-line:rgba(23,25,35,.12);
+  --gm-fill:rgba(23,25,35,.035);
+  --gm-dim:rgba(35,39,49,.62);
+  color:#242731;
+}
+.deadpool-dashboard .gm-search { border-color:var(--dash-line); background:#f8f8fa; color:#727784; }
+.deadpool-dashboard .gm-search input { color:#242731; }
+.deadpool-dashboard .gm-filters button { color:#686d79; }
+.deadpool-dashboard .gm-filters button.is-on { color:#8f1524; background:rgba(201,31,50,.07); border-color:rgba(201,31,50,.18); }
+.deadpool-dashboard .gm-card { border-color:var(--dash-line); background:#fff; }
+.deadpool-dashboard .gm-card.is-open { background:#fffafa; }
+.deadpool-dashboard .gm-name strong { color:#292c36; }
+.deadpool-dashboard .gm-target-picker-trigger { border-color:var(--dash-line); background:#fafafa; color:#343844; }
+.deadpool-dashboard .gm-members { border-color:var(--dash-line); background:#f8f8fa; }
+.deadpool-dashboard .gm-members button { color:#343844; }
+.deadpool-dashboard .gm-members button:hover { background:rgba(23,25,35,.045); }
+.deadpool-dashboard .gm-row > div { color:#343844; }
+.deadpool-dashboard .gm-chip { color:#656a77; background:#fff; }
+.deadpool-dashboard .gm-chip.is-on { color:#9d1b2b; background:rgba(201,31,50,.07); }
+.deadpool-dashboard .gm-note, .deadpool-dashboard .gm-empty { color:#686d79; }
+.deadpool-dashboard .ops-health-summary,
+.deadpool-dashboard .ops-diagnostic-event,
+.deadpool-dashboard .ops-delivery-kpis > div,
+.deadpool-dashboard .ops-delivery-codes,
+.deadpool-dashboard .ops-delivery-last-failure {
+  border-color:var(--dash-line); background:#f8f8fa; color:#343844;
+}
+.deadpool-dashboard .ops-health-label,
+.deadpool-dashboard .ops-diagnostic-event time,
+.deadpool-dashboard .ops-diagnostic-event details,
+.deadpool-dashboard .ops-diagnostic-toolbar label,
+.deadpool-dashboard .ops-delivery-kpis span,
+.deadpool-dashboard .ops-delivery-chart-head > strong,
+.deadpool-dashboard .ops-delivery-chart-head > span,
+.deadpool-dashboard .ops-delivery-axis,
+.deadpool-dashboard .ops-delivery-codes > strong,
+.deadpool-dashboard .ops-delivery-last-failure > strong,
+.deadpool-dashboard .ops-delivery-last-failure small { color:#686d79; }
+.deadpool-dashboard .ops-health-summary strong,
+.deadpool-dashboard .ops-diagnostic-event-head strong,
+.deadpool-dashboard .ops-diagnostic-event p,
+.deadpool-dashboard .ops-delivery-kpis strong { color:#292c36; }
+.deadpool-dashboard .ops-diagnostic-toolbar input,
+.deadpool-dashboard .ops-diagnostic-toolbar select,
+.deadpool-dashboard .ops-diagnostic-event pre { border-color:var(--dash-line); background:#fff; color:#292c36; }
+.deadpool-dashboard .ops-delivery-codes code,
+.deadpool-dashboard .ops-delivery-codes b { color:#3b404b; }
+.deadpool-dashboard .ops-delivery-last-failure span { color:#9d1b2b; }
+.deadpool-dashboard .ops-health-pill.is-good { color:#14764c; background:#eaf8f0; border-color:#bfe9d0; }
+.deadpool-dashboard .ops-health-pill.is-bad { color:#a41b2b; background:#fff0f1; border-color:#f3c5cb; }
+.deadpool-dashboard .ops-health-pill.is-pending { color:#686d79; background:#f0f1f4; border-color:var(--dash-line); }
+.deadpool-dashboard .ops-empty-state { border-color:rgba(23,25,35,.18); background:#fafafa; }
+.deadpool-dashboard .ops-empty-state strong { color:#343844; }
+.deadpool-dashboard .ops-label input:focus { border-color:rgba(201,31,50,.42); }
