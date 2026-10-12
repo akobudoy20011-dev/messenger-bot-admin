@@ -245,6 +245,43 @@ function ModuleDataSurface({
   snapshot: DashboardSnapshot | null;
   runtime: DashboardRuntime | null;
 }) {
+  if (section === 'health') {
+    const rss = runtime?.memory?.rss;
+    const heapUsed = runtime?.memory?.heapUsed;
+    const heapTotal = runtime?.memory?.heapTotal;
+    const metrics: Array<[string, string, string]> = [
+      ['Database', runtime?.database === true ? 'Healthy' : runtime?.database === false ? 'Unavailable' : 'Checking', runtime?.database === true ? 'Connection check passed' : runtime?.database === false ? 'Latest check failed' : 'No result reported'],
+      ['Process uptime', formatDuration(runtime?.uptime_seconds), 'Current process lifetime'],
+      ['Node.js', runtime?.node_version || '—', 'Runtime version'],
+      ['Resident memory', formatBytes(rss), 'RSS'],
+      ['Heap used', formatBytes(heapUsed), 'V8 heap in use'],
+      ['Heap capacity', formatBytes(heapTotal), 'Allocated V8 heap'],
+    ];
+    return (
+      <div className="command-surface overflow-hidden">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] uppercase tracking-[.22em] text-white/35">runtime diagnostics</p>
+            <p className="mt-1 text-sm text-white/80">Bot health snapshot</p>
+            <p className="mt-1 text-[10px] text-white/40">Values come from the bot's health endpoint. A missing value is shown as unavailable, not guessed.</p>
+          </div>
+          <span className={runtime?.database === true ? 'ops-health-pill is-good' : runtime?.database === false ? 'ops-health-pill is-bad' : 'ops-health-pill is-pending'}>
+            {runtime?.database === true ? 'DATABASE HEALTHY' : runtime?.database === false ? 'DATABASE CHECK FAILED' : 'HEALTH CHECK PENDING'}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
+          {metrics.map(([label, value, detail]) => (
+            <div key={label} className="rounded-xl border border-white/10 bg-white/[.035] p-3">
+              <p className="text-[9px] uppercase tracking-[.13em] text-white/40">{label}</p>
+              <p className="mt-2 break-words text-sm font-semibold text-white/80">{value}</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-white/35">{detail}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (!snapshot) {
     return (
       <div className="command-surface">
