@@ -136,3 +136,35 @@ body .gm-btn.is-primary {
   box-shadow: none !important;
 }
 
+
+
+/* Active controls must remain visibly active after the global readability skin. */
+body .gm .gm-chip.is-on,
+body .gm .gm-chip[aria-pressed="true"] {
+  color: #ffb3bb !important;
+  background: rgba(255, 70, 90, .24) !important;
+  border: 1px solid #ff5c6c !important;
+  box-shadow: 0 0 0 1px rgba(255, 70, 90, .16), 0 0 14px rgba(255, 70, 90, .20) !important;
+}
+body .gm .gm-filters button.is-on,
+body .gm .gm-filters button[aria-selected="true"],
+body .gm .gm-members button.is-picked {
+  color: #ffb3bb !important;
+  background: rgba(255, 70, 90, .20) !important;
+  border-color: #ff5c6c !important;
+}
+body .gm [role="switch"][aria-checked="true"] {
+  background: #a91f35 !important;
+  border-color: #ff5c6c !important;
+  box-shadow: 0 0 0 2px rgba(255, 92, 108, .18) !important;
+}
+body .gm [role="switch"][aria-checked="true"] > span {
+  background: #fff !important;
+}
+body .ops-tab.is-active,
+body .ops-tab[aria-selected="true"],
+body button[aria-pressed="true"]:not(.gm-chip) {
+  color: #ffb3bb !important;
+  background: rgba(255, 70, 90, .20) !important;
+  border-color: #ff5c6c !important;
+}
