@@ -26,7 +26,7 @@ body ::placeholder { color: var(--t3) !important; opacity: 1 !important; }
 
 /* 3. "Off", dimmed or faded sections stay readable (never below ~78% opacity) */
 body :is([class*="disabled"], [class*="is-off"], [class*="inactive"], [class*="muted"], [class*="dim"], [class*="fade"], fieldset:disabled):not(.lc *):not(button) { opacity: .78 !important; }
-body [style*="opacity"]:not(.lc *) { opacity: .85 !important; }
+/* Do not globally override inline opacity: overlays and transitions rely on it. */
 
 /* 4. Buttons */
 body button:not(:disabled):not([role="switch"]):not([class*="primary"]):not([class*="danger"]):not([class*="leave"]):not(.lc *) { color: var(--t1) !important; }
