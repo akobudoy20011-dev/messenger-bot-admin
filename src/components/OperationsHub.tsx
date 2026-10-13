@@ -109,6 +109,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [selectedGroup, setSelectedGroup] = useState('');
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [groupMembersStatus, setGroupMembersStatus] = useState('Choose a group to load its members.');
+  const [memberDiagnostics, setMemberDiagnostics] = useState<Record<string, unknown> | null>(null);
+  const [memberDiagnosticsStatus, setMemberDiagnosticsStatus] = useState('');
   const [selectedTargetId, setSelectedTargetId] = useState('');
   const [selectedBangEnabled, setSelectedBangEnabled] = useState(false);
   const [jaidenIntervalSeconds, setJaidenIntervalSeconds] = useState(3);
@@ -449,6 +451,25 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     setDiagnosticStatus('Exported ' + diagnosticEvents.length + ' diagnostic events.');
   };
 
+  const diagnoseGroupMembers = useCallback(async () => {
+    if (!selectedGroup) {
+      setMemberDiagnosticsStatus('Choose a group first.');
+      return;
+    }
+    setMemberDiagnostics(null);
+    setMemberDiagnosticsStatus('Running member-name diagnostics…');
+    try {
+      const payload = await request('/api/dashboard/groups/' + encodeURIComponent(selectedGroup) + '/members/debug');
+      const report = payload.diagnostics && typeof payload.diagnostics === 'object'
+        ? payload.diagnostics
+        : payload;
+      setMemberDiagnostics(report as Record<string, unknown>);
+      setMemberDiagnosticsStatus('Diagnostics complete. Review counts and lookup outcomes below.');
+    } catch (error) {
+      setMemberDiagnosticsStatus(error instanceof Error ? error.message : 'Member diagnostics failed.');
+    }
+  }, [selectedGroup, request]);
+
   const selectedGroupRecord = groups.find(group => group.thread_id === selectedGroup);
   const selectedTargetFromGroup = selectedGroupRecord?.target_user_id || '';
   const selectedBangFromGroup = selectedGroupRecord?.bang_enabled === true;
@@ -779,6 +800,13 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </select>
         </label>
         <p className="ops-footnote">{groupMembersStatus}</p>
+        <div className="ops-button-row">
+          <button className="ops-button ops-button-muted" onClick={diagnoseGroupMembers} disabled={!dashboardKey || !selectedGroup || busy || memberDiagnosticsStatus === 'Running member-name diagnostics…'}>
+            <Activity size={14}/> Diagnose member names
+          </button>
+        </div>
+        {memberDiagnosticsStatus && <p className="ops-footnote" role="status">{memberDiagnosticsStatus}</p>}
+        {memberDiagnostics && <pre className="ops-code-preview" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>{JSON.stringify(memberDiagnostics, null, 2)}</pre>}
         <label className="ops-label">Nickname for this member
           <input value={singleNickname} maxLength={80} onChange={e => setSingleNickname(e.target.value)} placeholder="Nickname for selected member" />
         </label>
