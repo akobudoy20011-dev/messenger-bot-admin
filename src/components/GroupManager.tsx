@@ -105,7 +105,7 @@ export default function GroupManager(p: Props) {
     const id = String(member?.user_id || '').trim();
     const isPlaceholder = /^(?:facebook(?:\s+user)?|messenger(?:\s+user)?|unknown|unnamed|user)(?:\s+\d+)?(?:\s*[·•-]+\s*\d{4,32})?(?:\s*[·•-]\s*\d{6,32})?$/i.test(name);
     return !name || /^\d{6,32}$/.test(name) || name === id || isPlaceholder
-      ? 'Name unavailable'
+      ? 'Name unavailable ····' + id.slice(-4)
       : name;
   };
 
