@@ -1,0 +1,69 @@
+/* Readability safety net — import after all dashboard styles.
+   Keep this layer narrow: do not replace the existing theme or fade whole containers. */
+:root {
+  --rd-text: #eef0f5;
+  --rd-text2: #b4bccd;
+  --rd-text3: #8f98ad;
+  --rd-dis-bg: #1a1f2a;
+  --rd-dis-fg: #a5aec0;
+  --rd-line: rgba(255,255,255,.12);
+}
+
+/* Readable copy inside the app's main content. Exclude semantic status colors. */
+main :is(h1, h2, h3, h4, strong, b) {
+  color: var(--rd-text);
+}
+main :is(label, legend, p, small, li, dt, dd, th, td):not([class*="error"]):not([class*="bad"]):not([class*="danger"]):not([class*="good"]):not([class*="success"]):not([class*="warn"]):not([class*="primary"]):not([class*="status"]) {
+  color: var(--rd-text2);
+}
+main :is(input, select, textarea) {
+  color: var(--rd-text);
+}
+main ::placeholder {
+  color: var(--rd-text3);
+  opacity: 1;
+}
+
+/* Preserve state and status colors; never dim an entire section based on a class name. */
+main :is(button, input, select, textarea):disabled:not([role="switch"]) {
+  opacity: 1;
+  background-color: var(--rd-dis-bg);
+  color: var(--rd-dis-fg);
+  border-color: var(--rd-line);
+  cursor: not-allowed;
+}
+main [role="switch"]:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+}
+
+/* Better focus visibility without changing the dashboard's accent palette. */
+main :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--eclipse-focus, #8fb0d2);
+  outline-offset: 2px;
+}
+
+/* Keep narrow screens from widening the page; allow wide panels to scroll locally. */
+main, .ops-hub, .ops-panel, .gm, .gm-card {
+  min-width: 0;
+}
+main img, main video, main canvas, main svg {
+  max-width: 100%;
+}
+@media (max-width: 600px) {
+  main {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  .ops-feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main *, main *::before, main *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
