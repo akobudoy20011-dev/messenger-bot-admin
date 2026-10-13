@@ -755,7 +755,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
                 const query = singleNicknameMemberQuery.trim().toLocaleLowerCase();
                 return !query || member.name.toLocaleLowerCase().includes(query) || member.user_id.includes(query);
               })
-              .map(member => <option key={member.user_id} value={member.user_id}>{/^Messenger user \d+$/i.test(member.name) ? 'Name unavailable' : member.name}</option>)}
+              .map(member => {
+                const name = String(member.name || '').trim();
+                const safeName = !name || /^\d{6,32}$/.test(name) || name === String(member.user_id) ||
+                  /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
+                return <option key={member.user_id} value={member.user_id}>{safeName}</option>;
+              })}
           </select>
         </label>
         <p className="ops-footnote">{groupMembersStatus}</p>

@@ -102,7 +102,10 @@ export default function GroupManager(p: Props) {
   const off = p.busy || p.locked;
   const memberDisplayName = (member: GroupMember | undefined) => {
     const name = String(member?.name || '').trim();
-    return !name || /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
+    const id = String(member?.user_id || '').trim();
+    return !name || /^\d{6,32}$/.test(name) || name === id || /^Messenger user \d+$/i.test(name)
+      ? 'Name unavailable'
+      : name;
   };
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -146,7 +149,12 @@ export default function GroupManager(p: Props) {
         const savedTargetName = String(group.target_name || '').trim();
         const targetDisplayName = memberDisplayName(targetMember) !== 'Name unavailable'
           ? memberDisplayName(targetMember)
-          : (savedTargetName && !/^Messenger user \d+$/i.test(savedTargetName) ? savedTargetName : 'Name unavailable');
+          : (savedTargetName &&
+              !/^\d{6,32}$/.test(savedTargetName) &&
+              savedTargetName !== String(group.target_user_id || '') &&
+              !/^Messenger user \d+$/i.test(savedTargetName)
+                ? savedTargetName
+                : 'Name unavailable');
         return <article key={group.thread_id} className={'gm-card' + (open ? ' is-open' : '') + (botOn ? '' : ' is-off')}>
           <div className="gm-head">
             <button type="button" className="gm-name" onClick={() => p.onSelect(group.thread_id)} aria-expanded={open}>
