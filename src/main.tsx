@@ -9,7 +9,6 @@ import './dashboard-polish.css';
 import './operations-hub.css';
 import './ops-dark-skin.css';
 import './eclipse-dark-final.css';
-import './readable.css'; // Keep the readability safety net last in the cascade.
 
 const root = document.getElementById('root');
 
