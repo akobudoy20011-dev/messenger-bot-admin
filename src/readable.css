@@ -1,0 +1,46 @@
+/* readable.css v2 -- import LAST (after every other stylesheet), e.g. the final import in main.tsx.
+   v1 only matched things inside <main>; this one scopes to <body>, so it works whatever your page shell is.
+   It sets colours by ROLE, so it does not need your class names. Contrast on #11141b:
+   title #eef0f5 16:1 | label #b4bccd 10:1 | hint #9aa3b8 7:1 | disabled #8a93a8 on #1a1f2a 5.4:1 | slider/off-track #5f6a82 3.4:1 */
+:root {
+  --t1: #eef0f5;  --t2: #b4bccd;  --t3: #9aa3b8;
+  --card: #11141b; --card-in: #171b24;
+  --dis-bg: #1a1f2a; --dis-fg: #8a93a8; --line: rgba(255,255,255,.10);
+  --accent: #ff5c6c; --accent-text: #ffb3bb; --track: #5f6a82;
+}
+
+/* 1. Surfaces: neutral, never red/brown behind text. Nested cards get a slightly lighter step. */
+body :is([class*="card"], [class*="panel"]):not(.lc *) { background: var(--card) !important; border-color: var(--line) !important; }
+body :is([class*="card"], [class*="panel"]) :is([class*="card"], [class*="panel"]):not(.lc *) { background: var(--card-in) !important; }
+body :is([class*="card"], [class*="panel"])[aria-expanded="true"], body :is([class*="card"], [class*="panel"])[class*="open"] { border-color: var(--accent) !important; }
+
+/* 2. Text by role */
+body :is(h1, h2, h3, h4, h5, legend, strong, b):not(.lc *) { color: var(--t1) !important; }
+body :is([class*="name"], [class*="title"]):not(.lc *):not(button *) { color: var(--t1) !important; }
+body :is(label, p, small, li, dt, dd, th, td, span, div, em):not(.lc *):not(svg *):not(:is(button, button *)):not(:is([class*="pill"], [class*="badge"], [class*="chip"], [class*="tag"], [class*="error"], [class*="bad"], [class*="danger"], [class*="warn"], [class*="good"])) {
+  color: var(--t2) !important;
+}
+body :is([class*="hint"], [class*="note"], [class*="foot"], [class*="sub"], [class*="meta"], small):not(.lc *):not(button *) { color: var(--t3) !important; }
+body :is(input, select, textarea):not(.lc *) { color: var(--t1) !important; }
+body ::placeholder { color: var(--t3) !important; opacity: 1 !important; }
+
+/* 3. "Off", dimmed or faded sections stay readable (never below ~78% opacity) */
+body :is([class*="disabled"], [class*="is-off"], [class*="inactive"], [class*="muted"], [class*="dim"], [class*="fade"], fieldset:disabled):not(.lc *):not(button) { opacity: .78 !important; }
+body [style*="opacity"]:not(.lc *) { opacity: .85 !important; }
+
+/* 4. Buttons */
+body button:not(:disabled):not([role="switch"]):not([class*="primary"]):not([class*="danger"]):not([class*="leave"]):not(.lc *) { color: var(--t1) !important; }
+body button[class*="primary"]:not(:disabled):not(.lc *) { background: rgba(255,92,108,.18) !important; color: var(--accent-text) !important; border-color: rgba(255,92,108,.55) !important; }
+body button[class*="danger"]:not(:disabled):not(.lc *) { background: #5a1a22 !important; color: #ffd0d5 !important; border-color: var(--accent) !important; }
+body :is(button, input, select, textarea):disabled:not([role="switch"]):not(.lc *) {
+  opacity: 1 !important; background: var(--dis-bg) !important; color: var(--dis-fg) !important; border-color: var(--line) !important;
+}
+body button:disabled svg:not(.lc *) { color: var(--dis-fg) !important; }
+
+/* 5. Switches and sliders: visible tracks */
+body [role="switch"][aria-checked="false"]:not(.lc *) { background: var(--track) !important; border-color: var(--track) !important; }
+body [role="switch"][aria-checked="false"] > span:not(.lc *) { background: #e7e9ee !important; }
+body [role="switch"]:disabled:not(.lc *) { opacity: .7 !important; }
+body input[type="range"]:not(.lc *) { accent-color: var(--accent); }
+body input[type="range"]::-webkit-slider-runnable-track { background: var(--track) !important; height: 4px; border-radius: 99px; }
+body input[type="range"]::-moz-range-track { background: var(--track) !important; height: 4px; border-radius: 99px; }
