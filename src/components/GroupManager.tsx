@@ -101,11 +101,8 @@ export default function GroupManager(p: Props) {
   }, [p.targetStatus]);
   const off = p.busy || p.locked;
   const memberDisplayName = (member: GroupMember | undefined) => {
-    if (!member) return 'Choose a member';
-    const name = String(member.name || '').trim();
-    return !name || /^Messenger user \d+$/i.test(name)
-      ? 'Name unavailable · ' + member.user_id
-      : name;
+    const name = String(member?.name || '').trim();
+    return !name || /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
   };
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -121,7 +118,7 @@ export default function GroupManager(p: Props) {
 
   const filteredMembers = useMemo(() => {
     const q = memberQuery.trim().toLowerCase();
-    return q ? p.members.filter(m => (m.name + ' ' + m.user_id).toLowerCase().includes(q)) : p.members;
+    return q ? p.members.filter(m => m.name.toLowerCase().includes(q)) : p.members;
   }, [p.members, memberQuery]);
 
   return <div className="gm">
@@ -156,17 +153,17 @@ export default function GroupManager(p: Props) {
               <strong>{group.name}</strong>
               <small>{group.participant_count} members · {timeAgo(group.last_seen_at)}</small>
             </button>
-            <Switch on={botOn} disabled={p.locked} label={'Bot in ' + group.name}
+            <Switch on={botOn} disabled={off} label={'Bot in ' + group.name}
               onClick={() => p.onToggle(group, 'bot_enabled', 'main bot')} />
           </div>
 
           <div className="gm-body"><div className="gm-body-inner">
             {!group.archived && <div className="gm-chips">
-              <Chip on={group.roast_enabled !== false} disabled={p.locked}
+              <Chip on={group.roast_enabled !== false} disabled={off}
                 onClick={() => p.onToggle(group, 'roast_enabled', '/ Banat')}>/ Banat</Chip>
-              <Chip on={group.slash_pool_enabled === true} disabled={p.locked}
+              <Chip on={group.slash_pool_enabled === true} disabled={off}
                 onClick={() => p.onToggle(group, 'slash_pool_enabled', '\\ Banat')}>{'\\'} Banat</Chip>
-              <Chip on={group.fun_enabled !== false} disabled={p.locked}
+              <Chip on={group.fun_enabled !== false} disabled={off}
                 onClick={() => p.onToggle(group, 'fun_enabled', 'games')}>Games</Chip>
             </div>}
             {group.archived && <p className="gm-note">Archived — ECLIPSE ignores this group until you restore it.</p>}

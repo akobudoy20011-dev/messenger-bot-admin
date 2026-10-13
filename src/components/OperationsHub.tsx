@@ -141,29 +141,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
     if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
-    // Never let a stalled bot API request leave the shared busy state active
-    // forever; that would make every group toggle and command appear unclickable.
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15000);
-    let response: Response;
-    let payload: any;
-    try {
-      response = await fetch(API_URL + path, {
-        method,
-        headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      payload = await response.json().catch(() => ({}));
-    } catch (error) {
-      if (controller.signal.aborted) {
-        throw new Error('Bot API request timed out after 15 seconds. Controls are unlocked; check the bot service and try again.');
-      }
-      throw error;
-    } finally {
-      window.clearTimeout(timeout);
-    }
+    const response = await fetch(API_URL + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
@@ -772,7 +755,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
                 const query = singleNicknameMemberQuery.trim().toLocaleLowerCase();
                 return !query || member.name.toLocaleLowerCase().includes(query) || member.user_id.includes(query);
               })
-              .map(member => <option key={member.user_id} value={member.user_id}>{!member.name || /^Messenger user \d+$/i.test(member.name) ? 'Name unavailable · ' + member.user_id : member.name}</option>)}
+              .map(member => <option key={member.user_id} value={member.user_id}>{/^Messenger user \d+$/i.test(member.name) ? 'Name unavailable' : member.name}</option>)}
           </select>
         </label>
         <p className="ops-footnote">{groupMembersStatus}</p>
@@ -801,7 +784,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </select>
         </label>
         <div className="ops-code-preview"><span>COMMAND</span><code>{command}</code></div>
-        <button className="ops-button" onClick={executeCommand} disabled={!dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
+        <button className="ops-button" onClick={executeCommand} disabled={busy || !dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
         <p className="ops-footnote">{commandStatus}</p>
       </Panel>
 
@@ -842,7 +825,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
-              disabled={!dashboardKey}
+              disabled={busy || !dashboardKey}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
             />
             <AntiSpamCard
