@@ -114,7 +114,14 @@ export default function DashboardModerationActions({
       <span>Messenger member</span>
       <select className="eclipse-input w-full" value={targetId} onChange={event => setTargetId(event.target.value)} disabled={disabled || busy || membersLoading}>
         <option value="">{membersLoading ? 'Loading members…' : 'Choose a member…'}</option>
-        {groupMembers.map(member => <option key={member.user_id} value={member.user_id}>{member.name} · {member.user_id}</option>)}
+        {groupMembers.map(member => {
+          const name = String(member.name || '').trim();
+          const id = String(member.user_id || '').trim();
+          const isPlaceholder = !name || /^\d{6,32}$/.test(name) || name === id ||
+            /^(?:facebook(?:\s+user)?|messenger(?:\s+user)?|unknown|unnamed|user)(?:\s+\d+)?(?:\s*[·•-]+\s*\d{4,32})?(?:\s*[·•-]\s*\d{6,32})?$/i.test(name);
+          const label = isPlaceholder ? 'Name unavailable ····' + id.slice(-4) : name;
+          return <option key={id} value={id}>{label}</option>;
+        })}
       </select>
     </label>
     {membersError && <p className="text-xs text-amber-200" role="status">{membersError}</p>}
