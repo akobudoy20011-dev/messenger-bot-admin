@@ -168,3 +168,64 @@ body button[aria-pressed="true"]:not(.gm-chip) {
   background: rgba(255, 70, 90, .20) !important;
   border-color: #ff5c6c !important;
 }
+
+
+/* 8. Remove the red ambient stain from the dashboard canvas.
+   Red remains only on intentional controls/status indicators, not as a page-sized wash. */
+html,
+body,
+#root,
+.galaxy-root,
+.eclipse-shell,
+.eclipse-deadpool,
+.deadpool-dashboard,
+.deadpool-main-column,
+.deadpool-side,
+.deadpool-grid,
+.deadpool-bg,
+.deadpool-shade,
+.ec-dashboard,
+.ec-main,
+.ec-content {
+  background-color: #07080b !important;
+  background-image: none !important;
+}
+
+/* These decorative layers previously carried oversized gradients/washes. */
+.galaxy-root > .galaxy-vignette,
+.galaxy-root::before,
+.galaxy-root::after,
+.eclipse-shell::before,
+.eclipse-shell::after,
+.eclipse-deadpool::before,
+.eclipse-deadpool::after,
+.deadpool-dashboard::before,
+.deadpool-dashboard::after,
+.deadpool-bg,
+.deadpool-shade {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep the main heading surface neutral rather than burgundy-tinted. */
+body .deadpool-hero,
+body .deadpool-hero::before,
+body .deadpool-hero::after {
+  background: #0d0e12 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* Keep active controls readable without a surrounding red glow. */
+body .gm .gm-chip.is-on,
+body .gm .gm-chip[aria-pressed="true"],
+body .gm .gm-filters button.is-on,
+body .gm .gm-filters button[aria-selected="true"],
+body .gm .gm-members button.is-picked,
+body .ops-tab.is-active,
+body .ops-tab[aria-selected="true"],
+body button[aria-pressed="true"]:not(.gm-chip),
+body .gm [role="switch"][aria-checked="true"] {
+  box-shadow: none !important;
+}
