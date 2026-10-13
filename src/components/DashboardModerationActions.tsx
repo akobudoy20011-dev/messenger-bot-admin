@@ -50,7 +50,7 @@ export default function DashboardModerationActions({
             .filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) &&
               String(member.name || '').trim() &&
               !/^(facebook user|messenger user(?:\s+\d+)?|user)$/i.test(String(member.name || '').trim()))
-            .map(member => [String(member.user_id), String(member.name).trim()]),
+            .map(member => [String(member.user_id), String(member.name).trim()] as const),
         );
         const usableRows = rows
           .filter(member => /^\d{6,32}$/.test(String(member.user_id || '')))
