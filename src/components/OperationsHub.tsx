@@ -217,7 +217,16 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     key: 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled',
     label: string,
   ) => {
-    const enabled = key === 'slash_pool_enabled' ? group[key] !== true : group[key] === false;
+    // Match the exact state shown by the controls, including the legacy defaults.
+    const currentlyEnabled = key === 'slash_pool_enabled'
+      ? group.slash_pool_enabled === true
+      : group[key] !== false;
+    const enabled = !currentlyEnabled;
+    const previousGroups = groups;
+    // Update the UI immediately; roll back only if the API rejects the change.
+    setGroups(current => current.map(item => item.thread_id === group.thread_id
+      ? { ...item, [key]: enabled }
+      : item));
     setBusy(true);
     setApiError('');
     try {
@@ -238,7 +247,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       recordAudit((enabled ? 'Enabled ' : 'Disabled ') + label + ' in ' + group.name);
       setGroupStatus('Saved settings for ' + group.name + '.');
     } catch (error) {
-      setApiError(error instanceof Error ? error.message : 'Could not update this group.');
+      setGroups(previousGroups);
+      const message = error instanceof Error ? error.message : 'Could not update this group.';
+      setApiError(message);
+      setGroupStatus('Could not save ' + label + ' in ' + group.name + '.');
     } finally { setBusy(false); }
   };
 
