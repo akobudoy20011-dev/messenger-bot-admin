@@ -801,7 +801,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </select>
         </label>
         <div className="ops-code-preview"><span>COMMAND</span><code>{command}</code></div>
-        <button className="ops-button" onClick={executeCommand} disabled={busy || !dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
+        <button className="ops-button" onClick={executeCommand} disabled={!dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
         <p className="ops-footnote">{commandStatus}</p>
       </Panel>
 
@@ -842,7 +842,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
-              disabled={busy || !dashboardKey}
+              disabled={!dashboardKey}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
             />
             <AntiSpamCard
