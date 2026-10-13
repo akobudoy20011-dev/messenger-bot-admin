@@ -141,11 +141,27 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
     if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
-    const response = await fetch(API_URL + path, {
-      method,
-      headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    // Never let a stalled bot API request leave the shared busy state active
+    // forever; that would make every group toggle and command appear unclickable.
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    let response: Response;
+    try {
+      response = await fetch(API_URL + path, {
+        method,
+        headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error('Bot API request timed out after 15 seconds. Controls are unlocked; check the bot service and try again.');
+      }
+      throw error;
+    } finally {
+      window.clearTimeout(timeout);
+    }
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
