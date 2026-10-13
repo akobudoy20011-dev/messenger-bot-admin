@@ -156,17 +156,17 @@ export default function GroupManager(p: Props) {
               <strong>{group.name}</strong>
               <small>{group.participant_count} members · {timeAgo(group.last_seen_at)}</small>
             </button>
-            <Switch on={botOn} disabled={off} label={'Bot in ' + group.name}
+            <Switch on={botOn} disabled={p.locked} label={'Bot in ' + group.name}
               onClick={() => p.onToggle(group, 'bot_enabled', 'main bot')} />
           </div>
 
           <div className="gm-body"><div className="gm-body-inner">
             {!group.archived && <div className="gm-chips">
-              <Chip on={group.roast_enabled !== false} disabled={off}
+              <Chip on={group.roast_enabled !== false} disabled={p.locked}
                 onClick={() => p.onToggle(group, 'roast_enabled', '/ Banat')}>/ Banat</Chip>
-              <Chip on={group.slash_pool_enabled === true} disabled={off}
+              <Chip on={group.slash_pool_enabled === true} disabled={p.locked}
                 onClick={() => p.onToggle(group, 'slash_pool_enabled', '\\ Banat')}>{'\\'} Banat</Chip>
-              <Chip on={group.fun_enabled !== false} disabled={off}
+              <Chip on={group.fun_enabled !== false} disabled={p.locked}
                 onClick={() => p.onToggle(group, 'fun_enabled', 'games')}>Games</Chip>
             </div>}
             {group.archived && <p className="gm-note">Archived — ECLIPSE ignores this group until you restore it.</p>}
