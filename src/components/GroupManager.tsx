@@ -101,8 +101,11 @@ export default function GroupManager(p: Props) {
   }, [p.targetStatus]);
   const off = p.busy || p.locked;
   const memberDisplayName = (member: GroupMember | undefined) => {
-    const name = String(member?.name || '').trim();
-    return !name || /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
+    if (!member) return 'Choose a member';
+    const name = String(member.name || '').trim();
+    return !name || /^Messenger user \d+$/i.test(name)
+      ? 'Name unavailable · ' + member.user_id
+      : name;
   };
 
   const visible = useMemo(() => p.groups.filter(g => {
@@ -118,7 +121,7 @@ export default function GroupManager(p: Props) {
 
   const filteredMembers = useMemo(() => {
     const q = memberQuery.trim().toLowerCase();
-    return q ? p.members.filter(m => m.name.toLowerCase().includes(q)) : p.members;
+    return q ? p.members.filter(m => (m.name + ' ' + m.user_id).toLowerCase().includes(q)) : p.members;
   }, [p.members, memberQuery]);
 
   return <div className="gm">
