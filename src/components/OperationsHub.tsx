@@ -769,8 +769,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               })
               .map(member => {
                 const name = String(member.name || '').trim();
-                const safeName = !name || /^\d{6,32}$/.test(name) || name === String(member.user_id) ||
-                  /^Messenger user \d+$/i.test(name) ? 'Name unavailable' : name;
+                const id = String(member.user_id || '').trim();
+                const isPlaceholder = /^(?:facebook(?:\s+user)?|messenger(?:\s+user)?|unknown|unnamed|user)(?:\s+\d+)?(?:\s*[·•-]+\s*\d{4,32})?(?:\s*[·•-]\s*\d{6,32})?$/i.test(name);
+                const safeName = !name || /^\d{6,32}$/.test(name) || name === id || isPlaceholder
+                  ? 'Name unavailable ····' + id.slice(-4)
+                  : name;
                 return <option key={member.user_id} value={member.user_id}>{safeName}</option>;
               })}
           </select>
