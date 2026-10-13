@@ -44,3 +44,95 @@ body [role="switch"]:disabled:not(.lc *) { opacity: .7 !important; }
 body input[type="range"]:not(.lc *) { accent-color: var(--accent); }
 body input[type="range"]::-webkit-slider-runnable-track { background: var(--track) !important; height: 4px; border-radius: 99px; }
 body input[type="range"]::-moz-range-track { background: var(--track) !important; height: 4px; border-radius: 99px; }
+
+/* 6. Remove the leftover red wash from the page background.
+   Keep the accent on controls, but never tint the full canvas or large hero surfaces. */
+html,
+body,
+#root,
+.eclipse-shell,
+.eclipse-deadpool,
+.ec-dashboard,
+.ec-main,
+.ec-content,
+.galaxy-root,
+.deadpool-dashboard,
+.deadpool-main-column,
+.deadpool-side,
+.deadpool-grid,
+.deadpool-actions,
+.deadpool-bg,
+.deadpool-shade {
+  background-color: #07080b !important;
+  background-image: none !important;
+}
+body {
+  background: #07080b !important;
+}
+.eclipse-shell > .pointer-events-none.absolute.inset-0,
+.deadpool-hero {
+  background: #0d0e12 !important;
+  background-image: none !important;
+}
+.deadpool-hero,
+.command-panel,
+.command-panel.is-overview,
+.ops-panel,
+.ops-section-intro,
+.gm-card,
+.gm-card.is-open,
+.gm-sheet,
+.gm-members,
+.ops-code-preview,
+.ops-status-row,
+.ops-diagnostic-event,
+.ops-empty-state {
+  box-shadow: none !important;
+}
+
+/* 7. Consistent readable controls across SetNN, single-member SetNN,
+   command playground, group manager, moderation and profile panels. */
+body .ops-panel,
+body .gm-card,
+body .gm-sheet,
+body .ops-diagnostic-event,
+body .ops-empty-state {
+  background-color: var(--card) !important;
+  background-image: none !important;
+  border-color: var(--line) !important;
+}
+body .ops-panel :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea),
+body .gm-card :is(input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]), select, textarea),
+body .gm-sheet :is(input, select, textarea) {
+  min-height: 42px;
+  background: #0b0d13 !important;
+  color: var(--t1) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+}
+body .ops-panel :is(input, select, textarea):focus-visible,
+body .gm-card :is(input, select, textarea):focus-visible,
+body .gm-sheet :is(input, select, textarea):focus-visible {
+  outline: 2px solid rgba(199, 90, 106, .55);
+  outline-offset: 2px;
+}
+body .ops-code-preview {
+  background: #0b0d13 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 10px;
+}
+body .ops-code-preview code,
+body .ops-code-preview span {
+  color: var(--t1) !important;
+}
+body .ops-footnote,
+body .ops-copy,
+body .gm-note,
+body .gm-empty {
+  color: var(--t3) !important;
+}
+body .ops-button,
+body .gm-btn.is-primary {
+  box-shadow: none !important;
+}
+
