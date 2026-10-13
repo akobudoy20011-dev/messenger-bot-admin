@@ -45,8 +45,15 @@ export default function DashboardModerationActions({
       .then(payload => {
         if (cancelled) return;
         const rows = Array.isArray(payload.members) ? payload.members : [];
-        setGroupMembers(rows.filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) && member.name));
-        if (!rows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
+        const usableRows = rows
+          .filter(member => /^\d{6,32}$/.test(String(member.user_id || '')))
+          .map(member => ({
+            ...member,
+            user_id: String(member.user_id),
+            name: String(member.name || '').trim() || ('Messenger user ' + String(member.user_id)),
+          }));
+        setGroupMembers(usableRows);
+        if (!usableRows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
       })
       .catch(error => {
         if (!cancelled) setMembersError(error instanceof Error ? error.message : 'Could not load group members.');
