@@ -146,6 +146,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     let response: Response;
+    let payload: Record<string, unknown>;
     try {
       response = await fetch(API_URL + path, {
         method,
@@ -154,6 +155,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         signal: controller.signal,
         cache: 'no-store',
       });
+      payload = await response.json().catch(() => ({})) as Record<string, unknown>;
     } catch (error) {
       if (controller.signal.aborted) {
         throw new Error('Bot API request timed out after 15 seconds. Controls are unlocked; check the bot service and try again.');
@@ -162,7 +164,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } finally {
       window.clearTimeout(timeout);
     }
-    const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
