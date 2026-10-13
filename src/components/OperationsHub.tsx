@@ -146,7 +146,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
     let response: Response;
-    let payload: Record<string, unknown>;
+    let payload: any;
     try {
       response = await fetch(API_URL + path, {
         method,
@@ -155,7 +155,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         signal: controller.signal,
         cache: 'no-store',
       });
-      payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+      payload = await response.json().catch(() => ({}));
     } catch (error) {
       if (controller.signal.aborted) {
         throw new Error('Bot API request timed out after 15 seconds. Controls are unlocked; check the bot service and try again.');
