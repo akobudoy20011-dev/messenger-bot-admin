@@ -103,7 +103,8 @@ export default function GroupManager(p: Props) {
   const memberDisplayName = (member: GroupMember | undefined) => {
     const name = String(member?.name || '').trim();
     const id = String(member?.user_id || '').trim();
-    return !name || /^\d{6,32}$/.test(name) || name === id || /^Messenger user \d+$/i.test(name)
+    const isPlaceholder = /^(?:facebook(?:\s+user)?|messenger(?:\s+user)?|unknown|unnamed|user)(?:\s+\d+)?(?:\s*[·•-]\s*\d{6,32})?$/i.test(name);
+    return !name || /^\d{6,32}$/.test(name) || name === id || isPlaceholder
       ? 'Name unavailable'
       : name;
   };
