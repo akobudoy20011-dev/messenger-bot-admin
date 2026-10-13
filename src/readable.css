@@ -10,10 +10,11 @@
 }
 
 /* Readable copy inside the app's main content. Exclude semantic status colors. */
-main :is(h1, h2, h3, h4, strong, b) {
+main :is(h1, h2, h3, h4) {
   color: var(--rd-text);
 }
-main :is(label, legend, p, small, li, dt, dd, th, td):not([class*="error"]):not([class*="bad"]):not([class*="danger"]):not([class*="good"]):not([class*="success"]):not([class*="warn"]):not([class*="primary"]):not([class*="status"]) {
+main :is(label, legend, p, small, li, dt, dd, th, td)
+  :not([class*="error"]):not([class*="bad"]):not([class*="danger"]):not([class*="good"]):not([class*="success"]):not([class*="warn"]):not([class*="primary"]):not([class*="status"]):not([class*="error"] *):not([class*="bad"] *):not([class*="danger"] *):not([class*="good"] *):not([class*="success"] *):not([class*="warn"] *):not([class*="primary"] *):not([class*="status"] *) {
   color: var(--rd-text2);
 }
 main :is(input, select, textarea) {
