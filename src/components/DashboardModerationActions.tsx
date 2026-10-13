@@ -45,15 +45,38 @@ export default function DashboardModerationActions({
       .then(payload => {
         if (cancelled) return;
         const rows = Array.isArray(payload.members) ? payload.members : [];
-        setGroupMembers(rows.filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) && member.name));
-        if (!rows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
+        const preferredNames = new Map(
+          members
+            .filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) &&
+              String(member.name || '').trim() &&
+              !/^(facebook user|messenger user(?:\s+\d+)?|user)$/i.test(String(member.name || '').trim()))
+            .map(member => [String(member.user_id), String(member.name).trim()] as const),
+        );
+        const usableRows = rows
+          .filter(member => /^\d{6,32}$/.test(String(member.user_id || '')))
+          .map(member => {
+            const userId = String(member.user_id);
+            const fetchedName = String(member.name || '').trim();
+            const preferredName = preferredNames.get(userId);
+            const fetchedNameIsGeneric = !fetchedName ||
+              /^(facebook user|messenger user(?:\s+\d+)?|user)$/i.test(fetchedName);
+            return {
+              ...member,
+              user_id: userId,
+              name: fetchedNameIsGeneric
+                ? (preferredName || ('Name unavailable · ' + userId))
+                : fetchedName,
+            };
+          });
+        setGroupMembers(usableRows);
+        if (!usableRows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
       })
       .catch(error => {
         if (!cancelled) setMembersError(error instanceof Error ? error.message : 'Could not load group members.');
       })
       .finally(() => { if (!cancelled) setMembersLoading(false); });
     return () => { cancelled = true; };
-  }, [apiUrl, dashboardKey, threadId]);
+  }, [apiUrl, dashboardKey, threadId, members]);
 
   async function act(action: 'kick' | 'ban') {
     if (!/^\d{6,20}$/.test(targetId)) {
