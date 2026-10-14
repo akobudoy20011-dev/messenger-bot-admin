@@ -442,3 +442,23 @@ body .ops-code-preview {
 .eclipse-shell .gm-switch span {
   background: #f7f7fa !important;
 }
+
+
+/* Global final pass: legacy analytics tiles were outside the earlier scoped selectors. */
+html, body, #root, .eclipse-shell, .galaxy-root {
+  background-color: #07080b !important;
+}
+[class*="bg-white"], [class*="bg-gray-50"], [class*="bg-gray-100"],
+[class*="bg-slate-50"], [class*="bg-slate-100"], [class*="bg-neutral-50"],
+[class*="bg-zinc-50"], [class*="bg-stone-50"] {
+  background-color: #171a22 !important;
+  color: #f0f1f4 !important;
+  border-color: #2b2f3a !important;
+}
+[class*="text-gray-300"], [class*="text-gray-400"], [class*="text-gray-500"],
+[class*="text-gray-600"], [class*="text-slate-300"], [class*="text-slate-400"],
+[class*="text-slate-500"], [class*="text-slate-600"] { color: #aeb4c2 !important; }
+[class*="text-gray-900"], [class*="text-gray-800"], [class*="text-slate-900"],
+[class*="text-slate-800"], [class*="text-neutral-900"], [class*="text-zinc-900"] {
+  color: #f0f1f4 !important;
+}
