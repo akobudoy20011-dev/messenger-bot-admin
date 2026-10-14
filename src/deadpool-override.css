@@ -173,3 +173,202 @@ html, body, #root, .eclipse-shell {
   background: #0b0c10 !important;
   border-color: rgba(255,255,255,.12) !important;
 }
+
+
+/* Night-glare palette override: keep the existing dashboard layout and behavior. */
+:root {
+  --bg: #07080b;
+  --surface: rgba(16, 17, 22, 0.97);
+  --input: #0b0c10;
+  --border: #23262f;
+  --text: #f0f1f4;
+  --text-muted: #8b90a0;
+  --accent: #c75a6a;
+  --accent-tint: rgba(199, 90, 106, 0.16);
+}
+
+html,
+body,
+#root,
+.eclipse-shell {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+  color-scheme: dark;
+}
+
+.galaxy-root {
+  background: var(--bg) !important;
+  background-image: none !important;
+}
+
+.eclipse-shell > .pointer-events-none.absolute.inset-0 {
+  background: linear-gradient(
+    90deg,
+    rgba(7, 8, 11, 0.96),
+    rgba(7, 8, 11, 0.90) 55%,
+    rgba(7, 8, 11, 0.84)
+  ) !important;
+}
+
+.command-panel,
+.command-panel.is-overview,
+.command-surface,
+.signal-card,
+body .ops-panel {
+  color: var(--text) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.command-panel *,
+.command-surface *,
+.signal-card *,
+body .ops-panel * {
+  --tw-text-opacity: 1;
+}
+
+.command-panel h1,
+.command-panel h2,
+.command-panel h3,
+.command-panel h4,
+.command-surface h1,
+.command-surface h2,
+.command-surface h3,
+body .ops-panel h1,
+body .ops-panel h2,
+body .ops-panel h3 {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.command-panel p,
+.command-panel small,
+.command-surface small,
+.signal-card small,
+body .ops-copy,
+body .ops-footnote,
+body .ops-section-intro p {
+  color: var(--text-muted) !important;
+  line-height: 1.5;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select,
+body .ops-label select,
+body .ops-label input:not([type="range"]):not([type="color"]):not([type="checkbox"]) {
+  background: var(--input) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+
+button,
+a,
+[role="button"] {
+  transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid rgba(199, 90, 106, 0.7);
+  outline-offset: 2px;
+}
+
+.nav-chip,
+.deadpool-workspace-tabs,
+body .ops-tabs {
+  background: rgba(16, 17, 22, 0.88) !important;
+  border-color: var(--border) !important;
+  box-shadow: none !important;
+}
+
+.nav-chip,
+.deadpool-workspace-tabs button,
+body .ops-tab {
+  color: var(--text-muted) !important;
+}
+
+.nav-chip:hover,
+.deadpool-workspace-tabs button:hover,
+body .ops-tab:hover {
+  background: var(--accent-tint) !important;
+  color: var(--text) !important;
+}
+
+.deadpool-workspace-tabs button.is-active,
+body .ops-tab.is-active {
+  color: var(--text) !important;
+  background: var(--accent-tint) !important;
+  border-color: rgba(199, 90, 106, 0.38) !important;
+  box-shadow: none !important;
+}
+
+body .ops-panel-head p,
+body .ops-eyebrow,
+.command-panel .eclipse-kicker {
+  color: var(--text-muted) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em !important;
+}
+
+body .ops-button {
+  color: var(--text) !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+}
+
+body .ops-button:hover:not(:disabled) {
+  border-color: rgba(199, 90, 106, 0.55) !important;
+  background: var(--accent-tint) !important;
+}
+
+body .ops-button-primary,
+button[type="submit"].primary,
+button.primary {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+
+body .ops-button-muted,
+body .ops-button-danger,
+button.danger {
+  color: var(--accent) !important;
+  background: transparent !important;
+  border-color: rgba(199, 90, 106, 0.55) !important;
+}
+
+body .ops-status-row,
+body .ops-code-preview {
+  background: var(--input) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+
+.ops-setnn-modes {
+  border-color: var(--border) !important;
+  background: var(--input) !important;
+}
+
+.ops-setnn-modes button.active,
+.ops-setnn-modes button[aria-pressed="true"] {
+  color: var(--text) !important;
+  background: var(--accent-tint) !important;
+  border-color: rgba(199, 90, 106, 0.38) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  [role="button"] {
+    transition: none !important;
+  }
+}
