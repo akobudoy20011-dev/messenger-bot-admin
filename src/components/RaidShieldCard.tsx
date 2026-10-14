@@ -130,7 +130,7 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
         group permissions.
       </p>
 
-      <div className="gm-approval-mode-control">
+      <div className="gm-approval-mode-control" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14, padding: 12, marginTop: 12, border: '1px solid rgba(255,255,255,.08)', borderRadius: 12 }}>
         <div>
           <strong>Raid-triggered join approval</strong>
           <p className="gm-note">
