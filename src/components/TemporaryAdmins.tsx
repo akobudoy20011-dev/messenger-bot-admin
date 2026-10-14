@@ -100,13 +100,20 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
     </InfoToggle>
       <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--border, #2b2f3a)', borderRadius: 12 }}>
         <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators</h3>
-        <div style={{ display: 'grid', gap: 6 }}>
+        <div
+          className="permanent-admin-list"
+          role="region"
+          aria-label="Permanent administrators list"
+          tabIndex={0}
+          style={{ display: 'grid', gap: 6, maxHeight: 220, overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 6px 0 0' }}
+        >
           {permanentAdmins.map(admin => <div key={admin.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 0' }}>
             <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</strong><div className="gm-note">{admin.role}</div></div>
             {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
           </div>)}
           {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
         </div>
+        {permanentAdmins.length > 4 && <div className="gm-note" aria-hidden="true" style={{ textAlign: 'center', paddingTop: 4 }}>Scroll to see all {permanentAdmins.length} administrators ↓</div>}
         <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
           <input type="password" autoComplete="off" value={ownerToken} onChange={e => setOwnerToken(e.target.value)} placeholder="Original-owner token" aria-label="Original-owner token" disabled={disabled || busy} />
           <div style={{ display: 'flex', gap: 8 }}>
