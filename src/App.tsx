@@ -738,22 +738,10 @@ export default function App() {
     void syncDashboardEvents().catch(() => undefined);
     void syncDashboardAnalytics().catch(() => undefined);
 
-    let eventStream: EventSource | null = null;
-    if (dashboardKey && ECLIPSE_API_URL) {
-      eventStream = new EventSource(`${ECLIPSE_API_URL}/api/dashboard/events/stream?dashboard_key=${encodeURIComponent(dashboardKey)}`);
-      eventStream.onmessage = (event) => {
-        try {
-          const parsed = JSON.parse(event.data) as DashboardEvent;
-          if (parsed?.id) setEvents((previous) => [parsed, ...previous.filter((item) => item.id !== parsed.id)].slice(0, 80));
-        } catch {}
-      };
-    }
-
     return () => {
       cancelled = true;
       window.clearInterval(runtimePoll);
       window.clearInterval(snapshotPoll);
-      eventStream?.close();
     };
   }, [dashboardKey, syncRuntimeState, syncDashboardSnapshot, syncDashboardEvents, syncDashboardAnalytics]);
 
