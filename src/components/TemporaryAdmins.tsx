@@ -1,8 +1,23 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
 type PermanentAdmin = { user_id: string; role: string; removable?: boolean };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
+
+function InfoToggle({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return <div className="info-block">
+    <div className="info-block__head">
+      <span className="info-block__title">{title}</span>
+      <button type="button" className="info-block__btn" aria-expanded={open}
+        aria-controls={id} aria-label={open ? `Hide ${title} details` : `Show ${title} details`}
+        onClick={() => setOpen(value => !value)}>!</button>
+    </div>
+    {open && <div id={id} className="info-block__body">{children}</div>}
+  </div>;
+}
+
 
 export default function TemporaryAdmins({ threadId, disabled, request }: {
   threadId: string; disabled: boolean; request: (path: string, method?: string, body?: unknown) => Promise<any>;
@@ -13,8 +28,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [permanentUserId, setPermanentUserId] = useState('');
   const [ownerToken, setOwnerToken] = useState('');
-  const [expanded, setExpanded] = useState(false);
-  const [approvals, setApprovals] = useState<Approval[]>([]);
+    const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const endpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/temp-admins';
@@ -78,12 +92,12 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const pending = approvals.filter(a => a.status === 'pending');
 
   return <section className="gm-section" aria-label="Group administration" style={{ marginTop: 12, padding: 12, borderRadius: 14 }}>
-    <button type="button" className="gm-btn" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
-      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left' }}>
-      <span>Group administration</span><span aria-hidden="true" style={{ fontSize: 18, fontWeight: 800 }}>!</span>
-    </button>
-    {expanded && <>
-      <p className="gm-note" style={{ marginTop: 8 }}>Permanent admins are managed separately from five-day temporary grants. Only a verified original owner can add or remove permanent admins. Approval decisions currently record a decision; they do not execute actions.</p>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left' }}>
+      <span style={{ fontWeight: 600 }}>Group administration</span>
+    </div>
+    <InfoToggle title="Group administration details">
+      <p>Permanent admins are managed separately from five-day temporary grants. Only a verified original owner can add or remove permanent admins. Approval decisions currently record a decision; they do not execute actions.</p>
+    </InfoToggle>
       <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--border, #2b2f3a)', borderRadius: 12 }}>
         <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators</h3>
         <div style={{ display: 'grid', gap: 6 }}>
@@ -102,8 +116,9 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         </div>
         <p className="gm-note">Configure DASHBOARD_OWNER_TOKEN in the bot's Render environment (at least 32 characters). This token is required for adding and removing permanent admins.</p>
       </div>
-      <h3 style={{ margin: '14px 0 6px', fontSize: 14 }}>Temporary GC administrators</h3>
-      <p className="gm-note">Five-day grants. Kick limits and approval enforcement still require complete integration into all real moderation paths.</p>
+      <InfoToggle title="Temporary GC administrators">
+        <p>Five-day grants. Kick limits and approval enforcement are not wired in yet.</p>
+      </InfoToggle>
     <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
       <input value={userId} onChange={e => setUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Messenger member ID" disabled={disabled || busy} />
       <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} placeholder="Reason (optional)" aria-label="Grant reason" disabled={disabled || busy} />
@@ -121,8 +136,9 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       {!admins.length && <p className="gm-note">No temporary administrators recorded for this group.</p>}
     </div>
     <div style={{ borderTop: '1px solid var(--border, #2b2f3a)', marginTop: 18, paddingTop: 14 }}>
-      <h4 style={{ margin: '0 0 6px', fontSize: 15 }}>Mass-action & role-change approvals</h4>
-      <p className="gm-note">Review queue only. An approval does not run the underlying action.</p>
+      <InfoToggle title="Mass-action & role-change approvals">
+        <p>Review queue only. Approving an item does not run the action.</p>
+      </InfoToggle>
       <div style={{ display: 'grid', gap: 8 }}>
         {pending.map(item => <div key={item.id} style={{ border: '1px solid var(--border, #2b2f3a)', background: 'var(--surface, #101116)', borderRadius: 12, padding: 12 }}>
           <strong>#{item.id} · {item.action_type === 'mass_action' ? 'Mass action' : 'Sensitive role change'}</strong>
@@ -137,6 +153,5 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       </div>
     </div>
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
-    </>}
   </section>;
 }
