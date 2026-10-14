@@ -1,10 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
 type PermanentAdmin = { user_id: string; role: string; removable?: boolean };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
-function InfoToggle({ title, children }: { title: string; children: React.ReactNode }) {
+function InfoToggle({ title, children }: { title: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return <div className="info-block">
@@ -28,7 +28,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [permanentUserId, setPermanentUserId] = useState('');
   const [ownerToken, setOwnerToken] = useState('');
-    const [approvals, setApprovals] = useState<Approval[]>([]);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const endpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/temp-admins';
@@ -46,7 +46,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   useEffect(() => { setAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
 
   const addPermanent = async () => {
-    if (busy || disabled || !/^\\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
+    if (busy || disabled || !/^\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
     try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim(), owner_token: ownerToken }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add permanent administrator.'); }
@@ -111,7 +111,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
           <input type="password" autoComplete="off" value={ownerToken} onChange={e => setOwnerToken(e.target.value)} placeholder="Original-owner token" aria-label="Original-owner token" disabled={disabled || busy} />
           <div style={{ display: 'flex', gap: 8 }}>
           <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Permanent administrator ID" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
-          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\\d{6,20}$/.test(permanentUserId.trim()) || ownerToken.length < 32} onClick={() => void addPermanent()}>Add</button>
+          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\d{6,20}$/.test(permanentUserId.trim()) || ownerToken.length < 32} onClick={() => void addPermanent()}>Add</button>
           </div>
         </div>
         <p className="gm-note">Configure DASHBOARD_OWNER_TOKEN in the bot's Render environment (at least 32 characters). This token is required for adding and removing permanent admins.</p>
