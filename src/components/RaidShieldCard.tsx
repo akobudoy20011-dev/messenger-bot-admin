@@ -154,6 +154,7 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
                 {formatDate(item.created_at)}
               </small>
               {item.reviewed_at && <small>Reviewed: {formatDate(item.reviewed_at)}</small>}
+              {item.review_note && <small role="note">Review note: {String(item.review_note).slice(0, 300)}</small>}
               {item.completed_at && <small>Finished: {formatDate(item.completed_at)}</small>}
               {actionStatus === 'pending' && (
                 <div className="cp-footer">
