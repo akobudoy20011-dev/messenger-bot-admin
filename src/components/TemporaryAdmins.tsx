@@ -43,7 +43,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       setPermanentAdmins(Array.isArray(permanentResult?.admins) ? permanentResult.admins : []);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load group administration data.'); }
   };
-  useEffect(() => { setAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
+  useEffect(() => { setAdmins([]); setPermanentAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
 
   const addPermanent = async () => {
     if (busy || disabled || !/^\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
