@@ -14,8 +14,6 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [permanentUserId, setPermanentUserId] = useState('');
   const [ownerToken, setOwnerToken] = useState('');
   const [expanded, setExpanded] = useState(false);
-  const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
-  const [expanded, setExpanded] = useState(false);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
