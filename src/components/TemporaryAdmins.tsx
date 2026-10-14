@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
 type PermanentAdmin = { user_id: string; role: string };
+type PermanentAdmin = { user_id: string; role: string; removable?: boolean };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 export default function TemporaryAdmins({ threadId, disabled, request }: {
@@ -11,23 +12,42 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [reason, setReason] = useState('');
   const [admins, setAdmins] = useState<TempAdmin[]>([]);
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
+  const [permanentUserId, setPermanentUserId] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const endpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/temp-admins';
+  const permanentEndpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/permanent-admins';
   const approvalEndpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/admin-approvals';
 
   const refresh = async () => {
     try {
-      const [adminResult, approvalResult, permanentResult] = await Promise.all([request(endpoint), request(approvalEndpoint), request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/permanent-admins')]);
+      const [adminResult, approvalResult, permanentResult] = await Promise.all([request(endpoint), request(approvalEndpoint), request(permanentEndpoint)]);
       setAdmins(Array.isArray(adminResult?.admins) ? adminResult.admins : []);
       setApprovals(Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : []);
+      setPermanentAdmins(Array.isArray(permanentResult?.admins) ? permanentResult.admins : []);
       setPermanentAdmins(Array.isArray(permanentResult?.admins) ? permanentResult.admins : []);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load group administration data.'); }
   };
   useEffect(() => { setAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
 
+  const addPermanent = async () => {
+    if (busy || disabled || !/^\\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
+    setBusy(true);
+    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim() }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add permanent administrator.'); }
+    finally { setBusy(false); }
+  };
+  const removePermanent = async (id: string) => {
+    if (busy || disabled) return;
+    setBusy(true);
+    try { await request(permanentEndpoint + '/' + encodeURIComponent(id), 'DELETE'); setStatus('Permanent administrator removed.'); await refresh(); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not remove permanent administrator.'); }
+    finally { setBusy(false); }
+  };
   const grant = async () => {
     if (busy || disabled || !/^\d{6,20}$/.test(userId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
@@ -60,9 +80,29 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   };
   const pending = approvals.filter(a => a.status === 'pending');
 
-  return <section className="gm-section" aria-label="Temporary GC administrators" style={{ marginTop: 16, padding: 16, borderRadius: 16 }}>
-    <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Temporary GC administrators</h3>
-    <p className="gm-note">Five-day probation · no bans · limited kicks (3/minute policy helper) · warnings and spam reports enabled. Mass actions and sensitive role changes require approval. Approval decisions are recorded separately and do not execute actions automatically.</p>
+  return <section className="gm-section" aria-label="Group administration" style={{ marginTop: 12, padding: 12, borderRadius: 14 }}>
+    <button type="button" className="gm-btn" aria-expanded={expanded} onClick={() => setExpanded(value => !value)}
+      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', textAlign: 'left' }}>
+      <span>Group administration</span><span aria-hidden="true" style={{ fontSize: 18, fontWeight: 800 }}>!</span>
+    </button>
+    {expanded && <>
+      <p className="gm-note" style={{ marginTop: 8 }}>Permanent admins are managed separately from five-day temporary grants. Only a verified original owner can add or remove permanent admins. Approval decisions currently record a decision; they do not execute actions.</p>
+      <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--border, #2b2f3a)', borderRadius: 12 }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators</h3>
+        <div style={{ display: 'grid', gap: 6 }}>
+          {permanentAdmins.map(admin => <div key={admin.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 0' }}>
+            <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</strong><div className="gm-note">{admin.role}</div></div>
+            {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
+          </div>)}
+          {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
+        </div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+          <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Permanent administrator ID" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
+          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\\d{6,20}$/.test(permanentUserId.trim())} onClick={() => void addPermanent()}>Add</button>
+        </div>
+      </div>
+      <h3 style={{ margin: '14px 0 6px', fontSize: 14 }}>Temporary GC administrators</h3>
+      <p className="gm-note">Five-day grants. Kick limits and approval enforcement still require complete integration into all real moderation paths.</p>
     <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
       <input value={userId} onChange={e => setUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Messenger member ID" disabled={disabled || busy} />
       <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} placeholder="Reason (optional)" aria-label="Grant reason" disabled={disabled || busy} />
@@ -96,5 +136,6 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       </div>
     </div>
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
+    </>}
   </section>;
 }
