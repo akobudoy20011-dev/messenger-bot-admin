@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Section, Row, type AccordionController } from './Compact';
+import TemporaryAdmins from './TemporaryAdmins';
 
 type Props = {
   threadId: string;
@@ -186,6 +187,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         }}
       ><span /></button>
     </Row>
+    <TemporaryAdmins threadId={threadId} disabled={off} request={request} />
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
   </Section>;
 }
