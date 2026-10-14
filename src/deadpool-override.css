@@ -372,3 +372,73 @@ body .ops-code-preview {
     transition: none !important;
   }
 }
+
+
+/* Fix remaining legacy light cards and washed-out text across every dashboard surface. */
+.eclipse-shell [class*="bg-white"],
+.eclipse-shell [class*="bg-gray-50"],
+.eclipse-shell [class*="bg-gray-100"],
+.eclipse-shell [class*="bg-slate-50"],
+.eclipse-shell [class*="bg-slate-100"],
+.eclipse-shell [class*="bg-neutral-50"],
+.eclipse-shell [class*="bg-zinc-50"],
+.eclipse-shell [class*="bg-stone-50"] {
+  background-color: #171a22 !important;
+  color: #f0f1f4 !important;
+  border-color: #2b2f3a !important;
+}
+.eclipse-shell [class*="text-gray-300"],
+.eclipse-shell [class*="text-gray-400"],
+.eclipse-shell [class*="text-gray-500"],
+.eclipse-shell [class*="text-gray-600"],
+.eclipse-shell [class*="text-slate-300"],
+.eclipse-shell [class*="text-slate-400"],
+.eclipse-shell [class*="text-slate-500"],
+.eclipse-shell [class*="text-slate-600"] {
+  color: #aeb4c2 !important;
+}
+.eclipse-shell [class*="text-gray-900"],
+.eclipse-shell [class*="text-gray-800"],
+.eclipse-shell [class*="text-slate-900"],
+.eclipse-shell [class*="text-slate-800"],
+.eclipse-shell [class*="text-neutral-900"],
+.eclipse-shell [class*="text-zinc-900"] {
+  color: #f0f1f4 !important;
+}
+.eclipse-shell .gm-card,
+.eclipse-shell .gm-card.is-open,
+.eclipse-shell .gm-body,
+.eclipse-shell .cp-profile-name,
+.eclipse-shell .cp-photo-pick,
+.eclipse-shell .gm-section,
+.eclipse-shell .gm-tools,
+.eclipse-shell .gm-filters,
+.eclipse-shell .gm-target-picker-trigger {
+  background-color: #101116 !important;
+  color: #f0f1f4 !important;
+  border-color: #2b2f3a !important;
+}
+.eclipse-shell .gm-card.is-open {
+  background-color: #151219 !important;
+}
+.eclipse-shell .gm-note,
+.eclipse-shell .gm-card small,
+.eclipse-shell .gm-card p {
+  color: #aeb4c2;
+}
+.eclipse-shell .gm-btn.is-primary {
+  background: rgba(199, 90, 106, .18) !important;
+  color: #f6e5e8 !important;
+  border-color: rgba(199, 90, 106, .45) !important;
+}
+.eclipse-shell .gm-switch {
+  background: #252832 !important;
+  border-color: #414653 !important;
+}
+.eclipse-shell .gm-switch[aria-checked="true"] {
+  background: #a92d43 !important;
+  border-color: #e15a70 !important;
+}
+.eclipse-shell .gm-switch span {
+  background: #f7f7fa !important;
+}
