@@ -147,7 +147,7 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
         <button type="button" role="switch" aria-checked={approvalMode?.enabled === true}
           aria-label="Raid-triggered join approval automation"
           className="gm-switch"
-          disabled={disabled || busy || approvalBusy || !approvalMode || approvalMode.api_supported === false}
+          disabled={disabled || busy || approvalBusy || !approvalMode || (approvalMode.api_supported === false && approvalMode.enabled !== true)}
           onClick={() => void toggleApprovalAutomation()}>
           <span />
         </button>
