@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
+type PermanentAdmin = { user_id: string; role: string };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 export default function TemporaryAdmins({ threadId, disabled, request }: {
@@ -9,6 +10,8 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [userId, setUserId] = useState('');
   const [reason, setReason] = useState('');
   const [admins, setAdmins] = useState<TempAdmin[]>([]);
+  const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
+  const [expanded, setExpanded] = useState(false);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -17,9 +20,10 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
 
   const refresh = async () => {
     try {
-      const [adminResult, approvalResult] = await Promise.all([request(endpoint), request(approvalEndpoint)]);
+      const [adminResult, approvalResult, permanentResult] = await Promise.all([request(endpoint), request(approvalEndpoint), request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/permanent-admins')]);
       setAdmins(Array.isArray(adminResult?.admins) ? adminResult.admins : []);
       setApprovals(Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : []);
+      setPermanentAdmins(Array.isArray(permanentResult?.admins) ? permanentResult.admins : []);
     } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load group administration data.'); }
   };
   useEffect(() => { setAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
