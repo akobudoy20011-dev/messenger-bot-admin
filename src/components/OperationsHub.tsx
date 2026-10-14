@@ -8,6 +8,7 @@ import DashboardModerationActions from './DashboardModerationActions';
 import LiveChat from './LiveChat';
 import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
+import RaidShieldCard from './RaidShieldCard';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -943,6 +944,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               members={groupMembers}
               disabled={busy || !dashboardKey}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
+            />
+            <RaidShieldCard
+              threadId={group.thread_id}
+              disabled={busy || !dashboardKey}
+              request={request}
             />
             <AntiSpamCard
               threadId={group.thread_id}
