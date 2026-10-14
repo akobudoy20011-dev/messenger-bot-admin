@@ -97,6 +97,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
+  const [setNNMode, setSetNNMode] = useState<'mass' | 'single' | 'remove'>('mass');
   const [removeNNJob, setRemoveNNJob] = useState<Job | null>(null);
   const [removeNNStatus, setRemoveNNStatus] = useState('Choose a group, then start mass nickname removal.');
   const [singleNickname, setSingleNickname] = useState('');
@@ -794,7 +795,16 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
-      <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
+      <section className="ops-panel ops-setnn-shell">
+        <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
+        <div className="ops-setnn-modes" role="group" aria-label="SetNN mode">
+          <button type="button" className={setNNMode === 'mass' ? 'active' : ''} aria-pressed={setNNMode === 'mass'} onClick={() => setSetNNMode('mass')}>Mass SetNN</button>
+          <button type="button" className={setNNMode === 'single' ? 'active' : ''} aria-pressed={setNNMode === 'single'} onClick={() => setSetNNMode('single')}>Single member</button>
+          <button type="button" className={setNNMode === 'remove' ? 'active' : ''} aria-pressed={setNNMode === 'remove'} onClick={() => setSetNNMode('remove')}>Remove</button>
+        </div>
+      </section>
+
+{setNNMode === 'mass' && <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
         <p className="ops-copy">Change the nickname for members of the selected Messenger group.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
@@ -814,9 +824,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {jobProgress && <div className="ops-status-row"><span>Checkpoint progress</span><b>{Math.min(jobProgress.next_index, jobProgress.total)} / {jobProgress.total}</b></div>}
         {jobProgress?.blocked_until && jobProgress.blocked_until > Date.now() && <p className="ops-footnote">Facebook cooldown until {new Date(jobProgress.blocked_until).toLocaleString()}.</p>}
         {job?.error && <p className="ops-footnote">{job.error}</p>}
-      </Panel>
+      </Panel>}
 
-      <Panel title="Mass remove nicknames" eyebrow="BOT CONTROL" icon={RotateCcw}>
+      {setNNMode === 'remove' && <Panel title="Mass remove nicknames" eyebrow="BOT CONTROL" icon={RotateCcw}>
         <p className="ops-copy">Clear custom nicknames across the selected Messenger group after a nickname raid.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)} disabled={busy}>
@@ -835,9 +845,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {removeNNJob?.started_at && <p className="ops-footnote">Started {new Date(removeNNJob.started_at).toLocaleString()}{removeNNJob.finished_at ? ' · Finished ' + new Date(removeNNJob.finished_at).toLocaleString() : ''}</p>}
         {removeNNJob?.error && <p className="ops-footnote">{removeNNJob.error}</p>}
         <p className="ops-footnote" role="status">{removeNNStatus}</p>
-      </Panel>
+      </Panel>}
 
-      <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
+      {setNNMode === 'single' && <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
         <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
         <label className="ops-label">Search members
           <input
@@ -883,7 +893,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           <button className="ops-button" onClick={runSingleSetNN} disabled={busy || !dashboardKey || !selectedGroup || !singleNicknameTargetId || !singleNickname.trim()}><Check size={14}/> Set this member</button>
         </div>
         <p className="ops-footnote" role="status">{singleNicknameStatus}</p>
-      </Panel>
+      </Panel>}
 
       </div>
       <div style={{ display: activeTab === 'bot' ? 'contents' : 'none' }}>
