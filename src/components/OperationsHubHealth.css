@@ -318,3 +318,42 @@
   outline: 2px solid var(--ops-accent, #e8e8e8);
   outline-offset: 2px;
 }
+
+
+/* Analytics cards and health badges: force readable dark-theme surfaces. */
+.ops-delivery-kpis > div {
+  background: var(--surface, #101116) !important;
+  border: 1px solid var(--border, #2b2f3a) !important;
+  box-shadow: none !important;
+  color: var(--text, #f0f1f4) !important;
+}
+.ops-delivery-kpis > div * { color: inherit; }
+.ops-delivery-kpis > div > span { color: var(--text-muted, #aeb4c2) !important; }
+.ops-delivery-kpis > div > strong { color: var(--text, #f0f1f4) !important; }
+.ops-health-pill.is-good {
+  color: #7fd6a4 !important;
+  background: rgba(74, 186, 128, .14) !important;
+  border-color: rgba(74, 186, 128, .35) !important;
+}
+.ops-health-pill.is-bad {
+  color: #ff9aa5 !important;
+  background: rgba(255, 70, 90, .14) !important;
+  border-color: rgba(255, 90, 110, .35) !important;
+}
+.ops-health-pill.is-pending {
+  color: #c4c8d2 !important;
+  background: rgba(255,255,255,.045) !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.ops-delivery-empty {
+  display: grid;
+  place-items: center;
+  min-height: 84px;
+  padding: 16px;
+  border: 1px dashed var(--border, #2b2f3a);
+  border-radius: 9px;
+  color: var(--text-muted, #aeb4c2);
+  background: rgba(0,0,0,.12);
+  font-size: 11px;
+  text-align: center;
+}
