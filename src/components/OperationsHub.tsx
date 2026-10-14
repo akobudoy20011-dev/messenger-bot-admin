@@ -95,6 +95,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences'>('overview');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
+  const [removeNNInterval, setRemoveNNInterval] = useState(10);
+  const [removeNNJob, setRemoveNNJob] = useState<Job | null>(null);
+  const [removeNNStatus, setRemoveNNStatus] = useState('Choose a group, then start mass nickname removal.');
   const [singleNickname, setSingleNickname] = useState('');
   const [singleNicknameTargetId, setSingleNicknameTargetId] = useState('');
   const [singleNicknameMemberQuery, setSingleNicknameMemberQuery] = useState('');
@@ -590,6 +593,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
   };
 
+  const refreshRemoveNNJob = useCallback(async () => {
+    if (!selectedGroup || !dashboardKey || !API_URL) {
+      setRemoveNNJob(null);
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/removenn/status?thread_id=' + encodeURIComponent(selectedGroup));
+      setRemoveNNJob(payload.job || null);
+      if (payload.job?.status === 'running') setRemoveNNStatus('Removing custom nicknames…');
+      else if (payload.job?.status === 'completed') setRemoveNNStatus('Job finished. Check the bot reply for cleared, already blank, and failed counts.');
+      else if (payload.job?.status === 'failed') setRemoveNNStatus(payload.job.error || 'Nickname removal failed.');
+    } catch (error) {
+      setRemoveNNStatus(error instanceof Error ? error.message : 'Could not read nickname-removal status.');
+    }
+  }, [selectedGroup, dashboardKey, request]);
+
+  useEffect(() => {
+    void refreshRemoveNNJob();
+    const timer = window.setInterval(() => void refreshRemoveNNJob(), 3000);
+    return () => window.clearInterval(timer);
+  }, [refreshRemoveNNJob]);
+
   const runSetNN = async () => {
     if (!selectedGroup) { setApiError('Choose a Messenger group first.'); return; }
     setBusy(true);
@@ -604,6 +629,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       await refreshJob();
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'SetNN could not start.');
+    } finally { setBusy(false); }
+  };
+
+  const runRemoveNN = async () => {
+    if (!selectedGroup) { setApiError('Choose a Messenger group first.'); return; }
+    if (!window.confirm('Clear custom nicknames for members in ' + selectedGroupName + '? This cannot be automatically undone.')) return;
+    setBusy(true);
+    setApiError('');
+    setRemoveNNStatus('Starting mass nickname removal…');
+    try {
+      const payload = await request('/api/dashboard/removenn/start', 'POST', {
+        thread_id: selectedGroup,
+        interval_seconds: removeNNInterval,
+      });
+      setRemoveNNJob(payload.job || { status: 'running', interval_seconds: removeNNInterval });
+      setRemoveNNStatus('Job accepted. Progress updates automatically; the bot will report the final counts in the group.');
+      recordAudit('Started mass nickname removal in ' + selectedGroupName);
+      await refreshRemoveNNJob();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Mass nickname removal could not start.';
+      setRemoveNNStatus(message);
+      setApiError(message);
     } finally { setBusy(false); }
   };
 
@@ -766,6 +813,27 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {jobProgress && <div className="ops-status-row"><span>Checkpoint progress</span><b>{Math.min(jobProgress.next_index, jobProgress.total)} / {jobProgress.total}</b></div>}
         {jobProgress?.blocked_until && jobProgress.blocked_until > Date.now() && <p className="ops-footnote">Facebook cooldown until {new Date(jobProgress.blocked_until).toLocaleString()}.</p>}
         {job?.error && <p className="ops-footnote">{job.error}</p>}
+      </Panel>
+
+      <Panel title="Mass remove nicknames" eyebrow="BOT CONTROL" icon={RotateCcw}>
+        <p className="ops-copy">Clear custom nicknames across the selected Messenger group after a nickname raid.</p>
+        <label className="ops-label">Messenger group
+          <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)} disabled={busy}>
+            <option value="">Select a recently observed group</option>
+            {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count} members</option>)}
+          </select>
+        </label>
+        <label className="ops-label">Interval <strong>{removeNNInterval}s</strong>
+          <input type="range" min={2} max={60} value={removeNNInterval} onChange={e => setRemoveNNInterval(Number(e.target.value))} disabled={busy || removeNNJob?.status === 'running'} />
+        </label>
+        <div className="ops-code-preview"><span>PREVIEW</span><code>{'.removenn ' + removeNNInterval}</code></div>
+        <div className="ops-button-row">
+          <button className="ops-button" onClick={runRemoveNN} disabled={busy || !dashboardKey || !selectedGroup || removeNNJob?.status === 'running'}><RotateCcw size={14}/> Remove nicknames</button>
+        </div>
+        <div className="ops-status-row"><span>Job state</span><b>{removeNNJob?.status || 'idle'}</b></div>
+        {removeNNJob?.started_at && <p className="ops-footnote">Started {new Date(removeNNJob.started_at).toLocaleString()}{removeNNJob.finished_at ? ' · Finished ' + new Date(removeNNJob.finished_at).toLocaleString() : ''}</p>}
+        {removeNNJob?.error && <p className="ops-footnote">{removeNNJob.error}</p>}
+        <p className="ops-footnote" role="status">{removeNNStatus}</p>
       </Panel>
 
       <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
