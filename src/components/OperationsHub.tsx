@@ -1032,17 +1032,19 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             <div><span>Avg. queue-to-result</span><strong>{deliveryAnalytics.avg_latency_ms.toLocaleString()} ms</strong></div>
           </div>
           <div className="ops-delivery-chart-head"><strong>Hourly outcomes · last {deliveryAnalytics.hours}h</strong><span><i className="is-sent"/> Sent <i className="is-failed"/> Failed</span></div>
-          <div className="ops-delivery-chart" role="img" aria-label="Hourly Messenger send outcomes, successful and failed">
-            {deliveryAnalytics.hourly.map(bucket => {
-              const peak = Math.max(1, ...deliveryAnalytics.hourly.map(item => item.sent + item.failed));
-              const sentHeight = bucket.sent ? Math.max(4, Math.round(bucket.sent / peak * 76)) : 0;
-              const failedHeight = bucket.failed ? Math.max(4, Math.round(bucket.failed / peak * 76)) : 0;
-              return <div className="ops-delivery-column" key={bucket.hour} title={new Date(bucket.hour).toLocaleString() + ': ' + bucket.sent + ' sent, ' + bucket.failed + ' failed'}>
-                <div className="ops-delivery-bars"><span className="ops-delivery-sent-bar" style={{ height: sentHeight + 'px' }}/><span className="ops-delivery-failed-bar" style={{ height: failedHeight + 'px' }}/></div>
-              </div>;
-            })}
-          </div>
-          <div className="ops-delivery-axis"><span>{deliveryAnalytics.hourly.length ? new Date(deliveryAnalytics.hourly[0].hour).toLocaleTimeString([], { hour: '2-digit' }) : ''}</span><span>Now</span></div>
+          {deliveryAnalytics.hourly.some(bucket => bucket.sent > 0 || bucket.failed > 0) ? <>
+            <div className="ops-delivery-chart" role="img" aria-label="Hourly Messenger send outcomes, successful and failed">
+              {deliveryAnalytics.hourly.map(bucket => {
+                const peak = Math.max(1, ...deliveryAnalytics.hourly.map(item => item.sent + item.failed));
+                const sentHeight = bucket.sent ? Math.max(4, Math.round(bucket.sent / peak * 76)) : 0;
+                const failedHeight = bucket.failed ? Math.max(4, Math.round(bucket.failed / peak * 76)) : 0;
+                return <div className="ops-delivery-column" key={bucket.hour} title={new Date(bucket.hour).toLocaleString() + ': ' + bucket.sent + ' sent, ' + bucket.failed + ' failed'}>
+                  <div className="ops-delivery-bars"><span className="ops-delivery-sent-bar" style={{ height: sentHeight + 'px' }}/><span className="ops-delivery-failed-bar" style={{ height: failedHeight + 'px' }}/></div>
+                </div>;
+              })}
+            </div>
+            <div className="ops-delivery-axis"><span>{deliveryAnalytics.hourly.length ? new Date(deliveryAnalytics.hourly[0].hour).toLocaleTimeString([], { hour: '2-digit' }) : ''}</span><span>Now</span></div>
+          </> : <div className="ops-delivery-empty" role="status">No deliveries in the last {deliveryAnalytics.hours} hours.</div>}
           <div className="ops-status-row"><span>Queue delays recorded (process lifetime)</span><b>{liveHealth && typeof (liveHealth as LiveHealth & { trafficGovernor?: { totalDelayed?: number } }).trafficGovernor?.totalDelayed === 'number' ? (liveHealth as LiveHealth & { trafficGovernor?: { totalDelayed?: number } }).trafficGovernor!.totalDelayed!.toLocaleString() : 'Not exposed'}</b></div>
           {Object.keys(deliveryAnalytics.failure_codes).length > 0 && <div className="ops-delivery-codes"><strong>Failure codes</strong>{Object.entries(deliveryAnalytics.failure_codes).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([code, count]) => <div key={code}><code>{code}</code><b>{count}</b></div>)}</div>}
           {deliveryAnalytics.last_failure && <div className="ops-delivery-last-failure"><strong>Latest failure</strong><span>{deliveryAnalytics.last_failure.code} · {new Date(deliveryAnalytics.last_failure.at).toLocaleString()}</span><small>{deliveryAnalytics.last_failure.elapsed_ms.toLocaleString()} ms to failure{deliveryAnalytics.last_failure.attachment ? ' · attachment' : ''}</small></div>}
