@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
+type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 export default function TemporaryAdmins({ threadId, disabled, request }: {
   threadId: string; disabled: boolean; request: (path: string, method?: string, body?: unknown) => Promise<any>;
@@ -8,62 +9,56 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [userId, setUserId] = useState('');
   const [reason, setReason] = useState('');
   const [admins, setAdmins] = useState<TempAdmin[]>([]);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-
   const endpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/temp-admins';
+  const approvalEndpoint = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/admin-approvals';
+
   const refresh = async () => {
     try {
-      const result = await request(endpoint);
-      setAdmins(Array.isArray(result?.admins) ? result.admins : []);
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not load temporary admins.');
-    }
+      const [adminResult, approvalResult] = await Promise.all([request(endpoint), request(approvalEndpoint)]);
+      setAdmins(Array.isArray(adminResult?.admins) ? adminResult.admins : []);
+      setApprovals(Array.isArray(approvalResult?.approvals) ? approvalResult.approvals : []);
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not load group administration data.'); }
   };
-  useEffect(() => {
-    setAdmins([]);
-    setStatus('');
-    void refresh();
-  }, [threadId]);
+  useEffect(() => { setAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
 
   const grant = async () => {
-    if (busy || disabled || !/^\d{6,20}$/.test(userId.trim())) {
-      setStatus('Enter a valid numeric Messenger member ID.');
-      return;
-    }
+    if (busy || disabled || !/^\d{6,20}$/.test(userId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
     try {
       await request(endpoint, 'POST', { user_id: userId.trim(), reason: reason.trim() });
-      setUserId('');
-      setReason('');
-      setStatus('Five-day temporary grant recorded.');
-      await refresh();
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not grant temporary access.');
-    } finally { setBusy(false); }
+      setUserId(''); setReason(''); setStatus('Five-day temporary grant recorded.'); await refresh();
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not grant temporary access.'); }
+    finally { setBusy(false); }
   };
   const revoke = async (id: string) => {
     if (busy || disabled) return;
     setBusy(true);
+    try { await request(endpoint + '/' + encodeURIComponent(id), 'DELETE'); setStatus('Temporary grant revoked.'); await refresh(); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not revoke temporary access.'); }
+    finally { setBusy(false); }
+  };
+  const review = async (id: number, decision: 'approved' | 'rejected') => {
+    if (busy || disabled) return;
+    setBusy(true);
     try {
-      await request(endpoint + '/' + encodeURIComponent(id), 'DELETE');
-      setStatus('Temporary grant revoked.');
-      await refresh();
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not revoke temporary access.');
-    } finally { setBusy(false); }
+      const result = await request(approvalEndpoint + '/' + id + '/review', 'POST', { decision });
+      setStatus(result?.message || 'Approval decision recorded.'); await refresh();
+    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not review approval.'); }
+    finally { setBusy(false); }
   };
   const remaining = (value: string) => {
     const ms = new Date(value).getTime() - Date.now();
     if (!Number.isFinite(ms) || ms <= 0) return 'Expired';
-    const days = Math.floor(ms / 86400000);
-    const hours = Math.floor((ms % 86400000) / 3600000);
-    return days + 'd ' + hours + 'h remaining';
+    return Math.floor(ms / 86400000) + 'd ' + Math.floor((ms % 86400000) / 3600000) + 'h remaining';
   };
+  const pending = approvals.filter(a => a.status === 'pending');
 
   return <section className="gm-section" aria-label="Temporary GC administrators" style={{ marginTop: 16, padding: 16, borderRadius: 16 }}>
     <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Temporary GC administrators</h3>
-    <p className="gm-note">Five-day probation · no bans · limited kicks · warnings and spam reports enabled. Mass actions and sensitive role changes require trusted-admin approval.</p>
+    <p className="gm-note">Five-day probation · no bans · limited kicks (3/minute policy helper) · warnings and spam reports enabled. Mass actions and sensitive role changes require approval. Approval decisions are recorded separately and do not execute actions automatically.</p>
     <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
       <input value={userId} onChange={e => setUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Messenger member ID" disabled={disabled || busy} />
       <input value={reason} onChange={e => setReason(e.target.value)} maxLength={200} placeholder="Reason (optional)" aria-label="Grant reason" disabled={disabled || busy} />
@@ -79,6 +74,22 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         {admin.active && <button type="button" className="gm-btn" disabled={disabled || busy} onClick={() => void revoke(admin.user_id)}>Revoke</button>}
       </div>)}
       {!admins.length && <p className="gm-note">No temporary administrators recorded for this group.</p>}
+    </div>
+    <div style={{ borderTop: '1px solid var(--border, #2b2f3a)', marginTop: 18, paddingTop: 14 }}>
+      <h4 style={{ margin: '0 0 6px', fontSize: 15 }}>Mass-action & role-change approvals</h4>
+      <p className="gm-note">Review queue only. An approval does not run the underlying action.</p>
+      <div style={{ display: 'grid', gap: 8 }}>
+        {pending.map(item => <div key={item.id} style={{ border: '1px solid var(--border, #2b2f3a)', background: 'var(--surface, #101116)', borderRadius: 12, padding: 12 }}>
+          <strong>#{item.id} · {item.action_type === 'mass_action' ? 'Mass action' : 'Sensitive role change'}</strong>
+          <div className="gm-note">Requested by {item.requested_by} · {new Date(item.created_at).toLocaleString()}</div>
+          {item.reason && <div className="gm-note">{item.reason}</div>}
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button type="button" className="gm-btn is-primary" disabled={disabled || busy} onClick={() => void review(item.id, 'approved')}>Approve</button>
+            <button type="button" className="gm-btn" disabled={disabled || busy} onClick={() => void review(item.id, 'rejected')}>Reject</button>
+          </div>
+        </div>)}
+        {!pending.length && <p className="gm-note">No pending approvals.</p>}
+      </div>
     </div>
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
   </section>;
