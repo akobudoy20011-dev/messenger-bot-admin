@@ -281,3 +281,40 @@
   .ops-delivery-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ops-delivery-chart { gap: 2px; }
 }
+
+
+/* Compact SetNN mode selector */
+.ops-setnn-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 13px;
+  background: rgba(5,7,12,.48);
+}
+.ops-setnn-modes button {
+  min-width: 0;
+  padding: 10px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(230,234,244,.72);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.ops-setnn-modes button.active,
+.ops-setnn-modes button[aria-pressed="true"] {
+  color: #fff;
+  background: rgba(153,48,72,.25);
+  border-color: rgba(214,90,114,.42);
+}
+.ops-setnn-modes button:focus-visible {
+  outline: 2px solid var(--ops-accent, #e8e8e8);
+  outline-offset: 2px;
+}
