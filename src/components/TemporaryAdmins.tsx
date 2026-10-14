@@ -12,6 +12,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [admins, setAdmins] = useState<TempAdmin[]>([]);
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [permanentUserId, setPermanentUserId] = useState('');
+  const [ownerToken, setOwnerToken] = useState('');
   const [expanded, setExpanded] = useState(false);
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [expanded, setExpanded] = useState(false);
@@ -35,14 +36,14 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const addPermanent = async () => {
     if (busy || disabled || !/^\\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
-    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim() }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
+    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim(), owner_token: ownerToken }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add permanent administrator.'); }
     finally { setBusy(false); }
   };
   const removePermanent = async (id: string) => {
     if (busy || disabled) return;
     setBusy(true);
-    try { await request(permanentEndpoint + '/' + encodeURIComponent(id), 'DELETE'); setStatus('Permanent administrator removed.'); await refresh(); }
+    try { await request(permanentEndpoint + '/' + encodeURIComponent(id), 'DELETE', { owner_token: ownerToken }); setStatus('Permanent administrator removed.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not remove permanent administrator.'); }
     finally { setBusy(false); }
   };
@@ -94,10 +95,14 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
           </div>)}
           {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+          <input type="password" autoComplete="off" value={ownerToken} onChange={e => setOwnerToken(e.target.value)} placeholder="Original-owner token" aria-label="Original-owner token" disabled={disabled || busy} />
+          <div style={{ display: 'flex', gap: 8 }}>
           <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Permanent administrator ID" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
-          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\\d{6,20}$/.test(permanentUserId.trim())} onClick={() => void addPermanent()}>Add</button>
+          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\\d{6,20}$/.test(permanentUserId.trim()) || ownerToken.length < 32} onClick={() => void addPermanent()}>Add</button>
+          </div>
         </div>
+        <p className="gm-note">Configure DASHBOARD_OWNER_TOKEN in the bot's Render environment (at least 32 characters). This token is required for adding and removing permanent admins.</p>
       </div>
       <h3 style={{ margin: '14px 0 6px', fontSize: 14 }}>Temporary GC administrators</h3>
       <p className="gm-note">Five-day grants. Kick limits and approval enforcement still require complete integration into all real moderation paths.</p>
