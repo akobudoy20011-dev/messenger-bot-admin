@@ -28,6 +28,8 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
   const [actionStatus, setActionStatus] = useState<ActionStatus>('pending');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [approvalMode, setApprovalMode] = useState<any>(null);
+  const [approvalBusy, setApprovalBusy] = useState(false);
 
   const url = '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/raid-shield';
   const queueUrl = url + '/actions';
@@ -41,6 +43,14 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
       setPayload(next);
       setActions(Array.isArray(queue.actions) ? queue.actions : []);
       setStatus('');
+      try {
+        const approval = await request(url + '/approval-mode');
+        setApprovalMode(approval.approval_mode || null);
+      } catch {
+        // Older bot deployments may not have this route yet. Keep existing
+        // Raid Shield controls usable and show the missing capability below.
+        setApprovalMode(null);
+      }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not load Raid Shield.');
     }
@@ -65,6 +75,22 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
       setStatus(error instanceof Error ? error.message : 'Lockdown action failed.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const toggleApprovalAutomation = async () => {
+    if (approvalBusy || busy || disabled || !approvalMode) return;
+    setApprovalBusy(true);
+    try {
+      const payload = await request(url + '/approval-mode', 'PUT', { enabled: approvalMode.enabled !== true });
+      setApprovalMode(payload.approval_mode || null);
+      setStatus(payload.approval_mode?.enabled
+        ? 'Automatic join approval enabled for this group.'
+        : 'Automatic join approval disabled for this group.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not update join-approval automation.');
+    } finally {
+      setApprovalBusy(false);
     }
   };
 
@@ -100,9 +126,32 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
 
       <p className="gm-note">
         Shared AutoMod risk signals. Risk-triggered removals require admin approval.
-        Lockdown records a temporary Raid Shield state; it does not change Messenger
+        Raid Shield lockdown records internal risk state; it does not change Messenger
         group permissions.
       </p>
+
+      <div className="gm-approval-mode-control">
+        <div>
+          <strong>Raid-triggered join approval</strong>
+          <p className="gm-note">
+            When 5 or more joins are detected within 30 seconds, temporarily require
+            approval for new members. Restore the previous OFF state after 2 quiet minutes.
+          </p>
+          {approvalMode?.automation_active && <p className="gm-note">Messenger approval is active from automation.</p>}
+          {approvalMode?.ownership_lost && <p className="gm-note">A manual setting change was detected; automation will not override it.</p>}
+          {approvalMode?.last_error && <p className="gm-note" role="alert">{String(approvalMode.last_error)}</p>}
+          {!approvalMode && <p className="gm-note">Join-approval control is unavailable until the bot has the new route. Refresh after the bot deploys.</p>}
+          {approvalMode && approvalMode.api_supported === false && <p className="gm-note" role="status">The current ws3-fca runtime does not expose the required approval-mode read/write methods. Automation will fail closed without changing Messenger settings.</p>}
+          {approvalMode?.last_action && <small>Last action: {String(approvalMode.last_action).replace(/_/g, ' ')}</small>}
+        </div>
+        <button type="button" role="switch" aria-checked={approvalMode?.enabled === true}
+          aria-label="Raid-triggered join approval automation"
+          className="gm-switch"
+          disabled={disabled || busy || approvalBusy || !approvalMode || approvalMode.api_supported === false}
+          onClick={() => void toggleApprovalAutomation()}>
+          <span />
+        </button>
+      </div>
       <p className="gm-note">Risk score: {Number(state?.score || 0).toFixed(1)}</p>
       {state?.protection_level === 'lockdown' && (
         <p className="gm-note">
