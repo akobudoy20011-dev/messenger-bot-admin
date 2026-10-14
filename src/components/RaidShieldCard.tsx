@@ -141,13 +141,14 @@ export default function RaidShieldCard({ threadId, disabled, request }: Props) {
           {approvalMode?.ownership_lost && <p className="gm-note">A manual setting change was detected; automation will not override it.</p>}
           {approvalMode?.last_error && <p className="gm-note" role="alert">{String(approvalMode.last_error)}</p>}
           {!approvalMode && <p className="gm-note">Join-approval control is unavailable until the bot has the new route. Refresh after the bot deploys.</p>}
+          {approvalMode && approvalMode.api_available === false && <p className="gm-note" role="status">Messenger is disconnected. Reconnect the bot before enabling automatic join approval; an already-active automation can still be switched OFF.</p>}
           {approvalMode && approvalMode.api_supported === false && <p className="gm-note" role="status">The current ws3-fca runtime does not expose the required approval-mode read/write methods. Automation will fail closed without changing Messenger settings.</p>}
           {approvalMode?.last_action && <small>Last action: {String(approvalMode.last_action).replace(/_/g, ' ')}</small>}
         </div>
         <button type="button" role="switch" aria-checked={approvalMode?.enabled === true}
           aria-label="Raid-triggered join approval automation"
           className="gm-switch"
-          disabled={disabled || busy || approvalBusy || !approvalMode || (approvalMode.api_supported === false && approvalMode.enabled !== true)}
+          disabled={disabled || busy || approvalBusy || !approvalMode || (!approvalMode.enabled && (approvalMode.api_available !== true || approvalMode.api_supported === false))}
           onClick={() => void toggleApprovalAutomation()}>
           <span />
         </button>
