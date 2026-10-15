@@ -198,6 +198,7 @@ export default function GroupManager(p: Props) {
                 <Switch on={p.bangEnabled} disabled={off || !p.selectedTargetId}
                   label="! Jaiden mode" onClick={() => p.onSaveTarget(!p.bangEnabled)} />
               </Row>
+              <p className="gm-note">When enabled, messages starting with <code>!</code> use the selected Jaiden target. Normal commands such as <code>!help</code> and <code>!trivia</code> keep their usual behavior.</p>
               <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
                 <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
                   <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
