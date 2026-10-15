@@ -104,7 +104,7 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   } else if (apiReady && runtime?.database == null) {
     issues.push({ title: 'Database status is unknown', detail: 'The health endpoint did not confirm a database check. Verify the bot logs and health response.' });
   }
-  const watchdog = runtime?.watchdog || {};
+  const watchdog: Record<string, unknown> = runtime?.watchdog || {};
   const watchdogMode = typeof watchdog.mode === 'string' ? watchdog.mode : trafficMode;
   if (apiReady && (watchdog.ok === false || watchdogMode === 'critical' || watchdogMode === 'degraded')) {
     issues.push({ title: 'Bot watchdog reports reduced health', detail: `Current watchdog mode: ${watchdogMode || 'unavailable'}. Check Bot Health for event-loop, Messenger connection, and recovery diagnostics.` });
