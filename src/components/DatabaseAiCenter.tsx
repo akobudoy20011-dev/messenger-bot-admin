@@ -69,6 +69,12 @@ function formatBytes(value?: number | string) {
   return amount.toFixed(2) + ' ' + units[index];
 }
 
+function formatSignedBytes(value: number) {
+  if (!Number.isFinite(value)) return '—';
+  if (value === 0) return '0 B';
+  return (value > 0 ? '+' : '−') + formatBytes(Math.abs(value));
+}
+
 function displayValue(value: unknown) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'object') return JSON.stringify(value);
@@ -249,10 +255,10 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
       {history.length > 0 ? <>
         <div className="ops-status-row"><span>Earliest snapshot</span><b>{new Date(history[0].captured_at).toLocaleString()}</b></div>
         <div className="ops-status-row"><span>Latest snapshot</span><b>{new Date(history[history.length - 1].captured_at).toLocaleString()}</b></div>
-        <div className="ops-status-row"><span>Recorded size change</span><b>{formatBytes(Number(history[history.length - 1].database_size_bytes) - Number(history[0].database_size_bytes))}</b></div>
+        <div className="ops-status-row"><span>Recorded size change</span><b>{formatSignedBytes(Number(history[history.length - 1].database_size_bytes) - Number(history[0].database_size_bytes))}</b></div>
       </> : <p className="ops-footnote">No snapshots recorded yet. Refresh the database status while the database is reachable to start history.</p>}
       <h4 className="ops-subheading">Fastest-growing tables (30 days)</h4>
-      {tableGrowth.length ? tableGrowth.slice(0, 8).map(item => <div className="ops-status-row" key={item.table}><span>{item.table}<small className="ops-table-meta">{formatBytes(item.first_size_bytes)} → {formatBytes(item.latest_size_bytes)}</small></span><b>{Number(item.growth_bytes) >= 0 ? '+' : '−'}{formatBytes(Math.abs(Number(item.growth_bytes)))}</b></div>) : <p className="ops-footnote">Growth rankings appear after at least two snapshots.</p>}
+      {tableGrowth.length ? tableGrowth.slice(0, 8).map(item => <div className="ops-status-row" key={item.table}><span>{item.table}<small className="ops-table-meta">{formatBytes(item.first_size_bytes)} → {formatBytes(item.latest_size_bytes)}</small></span><b>{formatSignedBytes(Number(item.growth_bytes))}</b></div>) : <p className="ops-footnote">Growth rankings appear after at least two snapshots.</p>}
     </section>
 
     <section className="ops-panel">
