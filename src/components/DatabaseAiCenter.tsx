@@ -13,7 +13,10 @@ type AiSettings = {
   activeProvider: ProviderId;
   providers: Record<ProviderId, ProviderStatus>;
 };
-type TableInfo = { name: string; estimated_rows: number | string; total_size_bytes: number | string; restricted: boolean };
+type TableInfo = { name: string; estimated_rows: number | string; total_size_bytes: number | string; table_size_bytes?: number | string; index_size_bytes?: number | string; toast_and_aux_size_bytes?: number | string; restricted: boolean };
+type ColumnStorage = { name: string; type: string; average_width_bytes: number | string; null_fraction: number | string; distinct_estimate: number | string; estimated_rows: number | string; estimated_data_bytes: number | string };
+type DbHistory = { captured_at: string; database_size_bytes: number | string; active_connections: number; table_count: number };
+type TableGrowth = { table: string; first_size_bytes: number | string; latest_size_bytes: number | string; growth_bytes: number | string };
 type DbOverview = {
   ok: boolean;
   database: {
@@ -26,7 +29,7 @@ type DbOverview = {
     active_connections?: number;
     max_connections?: number;
     table_count?: number;
-    largest_tables?: Array<{ table: string; total_size_bytes: number | string; estimated_rows: number | string }>;
+    largest_tables?: Array<{ table: string; total_size_bytes: number | string; table_size_bytes?: number | string; index_size_bytes?: number | string; toast_and_aux_size_bytes?: number | string; estimated_rows: number | string }>;
   };
   usage?: {
     available: boolean;
@@ -66,6 +69,12 @@ function formatBytes(value?: number | string) {
   return amount.toFixed(2) + ' ' + units[index];
 }
 
+function formatSignedBytes(value: number) {
+  if (!Number.isFinite(value)) return '—';
+  if (value === 0) return '0 B';
+  return (value > 0 ? '+' : '−') + formatBytes(Math.abs(value));
+}
+
 function displayValue(value: unknown) {
   if (value === null || value === undefined) return 'NULL';
   if (typeof value === 'object') return JSON.stringify(value);
@@ -75,6 +84,10 @@ function displayValue(value: unknown) {
 export default function DatabaseAiCenter({ request, dashboardKey }: { request: Request; dashboardKey: string }) {
   const [overview, setOverview] = useState<DbOverview | null>(null);
   const [tables, setTables] = useState<TableInfo[]>([]);
+  const [columnStorage, setColumnStorage] = useState<{ table: string; columns: ColumnStorage[]; note: string } | null>(null);
+  const [history, setHistory] = useState<DbHistory[]>([]);
+  const [tableGrowth, setTableGrowth] = useState<TableGrowth[]>([]);
+  const [historyMessage, setHistoryMessage] = useState('');
   const [settings, setSettings] = useState<AiSettings | null>(null);
   const [provider, setProvider] = useState<ProviderId>('groq');
   const [model, setModel] = useState('openai/gpt-oss-20b');
@@ -96,10 +109,16 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
       request('/api/dashboard/database/overview'),
       request('/api/dashboard/database/tables'),
       request('/api/dashboard/ai-settings'),
+      request('/api/dashboard/database/history'),
     ]);
     if (results[0].status === 'fulfilled') setOverview(results[0].value as DbOverview);
     else setError(results[0].reason instanceof Error ? results[0].reason.message : 'Database status could not be loaded.');
     if (results[1].status === 'fulfilled') setTables(Array.isArray(results[1].value.tables) ? results[1].value.tables : []);
+    if (results[3].status === 'fulfilled') {
+      setHistory(Array.isArray(results[3].value.history) ? results[3].value.history : []);
+      setTableGrowth(Array.isArray(results[3].value.fastest_growing_tables) ? results[3].value.fastest_growing_tables : []);
+      setHistoryMessage(String(results[3].value.message || ''));
+    }
     if (results[2].status === 'fulfilled') {
       const next = results[2].value.settings as AiSettings;
       setSettings(next);
@@ -109,6 +128,17 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
     }
     setLoading(false);
   }, [dashboardKey, request]);
+
+  const loadColumnStorage = useCallback(async (tableName: string) => {
+    setColumnStorage(null);
+    setError('');
+    try {
+      const payload = await request('/api/dashboard/database/tables/' + encodeURIComponent(tableName) + '/columns');
+      setColumnStorage({ table: String(payload.table || tableName), columns: Array.isArray(payload.columns) ? payload.columns : [], note: String(payload.note || '') });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Column storage estimates could not be loaded.');
+    }
+  }, [request]);
 
   const loadRows = useCallback(async (tableName: string, offset = 0) => {
     setSelectedTable(tableName);
@@ -219,6 +249,19 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
     </section>
 
     <section className="ops-panel">
+      <header className="ops-panel-head"><div><p>STORAGE / TRENDS</p><h3>Database growth history</h3></div><Activity size={18}/></header>
+      <p className="ops-copy">Snapshots are captured at most every 6 hours and retained for 30 days. History begins after the first successful check; old history is not reconstructed.</p>
+      {historyMessage && <p className="ops-footnote">{historyMessage}</p>}
+      {history.length > 0 ? <>
+        <div className="ops-status-row"><span>Earliest snapshot</span><b>{new Date(history[0].captured_at).toLocaleString()}</b></div>
+        <div className="ops-status-row"><span>Latest snapshot</span><b>{new Date(history[history.length - 1].captured_at).toLocaleString()}</b></div>
+        <div className="ops-status-row"><span>Recorded size change</span><b>{formatSignedBytes(Number(history[history.length - 1].database_size_bytes) - Number(history[0].database_size_bytes))}</b></div>
+      </> : <p className="ops-footnote">No snapshots recorded yet. Refresh the database status while the database is reachable to start history.</p>}
+      <h4 className="ops-subheading">Fastest-growing tables (30 days)</h4>
+      {tableGrowth.length ? tableGrowth.slice(0, 8).map(item => <div className="ops-status-row" key={item.table}><span>{item.table}<small className="ops-table-meta">{formatBytes(item.first_size_bytes)} → {formatBytes(item.latest_size_bytes)}</small></span><b>{formatSignedBytes(Number(item.growth_bytes))}</b></div>) : <p className="ops-footnote">Growth rankings appear after at least two snapshots.</p>}
+    </section>
+
+    <section className="ops-panel">
       <header className="ops-panel-head"><div><p>AI / PROVIDERS</p><h3>AI configuration</h3></div><Cpu size={18}/></header>
       <p className="ops-copy">Choose a provider and model, manage its key, and enable or disable AI without editing Render variables for every change.</p>
       <label className="ops-check"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)}/> Enable AI replies</label>
@@ -252,10 +295,18 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
           <span><b>{table.name}</b><small className="ops-table-meta">{Number(table.estimated_rows || 0).toLocaleString()} estimated rows · {formatBytes(table.total_size_bytes)}</small></span>
           {table.restricted
             ? <span className="ops-footnote">Restricted</span>
-            : <button type="button" className="ops-button ops-button-muted" onClick={() => void loadRows(table.name)} disabled={loading}>Inspect</button>}
+            : <div className="ops-button-row"><button type="button" className="ops-button ops-button-muted" onClick={() => void loadColumnStorage(table.name)} disabled={loading}>Storage</button><button type="button" className="ops-button ops-button-muted" onClick={() => void loadRows(table.name)} disabled={loading}>Inspect</button></div>}
         </div>)}
         {!tables.length && <p className="ops-footnote">Table list unavailable until the database is reachable.</p>}
       </div>
+      {columnStorage && <div className="ops-table-inspector">
+        <div className="ops-button-row"><h4 className="ops-subheading">{columnStorage.table} · column estimates</h4><span className="ops-footnote">Approximate</span></div>
+        <div className="ops-table-scroll"><table className="ops-data-table">
+          <thead><tr><th>Column</th><th>Type</th><th>Avg width</th><th>Nulls</th><th>Estimated data</th></tr></thead>
+          <tbody>{columnStorage.columns.map(column => <tr key={column.name}><td>{column.name}</td><td>{column.type}</td><td>{formatBytes(column.average_width_bytes)}</td><td>{(Number(column.null_fraction || 0) * 100).toFixed(1)}%</td><td>{formatBytes(column.estimated_data_bytes)}</td></tr>)}</tbody>
+        </table></div>
+        <p className="ops-footnote">{columnStorage.note} Per-column estimates are not exact on-disk allocations and won't sum perfectly to table size.</p>
+      </div>}
       {rows && selectedTable && <div className="ops-table-inspector">
         <div className="ops-button-row"><h4 className="ops-subheading">{rows.table}</h4><span className="ops-footnote">{rows.total.toLocaleString()} rows</span></div>
         <div className="ops-table-scroll"><table className="ops-data-table">

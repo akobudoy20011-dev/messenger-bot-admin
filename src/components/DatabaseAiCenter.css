@@ -14,3 +14,9 @@
 .ops-database-ai .ops-data-table th { position: sticky; top: 0; z-index: 1; background: #17191d; color: rgba(255,255,255,.8); }
 .ops-database-ai .ops-data-table td span { display: block; max-height: 100px; overflow: auto; white-space: pre-wrap; }
 @media (max-width: 900px) { .ops-database-ai { grid-template-columns: minmax(0, 1fr); } }
+
+.ops-database-ai .ops-table-inspector { min-width: 0; margin-top: 14px; }
+.ops-database-ai .ops-table-inspector .ops-button-row { flex-wrap: wrap; }
+.ops-database-ai .ops-table-list .ops-button-row { gap: 6px; }
+.ops-database-ai .ops-table-list .ops-button { padding: 6px 9px; font-size: 11px; }
+.ops-database-ai .ops-data-table td { font-variant-numeric: tabular-nums; }
