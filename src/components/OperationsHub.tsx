@@ -9,6 +9,7 @@ import LiveChat from './LiveChat';
 import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
 import RaidShieldCard from './RaidShieldCard';
+import DatabaseAiCenter from './DatabaseAiCenter';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -93,7 +94,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai'>('overview');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -787,13 +788,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['overview', 'Overview'], ['bot', 'Bot controls'], ['system', 'System'], ['preferences', 'Preferences'],
+        ['overview', 'Overview'], ['bot', 'Bot controls'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
     </nav>
 
     <div className="ops-feature-grid">
+      {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
