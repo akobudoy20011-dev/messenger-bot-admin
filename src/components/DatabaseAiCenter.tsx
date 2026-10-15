@@ -81,6 +81,33 @@ function displayValue(value: unknown) {
   return String(value);
 }
 
+function TrendChart({ title, values, labels, format = (value: number) => value.toLocaleString() }: {
+  title: string; values: number[]; labels: string[]; format?: (value: number) => string;
+}) {
+  const safe = values.map(value => Number.isFinite(value) ? value : 0);
+  const min = Math.min(...safe);
+  const max = Math.max(...safe);
+  const span = Math.max(1, max - min);
+  const points = safe.map((value, index) => ({
+    x: safe.length < 2 ? 160 : 10 + (index / (safe.length - 1)) * 300,
+    y: 94 - ((value - min) / span) * 76,
+    value,
+  }));
+  const path = points.map((point, index) => `${index ? 'L' : 'M'} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ');
+  return <div className="ops-chart">
+    <div className="ops-chart-head"><span>{title}</span><b>{safe.length ? format(safe[safe.length - 1]) : '—'}</b></div>
+    {safe.length ? <>
+      <svg viewBox="0 0 320 108" width="100%" role="img" aria-label={`${title}: ${safe.map((value, index) => `${labels[index] || index + 1}: ${format(value)}`).join(', ')}`}>
+        {[20, 42, 64, 86].map(y => <line key={y} x1="8" y1={y} x2="312" y2={y} stroke="currentColor" strokeOpacity=".12" strokeDasharray="3 4" />)}
+        <path d={`${path} L 310 100 L 10 100 Z`} fill="#91A8D0" fillOpacity=".10" />
+        <path d={path} fill="none" stroke="#91A8D0" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+        {points.map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={safe.length < 24 ? 2.8 : 1.8} fill="#C1D0EF"><title>{labels[index] || `Snapshot ${index + 1}`}: {format(point.value)}</title></circle>)}
+      </svg>
+      <div className="ops-chart-foot"><span>{labels[0] ? new Date(labels[0]).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric' }) : 'Oldest snapshot'}</span><span>{labels[labels.length - 1] ? new Date(labels[labels.length - 1]).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric' }) : 'Latest snapshot'}</span></div>
+    </> : <p className="ops-footnote">No history yet. Snapshots appear after successful database checks.</p>}
+  </div>;
+}
+
 export default function DatabaseAiCenter({ request, dashboardKey }: { request: Request; dashboardKey: string }) {
   const [overview, setOverview] = useState<DbOverview | null>(null);
   const [tables, setTables] = useState<TableInfo[]>([]);
@@ -256,7 +283,29 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
         <div className="ops-status-row"><span>Earliest snapshot</span><b>{new Date(history[0].captured_at).toLocaleString()}</b></div>
         <div className="ops-status-row"><span>Latest snapshot</span><b>{new Date(history[history.length - 1].captured_at).toLocaleString()}</b></div>
         <div className="ops-status-row"><span>Recorded size change</span><b>{formatSignedBytes(Number(history[history.length - 1].database_size_bytes) - Number(history[0].database_size_bytes))}</b></div>
+        <div className="ops-chart-grid">
+          <TrendChart title="Database size" values={history.map(item => Number(item.database_size_bytes) || 0)} labels={history.map(item => item.captured_at)} format={formatBytes} />
+          <TrendChart title="Active connections" values={history.map(item => Number(item.active_connections) || 0)} labels={history.map(item => item.captured_at)} />
+        </div>
       </> : <p className="ops-footnote">No snapshots recorded yet. Refresh the database status while the database is reachable to start history.</p>}
+      {db?.reachable && db.largest_tables?.length ? <div className="ops-table-size-chart">
+        <h4 className="ops-subheading">Largest tables · size breakdown</h4>
+        {db.largest_tables.slice(0, 5).map(table => {
+          const total = Math.max(1, Number(table.total_size_bytes) || 0);
+          const heap = Math.max(0, Number(table.table_size_bytes) || 0);
+          const indexes = Math.max(0, Number(table.index_size_bytes) || 0);
+          const auxiliary = Math.max(0, Number(table.toast_and_aux_size_bytes) || 0);
+          return <div className="ops-size-row" key={table.table}>
+            <div className="ops-size-label"><span>{table.table}</span><b>{formatBytes(total)}</b></div>
+            <div className="ops-size-stack" role="img" aria-label={`${table.table}: table ${formatBytes(heap)}, indexes ${formatBytes(indexes)}, auxiliary ${formatBytes(auxiliary)}`}>
+              <span className="ops-size-heap" style={{ width: `${Math.min(100, heap / total * 100)}%` }} />
+              <span className="ops-size-index" style={{ width: `${Math.min(100, indexes / total * 100)}%` }} />
+              <span className="ops-size-aux" style={{ width: `${Math.min(100, auxiliary / total * 100)}%` }} />
+            </div>
+          </div>;
+        })}
+        <div className="ops-chart-legend"><span><i className="is-heap"/>Table data</span><span><i className="is-index"/>Indexes</span><span><i className="is-aux"/>Auxiliary</span></div>
+      </div> : null}
       <h4 className="ops-subheading">Fastest-growing tables (30 days)</h4>
       {tableGrowth.length ? tableGrowth.slice(0, 8).map(item => <div className="ops-status-row" key={item.table}><span>{item.table}<small className="ops-table-meta">{formatBytes(item.first_size_bytes)} → {formatBytes(item.latest_size_bytes)}</small></span><b>{formatSignedBytes(Number(item.growth_bytes))}</b></div>) : <p className="ops-footnote">Growth rankings appear after at least two snapshots.</p>}
     </section>
