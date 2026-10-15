@@ -51,8 +51,8 @@ type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
 const PROVIDERS: Array<{ id: ProviderId; label: string; model: string }> = [
   { id: 'groq', label: 'Groq', model: 'openai/gpt-oss-20b' },
   { id: 'openai', label: 'OpenAI', model: 'gpt-4o-mini' },
-  { id: 'gemini', label: 'Google Gemini', model: 'gemini-2.5-flash' },
-  { id: 'anthropic', label: 'Anthropic', model: 'claude-3-5-haiku-latest' },
+  { id: 'gemini', label: 'Google Gemini', model: 'gemini-3.8-flash' },
+  { id: 'anthropic', label: 'Anthropic', model: 'claude-haiku-4-5' },
 ];
 
 function formatBytes(value?: number | string) {
