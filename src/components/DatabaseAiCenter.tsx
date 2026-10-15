@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import './DatabaseAiCenter.css';
 import {
   Activity, AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight,
   Cpu, Database, KeyRound, RefreshCw, ShieldCheck, Trash2, Zap,
