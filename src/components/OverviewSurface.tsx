@@ -76,6 +76,23 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   const queuePercent = numeric(traffic.queuePercent);
   const sends = numeric(traffic.globalSendsLastMinute);
   const trafficMode = typeof traffic.mode === 'string' ? traffic.mode : null;
+  const delivery24h = traffic.delivery24h && typeof traffic.delivery24h === 'object'
+    ? traffic.delivery24h as Record<string, unknown>
+    : {};
+  const deliveryBuckets = Array.isArray(delivery24h.history)
+    ? delivery24h.history.flatMap(item => {
+        if (!item || typeof item !== 'object') return [];
+        const bucket = item as Record<string, unknown>;
+        if (typeof bucket.bucket !== 'string') return [];
+        return [{
+          bucket: bucket.bucket,
+          sent: numeric(bucket.sent) ?? 0,
+          failed: numeric(bucket.failed) ?? 0,
+        }];
+      })
+    : [];
+  const sent24h = numeric(delivery24h.totalSent24h);
+  const failed24h = numeric(delivery24h.totalFailed24h);
 
   useEffect(() => {
     if (!runtime?.traffic) return;
@@ -215,9 +232,10 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Recent Messenger send queue depth"><polyline points={chartPoints(queueValues, Math.max(1, ...(queueValues.length ? queueValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-white/70" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
               </div>
               <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-white/55">Delivery outcomes · cumulative</span><span className="text-[9px] text-white/45">{latestSends === null ? '—' : `${count(latestSends)} sends/min now`}</span></div>
-                <div className="mt-2 flex flex-wrap gap-3 text-[9px]"><span className="text-emerald-200/80">● Successful {latestSent === null ? '—' : count(latestSent)}</span><span className="text-rose-200/80">● Failed {latestFailed === null ? '—' : count(latestFailed)}</span></div>
-                {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Cumulative successful and failed Messenger sends"><polyline points={chartPoints(sentValues, Math.max(1, ...(sentValues.length ? sentValues : [1]), ...(failedValues.length ? failedValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-emerald-200/90" strokeLinecap="round" strokeLinejoin="round" /><polyline points={chartPoints(failedValues, Math.max(1, ...(sentValues.length ? sentValues : [1]), ...(failedValues.length ? failedValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-rose-300/90" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-white/55">Hourly delivery outcomes · 24h</span><span className="text-[9px] text-white/45">{sent24h === null || failed24h === null ? 'History unavailable' : `${count(sent24h + failed24h)} total outcomes`}</span></div>
+                <div className="mt-2 flex flex-wrap gap-3 text-[9px]"><span className="text-emerald-200/80">● Sent {sent24h === null ? '—' : count(sent24h)}</span><span className="text-rose-200/80">● Failed {failed24h === null ? '—' : count(failed24h)}</span></div>
+                {deliveryBuckets.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Hourly successful and failed Messenger sends over the last 24 hours"><polyline points={chartPoints(deliveryBuckets.map(item => item.sent), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-emerald-200/90" strokeLinecap="round" strokeLinejoin="round" /><polyline points={chartPoints(deliveryBuckets.map(item => item.failed), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-rose-300/90" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Waiting for delivery history…</p>}
+                <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · current process memory only` : 'Delivery history is not available from this bot version.'}</p>
               </div>
             </div>
           </>
