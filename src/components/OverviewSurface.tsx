@@ -104,6 +104,14 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   } else if (apiReady && runtime?.database == null) {
     issues.push({ title: 'Database status is unknown', detail: 'The health endpoint did not confirm a database check. Verify the bot logs and health response.' });
   }
+  const watchdog = runtime?.watchdog || {};
+  const watchdogMode = typeof watchdog.mode === 'string' ? watchdog.mode : trafficMode;
+  if (apiReady && (watchdog.ok === false || watchdogMode === 'critical' || watchdogMode === 'degraded')) {
+    issues.push({ title: 'Bot watchdog reports reduced health', detail: `Current watchdog mode: ${watchdogMode || 'unavailable'}. Check Bot Health for event-loop, Messenger connection, and recovery diagnostics.` });
+  }
+  if (apiReady && numeric(traffic.totalFailed) !== null && (numeric(traffic.totalFailed) ?? 0) > 0) {
+    issues.push({ title: 'Messenger send failures recorded', detail: `${count(numeric(traffic.totalFailed))} failed send callbacks have been recorded during this process run. Check recent bot logs for the cause.` });
+  }
   if (apiReady && runtime?.traffic && queuePercent !== null && queuePercent >= 80) {
     issues.push({ title: 'Messenger send queue is under pressure', detail: `The outgoing queue is at ${queuePercent}% capacity. Check traffic controls and recent send errors.` });
   }
