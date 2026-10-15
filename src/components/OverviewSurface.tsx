@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -23,9 +24,21 @@ type Props = {
   onRefresh: () => void;
 };
 
+type TrafficSample = {
+  at: number;
+  queue: number;
+  sends: number;
+};
+
 function count(value: number | string | null | undefined) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed.toLocaleString() : '—';
+}
+
+function numeric(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
 function memory(value: number | undefined) {
@@ -41,7 +54,38 @@ function when(value: string | number | undefined) {
   return Number.isNaN(date.getTime()) ? 'Time unavailable' : date.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 }
 
+function chartPoints(values: number[], maxValue: number) {
+  if (!values.length) return '';
+  const width = 600;
+  const height = 100;
+  const pad = 8;
+  return values.map((value, index) => {
+    const x = values.length === 1 ? width / 2 : pad + index * (width - pad * 2) / (values.length - 1);
+    const y = height - pad - (Math.max(0, value) / Math.max(1, maxValue)) * (height - pad * 2);
+    return x.toFixed(1) + ',' + y.toFixed(1);
+  }).join(' ');
+}
+
 export default function OverviewSurface({ state, runtime, snapshot, apiReady, events, onNavigate, onRefresh }: Props) {
+  const [trafficHistory, setTrafficHistory] = useState<TrafficSample[]>([]);
+  const traffic = runtime?.traffic || {};
+  const queue = numeric(traffic.queue);
+  const queueMax = numeric(traffic.queueMax);
+  const queuePercent = numeric(traffic.queuePercent);
+  const sends = numeric(traffic.globalSendsLastMinute);
+  const sendLimit = numeric(traffic.globalLimit);
+  const trafficMode = typeof traffic.mode === 'string' ? traffic.mode : null;
+
+  useEffect(() => {
+    if (!runtime?.traffic) return;
+    const next: TrafficSample = {
+      at: Date.now(),
+      queue: numeric(runtime.traffic.queue) ?? 0,
+      sends: numeric(runtime.traffic.globalSendsLastMinute) ?? 0,
+    };
+    setTrafficHistory(previous => [...previous, next].slice(-12));
+  }, [runtime?.traffic]);
+
   const issues: Array<{ title: string; detail: string }> = [];
   if (apiReady && !state.facebook_connected) {
     issues.push({ title: 'Messenger is disconnected', detail: 'Open Messenger to inspect the session or request a reconnect.' });
@@ -51,6 +95,17 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   }
   if (apiReady && runtime?.database === false) {
     issues.push({ title: 'Database health check failed', detail: 'Check Bot Health and the server logs before changing settings.' });
+  } else if (apiReady && runtime?.database == null) {
+    issues.push({ title: 'Database status is unknown', detail: 'The health endpoint did not confirm a database check. Verify the bot logs and health response.' });
+  }
+  if (apiReady && runtime?.traffic && queuePercent !== null && queuePercent >= 80) {
+    issues.push({ title: 'Messenger send queue is under pressure', detail: `The outgoing queue is at ${queuePercent}% capacity. Check traffic controls and recent send errors.` });
+  }
+  if (apiReady && snapshot?.generated_at) {
+    const snapshotTime = new Date(snapshot.generated_at).getTime();
+    if (Number.isFinite(snapshotTime) && Date.now() - snapshotTime > 15 * 60 * 1000) {
+      issues.push({ title: 'Database snapshot is stale', detail: 'The latest snapshot is over 15 minutes old. Refresh and check the dashboard API if it stays stale.' });
+    }
   }
   if (apiReady && state.login_error) {
     issues.push({ title: 'Latest session error', detail: state.login_error });
@@ -62,6 +117,11 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
     { label: 'Process memory', value: memory(runtime?.memory?.rss), icon: Activity, detail: 'Resident memory (RSS)' },
     { label: 'Recent events', value: apiReady ? count(events.length) : '—', icon: MessageCircle, detail: 'Events currently loaded' },
   ];
+
+  const queueValues = trafficHistory.map(sample => sample.queue);
+  const sendValues = trafficHistory.map(sample => sample.sends);
+  const latestQueue = queueValues.length ? queueValues[queueValues.length - 1] : null;
+  const latestSends = sendValues.length ? sendValues[sendValues.length - 1] : null;
 
   return (
     <section className="command-surface mb-4 overflow-hidden" aria-label="Operational overview">
@@ -94,6 +154,57 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
             <p className="mt-1 text-[10px] text-white/30">{detail}</p>
           </div>
         ))}
+      </div>
+
+      <div className="mt-4 rounded-xl border border-white/[.07] bg-black/10 p-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] uppercase tracking-[.18em] text-white/35">MESSENGER TRAFFIC</p>
+            <h3 className="mt-1 text-sm font-medium text-white/80">Send queue and throughput</h3>
+            <p className="mt-1 text-[10px] text-white/35">Live runtime samples · last 12 checks. Throughput is sends per minute, not a delivery-success count.</p>
+          </div>
+          <span className={queuePercent !== null && queuePercent >= 80 ? 'rounded-full border border-amber-200/20 bg-amber-200/[.06] px-2.5 py-1 text-[9px] text-amber-200/80' : 'rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1 text-[9px] text-white/50'}>
+            {trafficMode ? `MODE: ${trafficMode.toUpperCase()}` : 'TRAFFIC STATUS'}
+          </span>
+        </div>
+        {runtime?.traffic ? (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+              <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Queued</p>
+                <p className="mt-1 text-lg font-semibold text-white/80">{queue === null ? '—' : count(queue)}</p>
+                <p className="text-[10px] text-white/30">{queueMax === null ? 'Queue capacity unavailable' : `of ${count(queueMax)} slots`}</p>
+              </div>
+              <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Queue capacity</p>
+                <p className="mt-1 text-lg font-semibold text-white/80">{queuePercent === null ? '—' : `${queuePercent}%`}</p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${queuePercent !== null && queuePercent >= 80 ? 'bg-amber-300/70' : 'bg-white/45'}`} style={{ width: `${Math.min(100, Math.max(0, queuePercent ?? 0))}%` }} /></div>
+              </div>
+              <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Sends · last minute</p>
+                <p className="mt-1 text-lg font-semibold text-white/80">{sends === null ? '—' : count(sends)}</p>
+                <p className="text-[10px] text-white/30">{sendLimit === null ? 'Rate limit unavailable' : `limit ${count(sendLimit)} / min`}</p>
+              </div>
+              <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Recent queue peak</p>
+                <p className="mt-1 text-lg font-semibold text-white/80">{queueValues.length ? count(Math.max(...queueValues)) : '—'}</p>
+                <p className="text-[10px] text-white/30">Across sampled checks</p>
+              </div>
+            </div>
+            <div className="mt-3 grid gap-3 lg:grid-cols-2">
+              <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
+                <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-white/55">Queue depth</span><span className="text-[10px] text-white/70">{latestQueue === null ? '—' : count(latestQueue)}</span></div>
+                {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Recent Messenger send queue depth"><polyline points={chartPoints(queueValues, Math.max(1, ...(queueValues.length ? queueValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-white/70" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
+              </div>
+              <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
+                <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-white/55">Sends per minute</span><span className="text-[10px] text-white/70">{latestSends === null ? '—' : count(latestSends)}</span></div>
+                {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Recent Messenger sends per minute"><polyline points={chartPoints(sendValues, Math.max(1, ...(sendValues.length ? sendValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-sky-300/80" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
+              </div>
+            </div>
+          </>
+        ) : (
+          <p className="mt-3 rounded-lg border border-white/[.06] bg-white/[.02] p-4 text-xs text-white/40">{apiReady ? 'Traffic telemetry is not available from the current health response.' : 'Connect the dashboard API to load traffic telemetry.'}</p>
+        )}
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-[1.15fr_.85fr]">
