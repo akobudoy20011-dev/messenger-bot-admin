@@ -75,7 +75,6 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   const queueMax = numeric(traffic.queueMax);
   const queuePercent = numeric(traffic.queuePercent);
   const sends = numeric(traffic.globalSendsLastMinute);
-  const sendLimit = numeric(traffic.globalLimit);
   const trafficMode = typeof traffic.mode === 'string' ? traffic.mode : null;
 
   useEffect(() => {
