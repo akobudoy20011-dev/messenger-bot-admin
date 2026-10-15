@@ -93,6 +93,9 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   if (apiReady && !state.bot_running) {
     issues.push({ title: 'Message handling is paused', detail: 'The process can be online while bot message handling is stopped.' });
   }
+  if (apiReady && runtime === null) {
+    issues.push({ title: 'Health telemetry is unavailable', detail: 'The dashboard API responded, but runtime diagnostics were not returned. Check the health endpoint and bot logs.' });
+  }
   if (apiReady && runtime?.database === false) {
     issues.push({ title: 'Database health check failed', detail: 'Check Bot Health and the server logs before changing settings.' });
   } else if (apiReady && runtime?.database == null) {
