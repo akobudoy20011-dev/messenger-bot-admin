@@ -208,7 +208,7 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
       {usage?.available ? <>
         <div className="ops-status-row"><span>Public network transfer (month)</span><b>{formatBytes(usage.publicNetworkTransferBytes)}</b></div>
         <div className="ops-status-row"><span>Private network transfer (month)</span><b>{formatBytes(usage.privateNetworkTransferBytes)}</b></div>
-        <div className="ops-status-row"><span>Storage metric (byte-months)</span><b>{formatBytes(usage.storageBytesMonth)}</b></div>
+        <div className="ops-status-row"><span>Storage usage (byte-hours)</span><b>{Number(usage.storageBytesMonth || 0).toLocaleString()} byte-hours</b></div>
         <div className="ops-status-row"><span>Compute unit seconds</span><b>{Number(usage.computeUnitSeconds || 0).toLocaleString()}</b></div>
       </> : <p className="ops-footnote">{usage?.message || 'Billed usage metrics are not available yet.'}</p>}
       <p className="ops-footnote">Neon usage data may lag by about 15 minutes. This panel refreshes only when opened or manually refreshed; it does not poll the database.</p>
