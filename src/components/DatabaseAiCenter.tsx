@@ -204,6 +204,10 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
       <div className="ops-status-row"><span>Public tables</span><b>{db?.reachable ? String(db.table_count ?? '—') : '—'}</b></div>
       <div className="ops-status-row"><span>Last check</span><b>{db?.checked_at ? new Date(db.checked_at).toLocaleString() : 'Not available'}</b></div>
       {!db?.reachable && db?.error && <p className="ops-health-error" role="status">{db.error}</p>}
+      {db?.reachable && Boolean(db.largest_tables?.length) && <>
+        <h4 className="ops-subheading">Largest tables</h4>
+        {db.largest_tables?.slice(0, 5).map(table => <div className="ops-status-row" key={table.table}><span>{table.table}<small className="ops-table-meta">{Number(table.estimated_rows || 0).toLocaleString()} estimated rows</small></span><b>{formatBytes(table.total_size_bytes)}</b></div>)}
+      </>}
       <h4 className="ops-subheading">Neon billed usage</h4>
       {usage?.available ? <>
         <div className="ops-status-row"><span>Public network transfer (month)</span><b>{formatBytes(usage.publicNetworkTransferBytes)}</b></div>
@@ -233,7 +237,7 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
       <div className="ops-status-row"><span>Stored configuration</span><b>{settings?.configured ? 'Encrypted settings present' : 'Using environment defaults until saved'}</b></div>
       <div className="ops-button-row">
         <button type="button" className="ops-button" onClick={() => void saveSettings()} disabled={saving || !dashboardKey || !model.trim()}><ShieldCheck size={14}/>{saving ? 'Saving…' : 'Save settings'}</button>
-        <button type="button" className="ops-button ops-button-muted" onClick={() => void testProvider()} disabled={testing || saving || !settings?.configured}><Zap size={14}/>{testing ? 'Testing…' : 'Test provider'}</button>
+        <button type="button" className="ops-button ops-button-muted" onClick={() => void testProvider()} disabled={testing || saving || !settings?.configured || !selectedProviderStatus?.configured}><Zap size={14}/>{testing ? 'Testing…' : 'Test provider'}</button>
         <button type="button" className="ops-button ops-button-muted" onClick={() => void clearKey()} disabled={saving || !selectedProviderStatus?.configured}><Trash2 size={14}/> Clear key</button>
       </div>
       <p className="ops-footnote"><KeyRound size={12} style={{ display: 'inline', verticalAlign: 'middle' }}/> Keys are encrypted server-side with AES-256-GCM. The encryption key stays in Render environment variables; keys are never returned to this page or saved in browser storage.</p>
