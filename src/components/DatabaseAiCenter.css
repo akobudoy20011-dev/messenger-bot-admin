@@ -20,3 +20,23 @@
 .ops-database-ai .ops-table-list .ops-button-row { gap: 6px; }
 .ops-database-ai .ops-table-list .ops-button { padding: 6px 9px; font-size: 11px; }
 .ops-database-ai .ops-data-table td { font-variant-numeric: tabular-nums; }
+
+.ops-database-ai .ops-chart-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+.ops-database-ai .ops-chart { min-width: 0; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; background: rgba(0,0,0,.12); padding: 12px; }
+.ops-database-ai .ops-chart-head, .ops-database-ai .ops-size-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: rgba(255,255,255,.55); font-size: 11px; }
+.ops-database-ai .ops-chart-head b, .ops-database-ai .ops-size-label b { color: rgba(255,255,255,.85); font-variant-numeric: tabular-nums; }
+.ops-database-ai .ops-chart svg { display: block; margin-top: 8px; color: white; }
+.ops-database-ai .ops-chart-foot { display: flex; justify-content: space-between; gap: 8px; color: rgba(255,255,255,.32); font-size: 9px; }
+.ops-database-ai .ops-table-size-chart { margin-top: 14px; }
+.ops-database-ai .ops-size-row { margin-top: 10px; }
+.ops-database-ai .ops-size-stack { display: flex; overflow: hidden; height: 8px; margin-top: 6px; border-radius: 99px; background: rgba(255,255,255,.06); }
+.ops-database-ai .ops-size-stack span { display: block; height: 100%; }
+.ops-database-ai .ops-size-heap { background: #91A8D0; }
+.ops-database-ai .ops-size-index { background: #B9829B; }
+.ops-database-ai .ops-size-aux { background: #B8AD86; }
+.ops-database-ai .ops-chart-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; color: rgba(255,255,255,.4); font-size: 10px; }
+.ops-database-ai .ops-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ops-database-ai .ops-chart-legend i { width: 7px; height: 7px; border-radius: 2px; display: inline-block; }
+.ops-database-ai .ops-chart-legend .is-heap { background: #91A8D0; }
+.ops-database-ai .ops-chart-legend .is-index { background: #B9829B; }
+.ops-database-ai .ops-chart-legend .is-aux { background: #B8AD86; }
