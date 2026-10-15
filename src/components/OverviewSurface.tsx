@@ -28,6 +28,8 @@ type TrafficSample = {
   at: number;
   queue: number;
   sends: number;
+  sent: number;
+  failed: number;
 };
 
 function count(value: number | string | null | undefined) {
@@ -82,6 +84,8 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
       at: Date.now(),
       queue: numeric(runtime.traffic.queue) ?? 0,
       sends: numeric(runtime.traffic.globalSendsLastMinute) ?? 0,
+      sent: numeric(runtime.traffic.totalSent) ?? 0,
+      failed: numeric(runtime.traffic.totalFailed) ?? 0,
     };
     setTrafficHistory(previous => [...previous, next].slice(-12));
   }, [runtime?.traffic]);
@@ -123,8 +127,12 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
 
   const queueValues = trafficHistory.map(sample => sample.queue);
   const sendValues = trafficHistory.map(sample => sample.sends);
+  const sentValues = trafficHistory.map(sample => sample.sent);
+  const failedValues = trafficHistory.map(sample => sample.failed);
   const latestQueue = queueValues.length ? queueValues[queueValues.length - 1] : null;
   const latestSends = sendValues.length ? sendValues[sendValues.length - 1] : null;
+  const latestSent = sentValues.length ? sentValues[sentValues.length - 1] : numeric(traffic.totalSent);
+  const latestFailed = failedValues.length ? failedValues[failedValues.length - 1] : numeric(traffic.totalFailed);
 
   return (
     <section className="command-surface mb-4 overflow-hidden" aria-label="Operational overview">
@@ -164,7 +172,7 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
           <div>
             <p className="text-[9px] uppercase tracking-[.18em] text-white/35">MESSENGER TRAFFIC</p>
             <h3 className="mt-1 text-sm font-medium text-white/80">Send queue and throughput</h3>
-            <p className="mt-1 text-[10px] text-white/35">Live runtime samples · last 12 checks. Throughput is sends per minute, not a delivery-success count.</p>
+            <p className="mt-1 text-[10px] text-white/35">Live runtime samples · last 12 checks. Sent and failed totals come from the bot's send callbacks and reset when the bot process restarts.</p>
           </div>
           <span className={queuePercent !== null && queuePercent >= 80 ? 'rounded-full border border-amber-200/20 bg-amber-200/[.06] px-2.5 py-1 text-[9px] text-amber-200/80' : 'rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1 text-[9px] text-white/50'}>
             {trafficMode ? `MODE: ${trafficMode.toUpperCase()}` : 'TRAFFIC STATUS'}
@@ -184,14 +192,14 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full ${queuePercent !== null && queuePercent >= 80 ? 'bg-amber-300/70' : 'bg-white/45'}`} style={{ width: `${Math.min(100, Math.max(0, queuePercent ?? 0))}%` }} /></div>
               </div>
               <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
-                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Sends · last minute</p>
-                <p className="mt-1 text-lg font-semibold text-white/80">{sends === null ? '—' : count(sends)}</p>
-                <p className="text-[10px] text-white/30">{sendLimit === null ? 'Rate limit unavailable' : `limit ${count(sendLimit)} / min`}</p>
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Successful sends</p>
+                <p className="mt-1 text-lg font-semibold text-emerald-200/90">{latestSent === null ? '—' : count(latestSent)}</p>
+                <p className="text-[10px] text-white/30">Cumulative this process run</p>
               </div>
               <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
-                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Recent queue peak</p>
-                <p className="mt-1 text-lg font-semibold text-white/80">{queueValues.length ? count(Math.max(...queueValues)) : '—'}</p>
-                <p className="text-[10px] text-white/30">Across sampled checks</p>
+                <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Failed sends</p>
+                <p className="mt-1 text-lg font-semibold text-rose-200/90">{latestFailed === null ? '—' : count(latestFailed)}</p>
+                <p className="text-[10px] text-white/30">Cumulative this process run</p>
               </div>
             </div>
             <div className="mt-3 grid gap-3 lg:grid-cols-2">
@@ -200,8 +208,9 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Recent Messenger send queue depth"><polyline points={chartPoints(queueValues, Math.max(1, ...(queueValues.length ? queueValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-white/70" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
               </div>
               <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
-                <div className="flex items-center justify-between gap-2"><span className="text-[10px] text-white/55">Sends per minute</span><span className="text-[10px] text-white/70">{latestSends === null ? '—' : count(latestSends)}</span></div>
-                {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Recent Messenger sends per minute"><polyline points={chartPoints(sendValues, Math.max(1, ...(sendValues.length ? sendValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-sky-300/80" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
+                <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-white/55">Delivery outcomes · cumulative</span><span className="text-[9px] text-white/45">{latestSends === null ? '—' : `${count(latestSends)} sends/min now`}</span></div>
+                <div className="mt-2 flex flex-wrap gap-3 text-[9px]"><span className="text-emerald-200/80">● Successful {latestSent === null ? '—' : count(latestSent)}</span><span className="text-rose-200/80">● Failed {latestFailed === null ? '—' : count(latestFailed)}</span></div>
+                {trafficHistory.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Cumulative successful and failed Messenger sends"><polyline points={chartPoints(sentValues, Math.max(1, ...(sentValues.length ? sentValues : [1]), ...(failedValues.length ? failedValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-emerald-200/90" strokeLinecap="round" strokeLinejoin="round" /><polyline points={chartPoints(failedValues, Math.max(1, ...(sentValues.length ? sentValues : [1]), ...(failedValues.length ? failedValues : [1])))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-rose-300/90" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Collecting samples…</p>}
               </div>
             </div>
           </>
