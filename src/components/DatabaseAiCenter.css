@@ -1,0 +1,16 @@
+.ops-database-ai {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.ops-database-ai > .ops-panel { min-width: 0; overflow: hidden; }
+.ops-database-ai .ops-table-list { display: grid; gap: 6px; max-height: 360px; overflow: auto; }
+.ops-database-ai .ops-table-meta { display: block; margin-top: 3px; opacity: .65; font-size: 11px; }
+.ops-database-ai .ops-subheading { margin: 18px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.ops-database-ai .ops-table-scroll { width: 100%; max-height: 420px; overflow: auto; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; }
+.ops-database-ai .ops-data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.ops-database-ai .ops-data-table th, .ops-database-ai .ops-data-table td { padding: 8px 10px; max-width: 260px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.ops-database-ai .ops-data-table th { position: sticky; top: 0; z-index: 1; background: #17191d; color: rgba(255,255,255,.8); }
+.ops-database-ai .ops-data-table td span { display: block; max-height: 100px; overflow: auto; white-space: pre-wrap; }
+@media (max-width: 900px) { .ops-database-ai { grid-template-columns: minmax(0, 1fr); } }
