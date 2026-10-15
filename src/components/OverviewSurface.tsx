@@ -238,6 +238,19 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · current process memory only` : 'Delivery history is not available from this bot version.'}</p>
               </div>
             </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+              {[
+                { label: 'Delayed', value: numeric(traffic.totalDelayed) },
+                { label: 'Suppressed', value: numeric(traffic.totalSuppressed) },
+                { label: 'Rejected', value: numeric(traffic.totalRejected) },
+                { label: 'Duplicates blocked', value: numeric(traffic.duplicateBlocked) },
+              ].map(item => (
+                <div key={item.label} className="rounded-lg border border-white/[.06] bg-white/[.02] px-3 py-2">
+                  <p className="text-[9px] uppercase tracking-[.1em] text-white/35">{item.label}</p>
+                  <p className="mt-1 text-sm font-semibold text-white/75">{item.value === null ? '—' : count(item.value)}</p>
+                </div>
+              ))}
+            </div>
           </>
         ) : (
           <p className="mt-3 rounded-lg border border-white/[.06] bg-white/[.02] p-4 text-xs text-white/40">{apiReady ? 'Traffic telemetry is not available from the current health response.' : 'Connect the dashboard API to load traffic telemetry.'}</p>
