@@ -813,7 +813,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>System overview</h2><p>Live bot controls, infrastructure telemetry, and operational status.</p></div>
+      <div><p className="ops-eyebrow">CONTROL CENTER</p><h2>Control center</h2><p>Bot controls, system status, and preferences in one place.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -830,6 +830,21 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     <div className="ops-feature-grid">
       {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div className="ops-bot-tools-grid">
+      <Panel title="Reaction engine" eyebrow="REACTION ENGINE" icon={Smile}>
+        <p className="ops-copy">Control automatic reactions for owner and ECLIPSE messages. Changes are saved to PostgreSQL and loaded again when the bot restarts.</p>
+        <div className="ops-reaction-grid">
+          <label className="ops-check"><input type="checkbox" checked={reactionConfig.owner_messages} onChange={e => setReactionConfig(p => ({...p, owner_messages:e.target.checked}))}/> Owner messages</label>
+          <label className="ops-check"><input type="checkbox" checked={reactionConfig.eclipse_messages} onChange={e => setReactionConfig(p => ({...p, eclipse_messages:e.target.checked}))}/> ECLIPSE messages</label>
+        </div>
+        <label className="ops-label">Reaction
+          <select value={reactionConfig.reaction} onChange={e => setReactionConfig(p => ({...p, reaction:e.target.value}))}>
+            {['😆','😂','🤣','😭','💀','❤️','🔥','👍','😮','😢','😡'].map(emoji => <option key={emoji} value={emoji}>{emoji}</option>)}
+          </select>
+        </label>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
+        <p className="ops-footnote">{reactionSyncStatus}</p>
+      </Panel>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
         <div className="ops-setnn-modes" role="group" aria-label="SetNN mode">
@@ -838,6 +853,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           <button type="button" className={setNNMode === 'remove' ? 'active' : ''} aria-pressed={setNNMode === 'remove'} onClick={() => setSetNNMode('remove')}>Remove</button>
         </div>
       </section>
+      </div>
 
 {setNNMode === 'mass' && <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
         <p className="ops-copy">Change the nickname for members of the selected Messenger group.</p>
@@ -1046,9 +1062,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       </div>
       <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
-      <Panel title="Reaction engine" eyebrow="MESSENGER / BANAT" icon={Smile}>
-        <p className="ops-copy">Choose which allowed ECLIPSE messages receive a reaction. The selection is stored on the bot and survives dashboard/browser changes and bot restarts.</p>
-        <div className="grid gap-2 md:grid-cols-2">
+<Panel title="Reaction engine" eyebrow="REACTION ENGINE" icon={Smile}>
+        <p className="ops-copy">Control automatic reactions for owner and ECLIPSE messages. Changes are saved to PostgreSQL and loaded again when the bot restarts.</p>
+        <div className="ops-reaction-grid">
           <label className="ops-check"><input type="checkbox" checked={reactionConfig.owner_messages} onChange={e => setReactionConfig(p => ({...p, owner_messages:e.target.checked}))}/> Owner messages</label>
           <label className="ops-check"><input type="checkbox" checked={reactionConfig.eclipse_messages} onChange={e => setReactionConfig(p => ({...p, eclipse_messages:e.target.checked}))}/> ECLIPSE messages</label>
         </div>
@@ -1060,8 +1076,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
         <p className="ops-footnote">{reactionSyncStatus}</p>
       </Panel>
-
-      <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
+            <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
         <p className="ops-copy">Adjust background shading, panel transparency, and accent color for this browser.</p>
         <label className="ops-label">Background darkness <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
