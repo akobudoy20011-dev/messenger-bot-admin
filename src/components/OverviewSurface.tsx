@@ -93,7 +93,6 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
     : [];
   const sent24h = numeric(delivery24h.totalSent24h);
   const failed24h = numeric(delivery24h.totalFailed24h);
-  const deliverySource = typeof delivery24h.source === 'string' ? delivery24h.source : 'process-memory';
   const failureCodes = delivery24h.failure_codes && typeof delivery24h.failure_codes === 'object'
     ? Object.entries(delivery24h.failure_codes as Record<string, unknown>)
         .map(([code, value]) => ({ code, count: numeric(value) ?? 0 }))
@@ -255,7 +254,7 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-white/55">Hourly delivery outcomes · 24h</span><span className="text-[9px] text-white/45">{sent24h === null || failed24h === null ? 'History unavailable' : `${count(sent24h + failed24h)} total outcomes`}</span></div>
                 <div className="mt-2 flex flex-wrap gap-3 text-[9px]"><span className="text-emerald-200/80">● Sent {sent24h === null ? '—' : count(sent24h)}</span><span className="text-rose-200/80">● Failed {failed24h === null ? '—' : count(failed24h)}</span></div>
                 {deliveryBuckets.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Hourly successful and failed Messenger sends over the last 24 hours"><polyline points={chartPoints(deliveryBuckets.map(item => item.sent), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-emerald-200/90" strokeLinecap="round" strokeLinejoin="round" /><polyline points={chartPoints(deliveryBuckets.map(item => item.failed), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-rose-300/90" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Waiting for delivery history…</p>}
-                <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · persistent history when available` : 'Delivery history is not available from this bot version.'}</p>
+                <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · {deliverySource === 'postgresql' ? 'persistent history' : 'process-memory fallback'}` : 'Delivery history is not available from this bot version.'}</p>
               </div>
             </div>
             {failureCodes.length > 0 || recentFailures.length > 0 ? (
