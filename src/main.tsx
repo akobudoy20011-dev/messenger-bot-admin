@@ -10,6 +10,7 @@ import './operations-hub.css';
 import './ops-dark-skin.css';
 import './eclipse-dark-final.css';
 import './readable.css'; // Keep readability overrides last in the stylesheet cascade.
+import './ec.css'; // Final ECLIPSE OPS visual layer — intentionally loaded last.
 
 
 class DashboardErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
