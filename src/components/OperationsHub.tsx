@@ -813,7 +813,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">OPERATIONS / CONTROL</p><h2>Control center</h2><p>Bot controls, system status, and preferences in one place.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>System overview</h2><p>Live bot controls, infrastructure telemetry, and operational status.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
