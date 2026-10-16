@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, Archive, Check, Clock3, Command,
-  Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Square, Users
+  Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Smile, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
 import DashboardModerationActions from './DashboardModerationActions';
@@ -107,6 +107,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
+  const [reactionConfig, setReactionConfig] = useState({ owner_messages: true, eclipse_messages: true, reaction: '😆' });
+  const [reactionSaved, setReactionSaved] = useState(false);
+  const [reactionSyncStatus, setReactionSyncStatus] = useState('Loading reaction engine settings…');
   const [saved, setSaved] = useState(false);
   const [appearanceSyncStatus, setAppearanceSyncStatus] = useState('Appearance is saved in this browser.');
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
@@ -537,6 +540,36 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [dashboardKey, request]);
+
+  useEffect(() => {
+    if (!dashboardKey || !API_URL) {
+      setReactionSyncStatus('Connect the bot API to manage the persistent reaction engine.');
+      return;
+    }
+    let cancelled = false;
+    void request('/api/dashboard/preferences/reaction').then(payload => {
+      if (cancelled) return;
+      if (payload.reaction && typeof payload.reaction === 'object') {
+        setReactionConfig({ owner_messages: payload.reaction.owner_messages !== false, eclipse_messages: payload.reaction.eclipse_messages !== false, reaction: String(payload.reaction.reaction || '😆') });
+        setReactionSyncStatus('Loaded from the bot database.');
+      } else setReactionSyncStatus('Using the default reaction engine settings.');
+    }).catch(error => { if (!cancelled) setReactionSyncStatus('Could not load reaction settings: ' + (error instanceof Error ? error.message : 'unknown error')); });
+    return () => { cancelled = true; };
+  }, [dashboardKey, request]);
+
+  const saveReactionConfig = async () => {
+    if (!dashboardKey || !API_URL) { setApiError('Connect the bot API before saving reaction settings.'); return; }
+    try {
+      const payload = await request('/api/dashboard/preferences/reaction', 'PUT', { reaction: reactionConfig });
+      if (payload.reaction) setReactionConfig({ owner_messages: payload.reaction.owner_messages !== false, eclipse_messages: payload.reaction.eclipse_messages !== false, reaction: String(payload.reaction.reaction || '😆') });
+      setReactionSaved(true);
+      setReactionSyncStatus('Saved to PostgreSQL and applied to the live bot.');
+      recordAudit('Reaction engine preferences saved');
+      window.setTimeout(() => setReactionSaved(false), 1800);
+    } catch (error) {
+      setReactionSyncStatus(error instanceof Error ? error.message : 'Could not save reaction settings.');
+    }
+  };
 
   useEffect(() => {
     if (!dashboardKey || !API_URL) {
@@ -1013,6 +1046,21 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       </div>
       <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <Panel title="Reaction engine" eyebrow="MESSENGER / BANAT" icon={Smile}>
+        <p className="ops-copy">Choose which allowed ECLIPSE messages receive a reaction. The selection is stored on the bot and survives dashboard/browser changes and bot restarts.</p>
+        <div className="grid gap-2 md:grid-cols-2">
+          <label className="ops-check"><input type="checkbox" checked={reactionConfig.owner_messages} onChange={e => setReactionConfig(p => ({...p, owner_messages:e.target.checked}))}/> Owner messages</label>
+          <label className="ops-check"><input type="checkbox" checked={reactionConfig.eclipse_messages} onChange={e => setReactionConfig(p => ({...p, eclipse_messages:e.target.checked}))}/> ECLIPSE messages</label>
+        </div>
+        <label className="ops-label">Reaction
+          <select value={reactionConfig.reaction} onChange={e => setReactionConfig(p => ({...p, reaction:e.target.value}))}>
+            {['😆','😂','🤣','😭','💀','❤️','🔥','👍','😮','😢','😡'].map(emoji => <option key={emoji} value={emoji}>{emoji}</option>)}
+          </select>
+        </label>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
+        <p className="ops-footnote">{reactionSyncStatus}</p>
+      </Panel>
+
       <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
         <p className="ops-copy">Adjust background shading, panel transparency, and accent color for this browser.</p>
         <label className="ops-label">Background darkness <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
