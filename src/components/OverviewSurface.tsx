@@ -93,6 +93,26 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
     : [];
   const sent24h = numeric(delivery24h.totalSent24h);
   const failed24h = numeric(delivery24h.totalFailed24h);
+  const deliverySource = typeof delivery24h.source === 'string' ? delivery24h.source : 'process-memory';
+  const failureCodes = delivery24h.failure_codes && typeof delivery24h.failure_codes === 'object'
+    ? Object.entries(delivery24h.failure_codes as Record<string, unknown>)
+        .map(([code, value]) => ({ code, count: numeric(value) ?? 0 }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5)
+    : [];
+  const recentFailures = Array.isArray(delivery24h.recent_failures)
+    ? delivery24h.recent_failures.flatMap(item => {
+        if (!item || typeof item !== 'object') return [];
+        const failure = item as Record<string, unknown>;
+        if (typeof failure.at !== 'string') return [];
+        return [{
+          at: failure.at,
+          code: typeof failure.code === 'string' ? failure.code : 'SEND_FAILED',
+          elapsed: numeric(failure.elapsed_ms) ?? 0,
+          attachment: Boolean(failure.attachment),
+        }];
+      }).slice(0, 5)
+    : [];
 
   useEffect(() => {
     if (!runtime?.traffic) return;
@@ -196,7 +216,7 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
           <div>
             <p className="text-[9px] uppercase tracking-[.18em] text-white/35">MESSENGER TRAFFIC</p>
             <h3 className="mt-1 text-sm font-medium text-white/80">Send queue and throughput</h3>
-            <p className="mt-1 text-[10px] text-white/35">Live runtime samples · last 12 checks. Sent and failed totals come from the bot's send callbacks and reset when the bot process restarts.</p>
+            <p className="mt-1 text-[10px] text-white/35">Live queue samples plus delivery outcomes persisted to PostgreSQL when available.</p>
           </div>
           <span className={queuePercent !== null && queuePercent >= 80 ? 'rounded-full border border-amber-200/20 bg-amber-200/[.06] px-2.5 py-1 text-[9px] text-amber-200/80' : 'rounded-full border border-white/10 bg-white/[.03] px-2.5 py-1 text-[9px] text-white/50'}>
             {trafficMode ? `MODE: ${trafficMode.toUpperCase()}` : 'TRAFFIC STATUS'}
@@ -235,9 +255,41 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] text-white/55">Hourly delivery outcomes · 24h</span><span className="text-[9px] text-white/45">{sent24h === null || failed24h === null ? 'History unavailable' : `${count(sent24h + failed24h)} total outcomes`}</span></div>
                 <div className="mt-2 flex flex-wrap gap-3 text-[9px]"><span className="text-emerald-200/80">● Sent {sent24h === null ? '—' : count(sent24h)}</span><span className="text-rose-200/80">● Failed {failed24h === null ? '—' : count(failed24h)}</span></div>
                 {deliveryBuckets.length > 1 ? <svg viewBox="0 0 600 100" preserveAspectRatio="none" className="mt-2 h-20 w-full overflow-visible" role="img" aria-label="Hourly successful and failed Messenger sends over the last 24 hours"><polyline points={chartPoints(deliveryBuckets.map(item => item.sent), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-emerald-200/90" strokeLinecap="round" strokeLinejoin="round" /><polyline points={chartPoints(deliveryBuckets.map(item => item.failed), Math.max(1, ...deliveryBuckets.map(item => Math.max(item.sent, item.failed))))} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" className="text-rose-300/90" strokeLinecap="round" strokeLinejoin="round" /></svg> : <p className="py-6 text-center text-[10px] text-white/30">Waiting for delivery history…</p>}
-                <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · current process memory only` : 'Delivery history is not available from this bot version.'}</p>
+                <p className="mt-1 text-[9px] text-white/30">{deliveryBuckets.length ? `${deliveryBuckets.length} hourly buckets · persistent history when available` : 'Delivery history is not available from this bot version.'}</p>
               </div>
             </div>
+            {failureCodes.length > 0 || recentFailures.length > 0 ? (
+              <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
+                  <p className="text-[10px] font-medium text-white/60">Top failure codes</p>
+                  {failureCodes.length ? (
+                    <div className="mt-2 space-y-2">
+                      {failureCodes.map(item => (
+                        <div key={item.code} className="flex items-center justify-between gap-3 text-[10px]">
+                          <span className="min-w-0 truncate text-rose-100/70">{item.code}</span>
+                          <span className="shrink-0 text-white/50">{count(item.count)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="mt-2 text-[10px] text-white/30">No failure codes recorded.</p>}
+                </div>
+                <div className="rounded-lg border border-white/[.06] bg-white/[.02] p-3">
+                  <p className="text-[10px] font-medium text-white/60">Recent failed sends</p>
+                  {recentFailures.length ? (
+                    <div className="mt-2 space-y-2">
+                      {recentFailures.map((item, index) => (
+                        <div key={item.at + item.code + index} className="flex items-start justify-between gap-3 text-[10px]">
+                          <div className="min-w-0">
+                            <p className="truncate text-rose-100/70">{item.code}</p>
+                            <p className="mt-0.5 text-white/30">{when(item.at)} · {item.elapsed} ms{item.attachment ? ' · attachment' : ''}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="mt-2 text-[10px] text-white/30">No recent failures recorded.</p>}
+                </div>
+              </div>
+            ) : null}
             <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
               {[
                 { label: 'Delayed', value: numeric(traffic.totalDelayed) },
