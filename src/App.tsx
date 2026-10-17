@@ -41,7 +41,7 @@ const BOT_CONFIG = {
   },
   B: {
     label: 'Bot B · Secondary',
-    apiUrl: String(import.meta.env.VITE_BOT_B_API || 'https://messenger-bot-admin-6wlf.onrender.com').replace(/\/$/, ''),
+    apiUrl: String(import.meta.env.VITE_BOT_B_API || '').replace(/\/$/, ''),
   },
 } as const;
 type BotId = keyof typeof BOT_CONFIG;
@@ -72,7 +72,7 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
       window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
       throw new Error('Dashboard key was rejected. Enter the current dashboard key to reconnect.');
     }
-    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
+    if (response.status === 404) { const envName = activeBotId() === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'; throw new Error(`The selected ${BOT_CONFIG[activeBotId()].label} API does not provide this route. Check ${envName} points to the bot's mess-bot service (not the dashboard URL), and deploy a compatible mess-bot revision.`); }
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
   return payload;
@@ -1452,7 +1452,7 @@ return (
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main</button>
               <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary</button>
             </div>
-            <p style={{ fontSize: 12, opacity: .65 }}>Selected service: {BOT_CONFIG[activeBot].apiUrl}</p>
+            <p style={{ fontSize: 12, opacity: .65 }}>Selected bot API: {BOT_CONFIG[activeBot].apiUrl || `Not configured — set ${activeBot === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'} in the dashboard service environment.`}</p>
             {apiError && <p className="deadpool-connection-error" role="alert">{apiError}</p>}
             <div className="deadpool-key-row">
               <input
@@ -1473,6 +1473,7 @@ return (
               />
               <button
                 className="deadpool-button"
+                disabled={!BOT_CONFIG[activeBot].apiUrl}
                 onClick={(event) => {
                   const input = event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null;
                   const value = input?.value.trim() || '';
@@ -1680,7 +1681,7 @@ return (
           </div>
 
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
-            <OperationsHub dashboardKey={dashboardKey} events={events} />
+            <OperationsHub key={activeBot} botId={activeBot} apiUrl={BOT_CONFIG[activeBot].apiUrl} dashboardKey={dashboardKey} events={events} />
           </div>
 
           </>
