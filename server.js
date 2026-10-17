@@ -99,11 +99,16 @@ async function proxyApi(req, res, url) {
     if (req.method === 'HEAD' || upstream.status === 204 || upstream.status === 304) res.end();
     else res.end(Buffer.from(await upstream.arrayBuffer()));
   } catch (error) {
+    const code = String(error?.cause?.code || error?.code || error?.name || 'UPSTREAM_ERROR');
+    const safeCode = /^(AbortError|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_HEADERS_TIMEOUT|TypeError)$/.test(code)
+      ? code
+      : 'UPSTREAM_ERROR';
+    console.error('[dashboard-proxy] Bot ' + botId + ' upstream request failed: ' + safeCode);
     json(res, 502, {
       ok: false,
-      error: error?.name === 'AbortError'
-        ? 'The selected bot API timed out. Check the service status and try again.'
-        : 'The dashboard could not reach the selected bot API.',
+      error: safeCode === 'AbortError' || safeCode === 'ETIMEDOUT' || safeCode === 'UND_ERR_CONNECT_TIMEOUT' || safeCode === 'UND_ERR_HEADERS_TIMEOUT'
+        ? 'The selected bot API timed out (' + safeCode + '). Check the service status and try again.'
+        : 'The dashboard could not reach the selected bot API (' + safeCode + ').',
     });
   } finally {
     clearTimeout(timeout);
