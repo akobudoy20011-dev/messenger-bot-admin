@@ -705,7 +705,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
         </div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
           <button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Refresh account status</button>
-          {Boolean(accountStatus?.lastEventAt) && <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span>}
+          {accountStatus?.lastEventAt ? <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span> : null}
         </div>
         {accountStatus?.lastError ? <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p> : null}
         <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
