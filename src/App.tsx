@@ -1038,10 +1038,10 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [activeBot, setActiveBot] = useState<BotId>(() => activeBotId());
+  const [activeBot] = useState<BotId>(() => activeBotId());
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
@@ -1501,6 +1501,26 @@ return (
               <span>{apiError}</span>
             </div>
           )}
+          {inspectorOpen && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="user-inspector-title">
+              <section className="deadpool-panel w-full max-w-3xl space-y-4" style={{ maxHeight: '88vh', overflowY: 'auto' }}>
+                <div className="deadpool-panel-head">
+                  <div><span>USER / RPG / MODERATION</span><h2 id="user-inspector-title">User inspector</h2></div>
+                  <button type="button" className="deadpool-secondary-button" onClick={() => setInspectorOpen(false)}>Close</button>
+                </div>
+                <form className="grid gap-3 md:grid-cols-2" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void inspectUser(); }}>
+                  <label className="block space-y-1 text-xs text-white/60">Thread ID
+                    <input className="deadpool-input w-full" value={inspectorThreadId} onChange={event => setInspectorThreadId(event.target.value)} required placeholder="Messenger thread ID" />
+                  </label>
+                  <label className="block space-y-1 text-xs text-white/60">Messenger user ID
+                    <input className="deadpool-input w-full" value={inspectorUserId} onChange={event => setInspectorUserId(event.target.value)} required placeholder="Messenger user ID" />
+                  </label>
+                  <div className="md:col-span-2"><button type="submit" className="deadpool-button" disabled={inspectorBusy}>{inspectorBusy ? 'INSPECTING…' : 'INSPECT USER'}</button></div>
+                </form>
+                {inspector && <div><p className="mb-2 text-xs text-white/55">Snapshot generated {formatDate(inspector.generated_at)}</p><pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] leading-5 text-white/70" style={{ maxHeight: '45vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(inspector, null, 2)}</pre></div>}
+              </section>
+            </div>
+          )}
 
           <div className="deadpool-panel" style={{ marginBottom: 16, padding: 12 }}>
             <div className="deadpool-panel-head">
@@ -1648,7 +1668,7 @@ return (
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
                 <button onClick={() => setActiveSection('overview')}>CLOSE</button>
               </div>
-              <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />
+              {activeSection === 'analytics' ? <AnalyticsSurface analytics={analytics} /> : <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />}
             </div>
           )}
 
@@ -1676,8 +1696,11 @@ return (
             />
           </div>
 
-          <div className="deadpool-events" style={{ display: workspace === 'overview' || workspace === 'activity' ? 'block' : 'none' }}>
+          <div className="deadpool-events" style={{ display: workspace === 'overview' ? 'block' : 'none' }}>
             <LiveEventFeed events={events.slice(0, 8)} />
+          </div>
+          <div style={{ display: workspace === 'activity' ? 'block' : 'none' }}>
+            <LogsPanel logs={logs} onClear={handleClearLogs} />
           </div>
 
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
