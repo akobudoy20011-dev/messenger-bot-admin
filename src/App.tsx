@@ -611,7 +611,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [nicknameValue, setNicknameValue] = useState('');
   const [nicknameScheduledAt, setNicknameScheduledAt] = useState('');
   const [nicknameBusy, setNicknameBusy] = useState(false);
-  const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;created_at:string}>>([]);
+  const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;scheduled_at?:string|null;attempts?:number;created_at:string}>>([]);
   const [groupArchived, setGroupArchived] = useState(false);
   const [groupNotes, setGroupNotes] = useState('');
   const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
@@ -934,7 +934,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
             <button type="submit" disabled={nicknameBusy || !selectedGroup || !nicknameTarget.trim()}>{nicknameBusy?'Submitting…':nicknameScheduledAt?'Schedule nickname job':'Apply nickname to selected group'}</button>
           </form>
           <button type="button" onClick={()=>void loadNicknameJobs()}>Refresh nickname job history</button>
-          {nicknameJobs.slice(0,8).map(job=><div key={job.job_id} style={{fontSize:11,opacity:.75,borderTop:'1px solid rgba(255,255,255,.08)',paddingTop:6}}>#{job.job_id} · {job.status} · group {job.thread_id} · member {job.target_user_id}{job.detail?' · '+job.detail:''}</div>)}
+          {nicknameJobs.slice(0,8).map(job=><div key={job.job_id} style={{fontSize:11,opacity:.75,borderTop:'1px solid rgba(255,255,255,.08)',paddingTop:6}}>#{job.job_id} · {job.status} · group {job.thread_id} · member {job.target_user_id}{job.scheduled_at?' · scheduled '+job.scheduled_at:''}{typeof job.attempts==='number'?' · attempts '+job.attempts:''}{job.detail?' · '+job.detail:''}</div>)}
         </section>
         {selectedGroup && <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
           <strong>Bot B Live Chat</strong>
