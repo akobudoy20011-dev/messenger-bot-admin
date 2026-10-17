@@ -3,6 +3,7 @@ import { ShieldAlert, UserMinus, Ban } from 'lucide-react';
 
 type Props = {
   apiUrl: string;
+  botId: 'A' | 'B';
   dashboardKey: string;
   threadId: string;
   members: Array<{ user_id: string; name: string }>;
@@ -11,7 +12,7 @@ type Props = {
 };
 
 export default function DashboardModerationActions({
-  apiUrl, dashboardKey, threadId, disabled = false, onComplete,
+  apiUrl, botId, dashboardKey, threadId, disabled = false, onComplete,
 }: Props) {
   const [targetId, setTargetId] = useState('');
   const [groupMembers, setGroupMembers] = useState<Array<{ user_id: string; name: string }>>([]);
@@ -39,7 +40,11 @@ export default function DashboardModerationActions({
     })
       .then(async response => {
         const payload = await response.json().catch(() => ({})) as { members?: Array<{ user_id: string; name: string }>; error?: string };
-        if (!response.ok) throw new Error(payload.error || 'Could not load members (' + response.status + ').');
+        if (!response.ok) {
+          if (response.status === 401 || response.status === 403) window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
+          if (response.status === 404) throw new Error(`Bot ${botId} API is missing member lookup. Check VITE_BOT_${botId}_API and deploy a compatible mess-bot revision.`);
+          throw new Error(payload.error || 'Could not load members (' + response.status + ').');
+        }
         return payload;
       })
       .then(payload => {
@@ -80,7 +85,11 @@ export default function DashboardModerationActions({
         ok?: boolean; message?: string | null; error?: string; error_code?: string | null;
         uncertain?: boolean; ban_saved?: boolean | null;
       };
-      if (!response.ok) throw new Error(payload.error || `Moderation request failed (${response.status}).`);
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
+        if (response.status === 404) throw new Error(`Bot ${botId} API is missing this moderation route. Check VITE_BOT_${botId}_API and deploy a compatible mess-bot revision.`);
+        throw new Error(payload.error || `Moderation request failed (${response.status}).`);
+      }
       if (payload.ok) {
         const banNote = action === 'ban'
           ? (payload.ban_saved === false ? ' Member removed, but the local ban record failed to save.' : ' Local ban record saved.')
