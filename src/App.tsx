@@ -659,6 +659,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
+  const [activeBot, setActiveBot] = useState<'A' | 'B'>('A');
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1116,6 +1117,21 @@ return (
             </div>
           )}
 
+          <div className="deadpool-panel" style={{ marginBottom: 16, padding: 12 }}>
+            <div className="deadpool-panel-head">
+              <div><span>ACTIVE BOT WORKSPACE</span><h2>{activeBot === 'A' ? 'Bot A · Main' : 'Bot B · Secondary'}</h2></div>
+              <Bot size={18} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => setActiveBot('A')}>Bot A · Main dashboard</button>
+              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => setActiveBot('B')}>Bot B · Secondary dashboard</button>
+            </div>
+            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B currently exposes session/connection controls only; its own analytics and module controls must be added in the backend before they can be shown safely.</p>
+          </div>
+          {activeBot === 'B' ? (
+            <BotBWorkspace dashboardKey={dashboardKey} />
+          ) : (
+            <>
           <div className="deadpool-hero">
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
@@ -1176,8 +1192,6 @@ return (
               </div>
             </nav>
           )}
-
-          <div style={{ display: workspace === 'messenger' ? 'block' : 'none' }}><BotBWorkspace dashboardKey={dashboardKey} /></div>
 
           <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
@@ -1287,6 +1301,9 @@ return (
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
             <OperationsHub dashboardKey={dashboardKey} events={events} />
           </div>
+
+            </>
+          )}
         </section>
       )}
     </main>
