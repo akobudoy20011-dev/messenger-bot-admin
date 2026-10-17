@@ -661,12 +661,12 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     <div style={{display:'flex',justifyContent:'space-between',marginTop:18}}><strong>Saved accounts</strong><button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh</button></div>
     {!accounts.length && <p style={{opacity:.6}}>No secondary sessions saved.</p>}
     {accounts.map(a=><div key={a.id} style={{border:'1px solid rgba(255,255,255,.12)',borderRadius:10,padding:12,marginTop:10}}>
-      <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replaceAll('_',' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
+      <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replace(/_/g, ' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
       {selected===a.id && <div style={{marginTop:12}}>
         <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped telemetry · live runtime only</div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
           {[
-            ['Connection', String(accountStatus?.status || a.status).replaceAll('_',' ')],
+            ['Connection', String(accountStatus?.status || a.status).replace(/_/g, ' ')],
             ['Runtime', accountStatus?.connected ? 'Connected' : accountStatus?.connecting ? 'Connecting' : 'Stopped'],
             ['Events received', String(accountStatus?.eventsReceived ?? 0)],
             ['Handler completed', String(accountStatus?.messagesHandled ?? 0)],
@@ -691,8 +691,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           </label>
           <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
         </div>
-        {accountStatus?.lastEventAt && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus.lastEventAt)).toLocaleString()}</p>}
-        {accountStatus?.lastError && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus.lastError)}</p>}
+        {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus.lastEventAt)).toLocaleString()}</p>}
+        {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus.lastError)}</p>}
         <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
       </div>}
     </div>)}
