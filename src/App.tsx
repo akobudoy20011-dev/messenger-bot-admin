@@ -49,14 +49,14 @@ const ACTIVE_BOT_STORAGE = 'eclipse_active_bot';
 const botKeyStorage = (botId: BotId) => `eclipse_dashboard_key:${botId.toLowerCase()}`;
 const activeBotId = (): BotId => sessionStorage.getItem(ACTIVE_BOT_STORAGE) === 'B' ? 'B' : 'A';
 const activeApiUrl = () => BOT_CONFIG[activeBotId()].apiUrl;
-const DASHBOARD_KEY_STORAGE = botKeyStorage(activeBotId());
-const LOG_STORAGE_KEY = `eclipse_dashboard_logs:${activeBotId().toLowerCase()}`;
+const dashboardKeyStorage = () => botKeyStorage(activeBotId());
+const logStorageKey = () => `eclipse_dashboard_logs:${activeBotId().toLowerCase()}`;
 
 async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
   const apiBase = activeApiUrl();
   if (!apiBase) throw new Error(`API URL for ${BOT_CONFIG[activeBotId()].label} is not configured.`);
 
-  const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
+  const key = dashboardKey || sessionStorage.getItem(dashboardKeyStorage()) || '';
   const response = await fetch(`${apiBase}${path}`, {
     method,
     headers: {
@@ -93,7 +93,7 @@ const DEFAULT_STATE: BotState = {
 
 function loadStoredLogs(): BotLog[] {
   try {
-    const raw = localStorage.getItem(LOG_STORAGE_KEY);
+    const raw = localStorage.getItem(logStorageKey());
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as BotLog[]).slice(0, 200) : [];
   } catch {
@@ -103,7 +103,7 @@ function loadStoredLogs(): BotLog[] {
 
 function persistLogs(logs: BotLog[]) {
   try {
-    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs.slice(0, 200)));
+    localStorage.setItem(logStorageKey(), JSON.stringify(logs.slice(0, 200)));
   } catch {
     // Local logs are best-effort.
   }
@@ -1024,7 +1024,7 @@ export default function App() {
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
   const [dashboardKey, setDashboardKey] = useState(
-    () => sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''
+    () => sessionStorage.getItem(dashboardKeyStorage()) || ''
   );
   const [apiReady, setApiReady] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -1304,7 +1304,7 @@ export default function App() {
   const handleClearLogs = () => {
     setLogs([]);
     try {
-      localStorage.removeItem(LOG_STORAGE_KEY);
+      localStorage.removeItem(logStorageKey());
     } catch {
       // Ignore storage failures.
     }
@@ -1478,7 +1478,7 @@ return (
                   const input = event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null;
                   const value = input?.value.trim() || '';
                   if (value) {
-                    sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                    sessionStorage.setItem(dashboardKeyStorage(), value);
                     setApiError(null);
                     setLoading(true);
                     setDashboardKey(value);
@@ -1651,7 +1651,7 @@ return (
                 <button
                   className="deadpool-disconnect"
                   onClick={() => {
-                    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+                    sessionStorage.removeItem(dashboardKeyStorage());
                     setDashboardKey('');
                     setApiReady(false);
                   }}
