@@ -594,6 +594,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
   const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
+  const [accountAnalytics, setAccountAnalytics] = useState<Record<string, unknown> | null>(null);
   const [configBusy, setConfigBusy] = useState(false);
   const [sendThreadID, setSendThreadID] = useState('');
   const [accountThreads, setAccountThreads] = useState<Array<{threadID:string;name:string;isGroup:boolean}>>([]);
@@ -637,8 +638,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     setSelected(id); setAccountStatus(null); setError('');
     try {
       const base = '/api/dashboard/accounts/' + encodeURIComponent(id);
-      const [p, configPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/config', 'GET', dashboardKey)]);
+      const [p, configPayload, analyticsPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/config', 'GET', dashboardKey), eclipseApi(base + '/analytics', 'GET', dashboardKey)]);
       setAccountStatus(p.account || null); setAccountConfig(configPayload.config && typeof configPayload.config === 'object' ? configPayload.config : {});
+      setAccountAnalytics(analyticsPayload.analytics && typeof analyticsPayload.analytics === 'object' ? analyticsPayload.analytics : null);
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status and settings.'); }
   }
   // Bot B message automation controls stay unavailable until the legacy
@@ -775,14 +777,14 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     {accounts.map(a=><div key={a.id} style={{border:'1px solid rgba(255,255,255,.12)',borderRadius:10,padding:12,marginTop:10}}>
       <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replace(/_/g, ' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
       {selected===a.id && <div style={{marginTop:12}}>
-        <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped telemetry · live runtime only</div>
+        <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped analytics · persisted event totals plus live runtime state</div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
           {[
             ['Connection', String(accountStatus?.status || a.status).replace(/_/g, ' ')],
             ['Runtime', accountStatus?.connected ? 'Connected' : accountStatus?.connecting ? 'Connecting' : 'Stopped'],
-            ['Events received', String(accountStatus?.eventsReceived ?? 0)],
-            ['Handler completed', String(accountStatus?.messagesHandled ?? 0)],
-            ['Handler errors', String(accountStatus?.handlerErrors ?? 0)],
+            ['Events received (saved)', String(accountAnalytics?.eventsReceived ?? accountStatus?.eventsReceived ?? 0)],
+            ['Handler completed', String(accountAnalytics?.messagesHandled ?? accountStatus?.messagesHandled ?? 0)],
+            ['Handler errors', String(accountAnalytics?.handlerErrors ?? accountStatus?.handlerErrors ?? 0)],
             ['Uptime', formatAccountUptime(accountStatus?.uptimeSeconds)],
           ].map(([k,v])=><div key={k} style={{padding:10,borderRadius:8,background:'rgba(255,255,255,.04)'}}><div style={{fontSize:10,opacity:.55,textTransform:'uppercase'}}>{k}</div><strong style={{fontSize:14}}>{v}</strong></div>)}
         </div>
