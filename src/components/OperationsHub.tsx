@@ -1004,6 +1004,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
           renderProfile={(group, acc) => <>
             <DashboardModerationActions
               apiUrl={API_URL}
+              botId={botId}
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
