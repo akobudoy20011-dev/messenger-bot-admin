@@ -620,7 +620,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [liveChatAfter, setLiveChatAfter] = useState(0);
   const [liveChatText, setLiveChatText] = useState('');
   const [liveChatMessages, setLiveChatMessages] = useState<Array<{seq:number;senderID?:string|null;text:string;own:boolean;at:number}>>([]);
-  const [botBSettings, setBotBSettings] = useState<{automationEnabled:boolean;antiSpamEnabled:boolean;moderationEnabled:boolean;adminUserIds:string[];banatLines:string[]}>({automationEnabled:false,antiSpamEnabled:false,moderationEnabled:false,adminUserIds:[],banatLines:[]});
+  const [botBSettings, setBotBSettings] = useState<{automationEnabled:boolean;antiSpamEnabled:boolean;moderationEnabled:boolean;trafficLimitPerMinute:number;adminUserIds:string[];banatLines:string[]}>({automationEnabled:false,antiSpamEnabled:false,moderationEnabled:false,trafficLimitPerMinute:30,adminUserIds:[],banatLines:[]});
   const [botBAdminsText, setBotBAdminsText] = useState('');
   const [botBBanatText, setBotBBanatText] = useState('');
   const [botBSettingsBusy, setBotBSettingsBusy] = useState(false);
@@ -664,7 +664,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     if (!id) return;
     const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/settings', 'GET', dashboardKey);
     const s = payload.settings || {};
-    setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds.map(String):[],banatLines:Array.isArray(s.banatLines)?s.banatLines.map(String):[]});
+    setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,trafficLimitPerMinute:Number(s.trafficLimitPerMinute)||30,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds.map(String):[],banatLines:Array.isArray(s.banatLines)?s.banatLines.map(String):[]});
     setBotBAdminsText((Array.isArray(s.adminUserIds)?s.adminUserIds:[]).join('\n'));
     setBotBBanatText((Array.isArray(s.banatLines)?s.banatLines:[]).join('\n'));
   }
@@ -675,7 +675,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     if (adminUserIds.some(id=>!/^\d{6,20}$/.test(id))) { setError('Admin IDs must be numeric Messenger user IDs.'); return; }
     setBotBSettingsBusy(true); setError(''); setNotice('');
     try {
-      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:botBSettings.automationEnabled,antiSpamEnabled:botBSettings.antiSpamEnabled,moderationEnabled:botBSettings.moderationEnabled,adminUserIds,banatLines}});
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:botBSettings.automationEnabled,antiSpamEnabled:botBSettings.antiSpamEnabled,moderationEnabled:botBSettings.moderationEnabled,trafficLimitPerMinute:botBSettings.trafficLimitPerMinute,adminUserIds,banatLines}});
       const s = payload.config || {};
       setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds:[],banatLines:Array.isArray(s.banatLines)?s.banatLines:[]});
       setNotice('Bot B account-specific settings saved.');
@@ -897,7 +897,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           <form onSubmit={(e)=>void saveBotBSettings(e)} style={{display:'grid',gap:8}}>
             <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.automationEnabled} onChange={e=>setBotBSettings(s=>({...s,automationEnabled:e.target.checked}))}/> Enable Bot B automatic replies</label>
             <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.antiSpamEnabled} onChange={e=>setBotBSettings(s=>({...s,antiSpamEnabled:e.target.checked}))}/> Enable Bot B per-sender anti-spam rate limiting</label>
-            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.moderationEnabled} onChange={e=>setBotBSettings(s=>({...s,moderationEnabled:e.target.checked}))}/> Enable Bot B moderation command setting</label>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.moderationEnabled} onChange={e=>setBotBSettings(s=>({...s,moderationEnabled:e.target.checked}))}/> Enable Bot B moderation actions</label>
+            <label>Maximum account sends per minute<input type="number" min={1} max={120} value={botBSettings.trafficLimitPerMinute} onChange={e=>setBotBSettings(s=>({...s,trafficLimitPerMinute:Number(e.target.value)}))} required/></label>
             <label>Admin Messenger IDs (one per line)<textarea rows={3} value={botBAdminsText} onChange={e=>setBotBAdminsText(e.target.value)} placeholder="Numeric Messenger user IDs"/></label>
             <label>Bot B reply lines (one per line, max 500)<textarea rows={5} value={botBBanatText} onChange={e=>setBotBBanatText(e.target.value)} placeholder="Add account-specific reply lines"/></label>
             <button type="submit" disabled={botBSettingsBusy}>{botBSettingsBusy?'Saving…':'Save Bot B settings'}</button>
