@@ -337,7 +337,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not read SetNN status.');
     }
-  }, [dashboardKey, request, selectedGroup]);
+  }, [API_URL, dashboardKey, request, selectedGroup]);
 
   const refreshLiveHealth = useCallback(async () => {
     if (!API_URL) {
@@ -357,7 +357,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
       setLiveHealth(null);
       setHealthError(error instanceof Error ? error.message : 'Live health check failed.');
     }
-  }, []);
+  }, [API_URL]);
 
   const refreshLiveChatStats = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
@@ -522,7 +522,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
         }
       });
     return () => { cancelled = true; };
-  }, [selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup, selectedJaidenInterval, selectedJaidenCooldown, selectedJaidenReplyMode, selectedJaidenTyping]);
+  }, [API_URL, selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup, selectedJaidenInterval, selectedJaidenCooldown, selectedJaidenReplyMode, selectedJaidenTyping]);
 
   useEffect(() => {
     void refreshJob();
@@ -643,7 +643,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
     } catch (error) {
       setRemoveNNStatus(error instanceof Error ? error.message : 'Could not read nickname-removal status.');
     }
-  }, [selectedGroup, dashboardKey, request]);
+  }, [API_URL, selectedGroup, dashboardKey, request]);
 
   useEffect(() => {
     void refreshRemoveNNJob();
