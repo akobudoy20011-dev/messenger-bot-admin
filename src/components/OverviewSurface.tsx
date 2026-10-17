@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Users,
   Wrench,
+  ChevronDown,
 } from 'lucide-react';
 import type { BotState, DashboardEvent, DashboardRuntime, DashboardSnapshot } from '@/types';
 import type { GalaxyNodeId } from '@/components/GalaxyCanvas';
@@ -22,6 +23,7 @@ type Props = {
   events: DashboardEvent[];
   onNavigate: (section: GalaxyNodeId) => void;
   onRefresh: () => void;
+  onManageAccounts: () => void;
 };
 
 type TrafficSample = {
@@ -68,7 +70,8 @@ function chartPoints(values: number[], maxValue: number) {
   }).join(' ');
 }
 
-export default function OverviewSurface({ state, runtime, snapshot, apiReady, events, onNavigate, onRefresh }: Props) {
+export default function OverviewSurface({ state, runtime, snapshot, apiReady, events, onNavigate, onRefresh, onManageAccounts }: Props) {
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [trafficHistory, setTrafficHistory] = useState<TrafficSample[]>([]);
   const traffic = runtime?.traffic || {};
   const queue = numeric(traffic.queue);
@@ -188,14 +191,44 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
             {snapshot ? 'Data snapshot: ' + when(snapshot.generated_at) : apiReady ? 'Waiting for the first data snapshot.' : 'Unlock the dashboard to load live operational data.'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={!apiReady}
-          className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs text-white/70 transition hover:bg-white/[.08] disabled:cursor-not-allowed disabled:opacity-35"
-        >
-          <RefreshCw size={13} /> Refresh data
-        </button>
+        <div className="relative flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAccountMenuOpen(open => !open)}
+            aria-expanded={accountMenuOpen}
+            aria-label="Switch bot or manage accounts"
+            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] px-3 py-2 text-xs text-white/75 transition hover:bg-white/[.08]"
+          >
+            <span className={state.facebook_connected ? "h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,.55)]" : "h-2 w-2 rounded-full bg-white/25"} />
+            <span>{state.facebook_connected ? "CONNECTED" : "OFFLINE"}</span>
+            <ChevronDown size={13} />
+          </button>
+          {accountMenuOpen && (
+            <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-white/10 bg-[#171820] p-2 shadow-2xl">
+              <div className="px-3 py-2">
+                <p className="text-[9px] uppercase tracking-[.18em] text-white/35">BOT SELECTOR</p>
+                <p className="mt-1 text-xs text-white/75">Primary bot · {state.facebook_connected ? "Connected" : "Offline"}</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-white/35">Secondary bots are managed in the Session Vault. Select one there to connect, disconnect, or remove it.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setAccountMenuOpen(false); onManageAccounts(); }}
+                className="mt-1 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[.04] px-3 py-2.5 text-xs text-white/80 transition hover:bg-white/[.08]"
+              >
+                <span>Manage Bot B / accounts</span>
+                <ChevronDown size={13} className="-rotate-90" />
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={!apiReady}
+            className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-xs text-white/70 transition hover:bg-white/[.08] disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <RefreshCw size={13} /> Refresh data
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
