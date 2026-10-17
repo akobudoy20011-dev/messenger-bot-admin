@@ -1462,6 +1462,10 @@ return (
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     const value = event.currentTarget.value.trim();
+                    if (!BOT_CONFIG[activeBotId()].apiUrl) {
+                      setApiError(`API URL for ${BOT_CONFIG[activeBotId()].label} is not configured. Set ${activeBotId() === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'} on the dashboard service first.`);
+                      return;
+                    }
                     if (value) {
                       sessionStorage.setItem(botKeyStorage(activeBotId()), value);
                       setApiError(null);
