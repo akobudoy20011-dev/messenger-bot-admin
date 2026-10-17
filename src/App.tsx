@@ -612,6 +612,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [nicknameValue, setNicknameValue] = useState('');
   const [nicknameBusy, setNicknameBusy] = useState(false);
   const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;created_at:string}>>([]);
+  const [groupArchived, setGroupArchived] = useState(false);
+  const [groupNotes, setGroupNotes] = useState('');
+  const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -679,6 +682,24 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       setNotice('Loaded groups from the selected Bot B account.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B groups.'); }
     finally { setGroupsBusy(false); }
+  }
+  async function loadGroupSettings(threadID: string) {
+    if (!selected || !threadID) return;
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(threadID), 'GET', dashboardKey);
+      const settings = payload.settings && typeof payload.settings === 'object' ? payload.settings : {};
+      setGroupArchived(settings.archived === true);
+      setGroupNotes(String(settings.notes || ''));
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load group settings.'); }
+  }
+  async function saveAccountGroupSettings() {
+    if (!selected || !selectedGroup) return;
+    setGroupSettingsBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/settings', 'PUT', dashboardKey, {settings:{archived:groupArchived,notes:groupNotes}});
+      setNotice('Bot B group settings saved independently.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B group settings.'); }
+    finally { setGroupSettingsBusy(false); }
   }
   async function renameAccountGroup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!selected || !selectedGroup) return;
@@ -779,10 +800,15 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           <p style={{fontSize:11,opacity:.65}}>Group discovery, title changes, member removal, and saved group settings are account-scoped. Unsupported connector methods fail closed.</p>
           <button type="button" disabled={groupsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountGroups()}>{groupsBusy?'Loading groups…':'Load groups'}</button>
           {accountGroups.length > 0 && <label style={{display:'grid',gap:5}}>Choose group
-            <select value={selectedGroup} onChange={e=>{setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');}}>
+            <select value={selectedGroup} onChange={e=>{setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');void loadGroupSettings(e.target.value);}}> 
               <option value="">Select a Bot B group</option>{accountGroups.map(g=><option key={g.threadID} value={g.threadID}>{g.name} · {g.threadID}</option>)}
             </select>
           </label>}
+          {selectedGroup && <div style={{display:'grid',gap:8,padding:10,background:'rgba(255,255,255,.035)',borderRadius:8}}>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={groupArchived} onChange={e=>setGroupArchived(e.target.checked)}/> Archive this Bot B group in dashboard state</label>
+            <label>Group notes<textarea rows={2} maxLength={500} value={groupNotes} onChange={e=>setGroupNotes(e.target.value)} placeholder="Private dashboard notes"/></label>
+            <button type="button" disabled={groupSettingsBusy} onClick={()=>void saveAccountGroupSettings()}>{groupSettingsBusy?'Saving…':'Save group settings'}</button>
+          </div>}
           {selectedGroup && <form onSubmit={(e)=>void renameAccountGroup(e)} style={{display:'grid',gap:8}}>
             <label>Group title<input value={groupTitle} onChange={e=>setGroupTitle(e.target.value)} maxLength={100} required/></label>
             <button type="submit" disabled={groupActionBusy || !groupTitle.trim()}>{groupActionBusy?'Working…':'Update group title'}</button>
