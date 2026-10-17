@@ -593,6 +593,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
+  const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
+  const [configBusy, setConfigBusy] = useState(false);
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -613,8 +615,27 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   }
   async function inspect(id: string) {
     setSelected(id); setAccountStatus(null); setError('');
-    try { const p = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/status', 'GET', dashboardKey); setAccountStatus(p.account || null); }
-    catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status.'); }
+    try {
+      const base = '/api/dashboard/accounts/' + encodeURIComponent(id);
+      const [p, configPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/config', 'GET', dashboardKey)]);
+      setAccountStatus(p.account || null); setAccountConfig(configPayload.config && typeof configPayload.config === 'object' ? configPayload.config : {});
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status and settings.'); }
+  }
+  async function saveAccountConfig() {
+    if (!selected) return;
+    setConfigBusy(true); setError(''); setNotice('');
+    try {
+      const config = {
+        automationEnabled: accountConfig.automationEnabled === true,
+        antiSpamEnabled: accountConfig.antiSpamEnabled !== false,
+        moderationEnabled: accountConfig.moderationEnabled !== false,
+        broadcastEnabled: accountConfig.broadcastEnabled === true,
+        trafficLimitPerMinute: Math.min(120, Math.max(1, Math.round(Number(accountConfig.trafficLimitPerMinute) || 20))),
+      };
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/config', 'PUT', dashboardKey, { config });
+      setAccountConfig(payload.config || config); setNotice('Bot B settings saved independently.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
+    finally { setConfigBusy(false); }
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -652,6 +673,23 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
             ['Handler errors', String(accountStatus?.handlerErrors ?? 0)],
             ['Uptime', formatAccountUptime(accountStatus?.uptimeSeconds)],
           ].map(([k,v])=><div key={k} style={{padding:10,borderRadius:8,background:'rgba(255,255,255,.04)'}}><div style={{fontSize:10,opacity:.55,textTransform:'uppercase'}}>{k}</div><strong style={{fontSize:14}}>{v}</strong></div>)}
+        </div>
+        <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
+          <strong>Bot B settings</strong>
+          <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored per account. Runtime enforcement is still being wired and is not yet guaranteed.</p>
+          {([
+            ['automationEnabled','Automation enabled'],
+            ['antiSpamEnabled','Anti-spam enabled'],
+            ['moderationEnabled','Moderation enabled'],
+            ['broadcastEnabled','Allow broadcasts'],
+          ] as const).map(([key,label])=><label key={key} style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
+            <input type="checkbox" checked={accountConfig[key] === true || (accountConfig[key] === undefined && (key === 'antiSpamEnabled' || key === 'moderationEnabled'))} onChange={e=>setAccountConfig(prev=>({...prev,[key]:e.target.checked}))}/>
+            <span>{label}</span>
+          </label>)}
+          <label style={{display:'grid',gap:5,marginTop:12}}>Traffic limit (messages/minute)
+            <input type="number" min={1} max={120} value={String(accountConfig.trafficLimitPerMinute ?? 20)} onChange={e=>setAccountConfig(prev=>({...prev,trafficLimitPerMinute:Number(e.target.value)}))}/>
+          </label>
+          <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
         </div>
         {accountStatus?.lastEventAt && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus.lastEventAt)).toLocaleString()}</p>}
         {accountStatus?.lastError && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus.lastError)}</p>}
