@@ -159,11 +159,15 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
+      if (response.status === 401 || response.status === 403) {
+        window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
+        throw new Error('Dashboard key was rejected by the selected bot API. Enter the current key to reconnect.');
+      }
+      if (response.status === 404) throw new Error(`The selected Bot ${botId} API is missing ${path}. Check VITE_BOT_${botId}_API points to the correct mess-bot service and deploy a compatible runtime.`);
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
     }
     return payload;
-  }, [API_URL, dashboardKey]);
+  }, [API_URL, botId, dashboardKey]);
 
   const refreshGroups = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
