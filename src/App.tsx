@@ -608,6 +608,10 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [groupActionBusy, setGroupActionBusy] = useState(false);
   const [broadcastTargets, setBroadcastTargets] = useState<string[]>([]);
   const [broadcastText, setBroadcastText] = useState('');
+  const [nicknameTarget, setNicknameTarget] = useState('');
+  const [nicknameValue, setNicknameValue] = useState('');
+  const [nicknameBusy, setNicknameBusy] = useState(false);
+  const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;created_at:string}>>([]);
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -705,6 +709,25 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not send Bot B broadcast.'); }
     finally { setSendBusy(false); }
   }
+  async function loadNicknameJobs() {
+    if (!selected) return;
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/nickname-jobs', 'GET', dashboardKey);
+      setNicknameJobs(Array.isArray(payload.jobs) ? payload.jobs : []);
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load nickname job history.'); }
+  }
+  async function setAccountNickname(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    setNicknameBusy(true); setError(''); setNotice('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/nickname-jobs', 'POST', dashboardKey, {
+        threadID:selectedGroup, userID:nicknameTarget.trim(), nickname:nicknameValue,
+      });
+      setNotice('Nickname job ' + String(payload.jobId || '') + ' finished: ' + String(payload.status || 'submitted') + '.');
+      setNicknameValue(''); await loadNicknameJobs();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not update Bot B nickname.'); await loadNicknameJobs(); }
+    finally { setNicknameBusy(false); }
+  }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
@@ -768,6 +791,17 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
             <label>Member user ID<input value={memberToRemove} onChange={e=>setMemberToRemove(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" placeholder="Exact member ID" required/></label>
             <button type="submit" disabled={groupActionBusy || !memberToRemove.trim()}>Remove member from group</button>
           </form>}
+        </section>
+        <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B SetNN / nickname job</strong>
+          <p style={{fontSize:11,opacity:.65}}>Uses the selected account's API and its own per-group mutation lock. Each attempt is logged in PostgreSQL.</p>
+          <form onSubmit={(e)=>void setAccountNickname(e)} style={{display:'grid',gap:8}}>
+            <label>Target member ID<input value={nicknameTarget} onChange={e=>setNicknameTarget(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" required placeholder="Member ID"/></label>
+            <label>Nickname<input value={nicknameValue} onChange={e=>setNicknameValue(e.target.value)} maxLength={50} required placeholder="New nickname"/></label>
+            <button type="submit" disabled={nicknameBusy || !selectedGroup || !nicknameTarget.trim()}>{nicknameBusy?'Applying…':'Apply nickname to selected group'}</button>
+          </form>
+          <button type="button" onClick={()=>void loadNicknameJobs()}>Refresh nickname job history</button>
+          {nicknameJobs.slice(0,8).map(job=><div key={job.job_id} style={{fontSize:11,opacity:.75,borderTop:'1px solid rgba(255,255,255,.08)',paddingTop:6}}>#{job.job_id} · {job.status} · group {job.thread_id} · member {job.target_user_id}{job.detail?' · '+job.detail:''}</div>)}
         </section>
         <form onSubmit={(e)=>void sendAccountBroadcast(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
           <strong>Bot B broadcast</strong><p style={{fontSize:11,opacity:.65}}>Select up to 25 groups loaded from this account. Each send uses Bot B's API only.</p>
