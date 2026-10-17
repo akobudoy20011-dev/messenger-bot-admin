@@ -596,6 +596,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
   const [configBusy, setConfigBusy] = useState(false);
   const [sendThreadID, setSendThreadID] = useState('');
+  const [accountThreads, setAccountThreads] = useState<Array<{threadID:string;name:string;isGroup:boolean}>>([]);
+  const [threadsBusy, setThreadsBusy] = useState(false);
   const [sendMessage, setSendMessage] = useState('');
   const [sendBusy, setSendBusy] = useState(false);
   const refresh = useCallback(async () => {
@@ -636,6 +638,16 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       setAccountConfig(payload.config || config); setNotice('Bot B settings saved independently.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
     finally { setConfigBusy(false); }
+  }
+  async function loadAccountThreads() {
+    if (!selected) return;
+    setThreadsBusy(true); setError('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/threads', 'GET', dashboardKey);
+      setAccountThreads(Array.isArray(payload.threads) ? payload.threads : []);
+      setNotice('Loaded recent conversations from this account only.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B conversations.'); }
+    finally { setThreadsBusy(false); }
   }
   async function sendAccountMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -711,6 +723,16 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
         <form onSubmit={(e)=>void sendAccountMessage(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
           <strong>Send a message as this account</strong>
           <p style={{fontSize:11,opacity:.6}}>Uses only the selected account's live Messenger connection. It does not fall back to Bot A. Enter the exact Messenger thread ID.</p>
+          <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+            <button type="button" disabled={threadsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountThreads()}>{threadsBusy?'Loading chats…':'Load recent chats'}</button>
+            <span style={{fontSize:11,opacity:.6}}>Recent conversations are fetched through the selected account.</span>
+          </div>
+          {accountThreads.length > 0 && <label style={{display:'grid',gap:5}}>Choose conversation
+            <select value={sendThreadID} onChange={e=>setSendThreadID(e.target.value)}>
+              <option value="">Select a conversation…</option>
+              {accountThreads.map(t=><option key={t.threadID} value={t.threadID}>{t.isGroup?'Group · ':'Chat · '}{t.name} ({t.threadID})</option>)}
+            </select>
+          </label>}
           <label style={{display:'grid',gap:5}}>Thread ID
             <input value={sendThreadID} onChange={e=>setSendThreadID(e.target.value)} maxLength={160} required placeholder="Messenger thread ID"/>
           </label>
