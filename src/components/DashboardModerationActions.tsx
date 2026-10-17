@@ -50,8 +50,15 @@ export default function DashboardModerationActions({
       .then(payload => {
         if (cancelled) return;
         const rows = Array.isArray(payload.members) ? payload.members : [];
-        setGroupMembers(rows.filter(member => /^\d{6,32}$/.test(String(member.user_id || '')) && member.name));
-        if (!rows.length) setMembersError('Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
+        // Keep the displayed member IDs consistent with the 6–20 digit validation
+        // used by the action handler, so the UI never offers an un-actionable row.
+        const validMembers = rows.filter(member => /^\d{6,20}$/.test(String(member.user_id || '')) && member.name);
+        setGroupMembers(validMembers);
+        if (!validMembers.length) {
+          setMembersError(rows.length
+            ? 'Messenger returned members, but none had a usable numeric ID and name. Refresh the bot connection and try again.'
+            : 'Messenger returned no member IDs for this group. Refresh the bot connection and try again.');
+        }
       })
       .catch(error => {
         if (!cancelled) setMembersError(error instanceof Error ? error.message : 'Could not load group members.');
