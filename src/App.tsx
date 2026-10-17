@@ -677,7 +677,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     try {
       const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:botBSettings.automationEnabled,antiSpamEnabled:botBSettings.antiSpamEnabled,moderationEnabled:botBSettings.moderationEnabled,trafficLimitPerMinute:botBSettings.trafficLimitPerMinute,adminUserIds,banatLines}});
       const s = payload.config || {};
-      setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds:[],banatLines:Array.isArray(s.banatLines)?s.banatLines:[]});
+      setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,trafficLimitPerMinute:Number(s.trafficLimitPerMinute)||30,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds:[],banatLines:Array.isArray(s.banatLines)?s.banatLines:[]});
       setNotice('Bot B account-specific settings saved.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
     finally { setBotBSettingsBusy(false); }
