@@ -842,8 +842,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
         threadID:selectedGroup, userID:nicknameTarget.trim(), nickname:nicknameValue,
         ...(nicknameScheduledAt ? {scheduledAt:new Date(nicknameScheduledAt).toISOString()} : {}),
       });
-      setNotice('Nickname job ' + String(payload.jobId || '') + ' finished: ' + String(payload.status || 'submitted') + '.');
-      setNicknameValue(''); await loadNicknameJobs();
+      setNotice(payload.scheduled ? ('Nickname job #' + String(payload.job_id || '') + ' scheduled for ' + String(payload.scheduled_at || nicknameScheduledAt) + '.') : ('Nickname job ' + String(payload.jobId || payload.job_id || '') + ' finished: ' + String(payload.status || 'submitted') + '.'));
+      setNicknameValue(''); setNicknameScheduledAt(''); await loadNicknameJobs();
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not update Bot B nickname.'); await loadNicknameJobs(); }
     finally { setNicknameBusy(false); }
   }
