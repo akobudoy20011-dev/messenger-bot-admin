@@ -630,9 +630,6 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     try {
       const config = {
         automationEnabled: accountConfig.automationEnabled === true,
-        antiSpamEnabled: accountConfig.antiSpamEnabled !== false,
-        moderationEnabled: accountConfig.moderationEnabled !== false,
-        broadcastEnabled: accountConfig.broadcastEnabled === true,
         trafficLimitPerMinute: Math.min(120, Math.max(1, Math.round(Number(accountConfig.trafficLimitPerMinute) || 20))),
       };
       const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/config', 'PUT', dashboardKey, { config });
@@ -694,18 +691,18 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
             ['Uptime', formatAccountUptime(accountStatus?.uptimeSeconds)],
           ].map(([k,v])=><div key={k} style={{padding:10,borderRadius:8,background:'rgba(255,255,255,.04)'}}><div style={{fontSize:10,opacity:.55,textTransform:'uppercase'}}>{k}</div><strong style={{fontSize:14}}>{v}</strong></div>)}
         </div>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
+          <button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Refresh account status</button>
+          {accountStatus?.lastEventAt && <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span>}
+        </div>
+        {accountStatus?.lastError && <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p>}
         <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
           <strong>Bot B settings</strong>
-          <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored per account. Runtime enforcement is still being wired and is not yet guaranteed.</p>
-          {([
-            ['automationEnabled','Automation enabled'],
-            ['antiSpamEnabled','Anti-spam enabled'],
-            ['moderationEnabled','Moderation enabled'],
-            ['broadcastEnabled','Allow broadcasts'],
-          ] as const).map(([key,label])=><label key={key} style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
-            <input type="checkbox" checked={accountConfig[key] === true || (accountConfig[key] === undefined && (key === 'antiSpamEnabled' || key === 'moderationEnabled'))} onChange={e=>setAccountConfig(prev=>({...prev,[key]:e.target.checked}))}/>
-            <span>{label}</span>
-          </label>)}
+          <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored independently and applied to this account's event handler and traffic governor. Other controls are withheld until their actions can be safely isolated.</p>
+          <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
+            <input type="checkbox" checked={accountConfig.automationEnabled === true} onChange={e=>setAccountConfig(prev=>({...prev,automationEnabled:e.target.checked}))}/>
+            <span>Automation enabled</span>
+          </label>
           <label style={{display:'grid',gap:5,marginTop:12}}>Traffic limit (messages/minute)
             <input type="number" min={1} max={120} value={String(accountConfig.trafficLimitPerMinute ?? 20)} onChange={e=>setAccountConfig(prev=>({...prev,trafficLimitPerMinute:Number(e.target.value)}))}/>
           </label>
