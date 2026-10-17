@@ -184,7 +184,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
-  }, [API_URL, dashboardKey, request]);
+  }, [API_URL, botId, dashboardKey, request]);
 
   const archiveGroup = async (group: Group, archived: boolean) => {
     setBusy(true);
@@ -526,7 +526,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
         }
       });
     return () => { cancelled = true; };
-  }, [API_URL, selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup, selectedJaidenInterval, selectedJaidenCooldown, selectedJaidenReplyMode, selectedJaidenTyping]);
+  }, [API_URL, botId, selectedGroup, dashboardKey, request, selectedTargetFromGroup, selectedBangFromGroup, selectedJaidenInterval, selectedJaidenCooldown, selectedJaidenReplyMode, selectedJaidenTyping]);
 
   useEffect(() => {
     void refreshJob();
@@ -595,7 +595,7 @@ export default function OperationsHub({ dashboardKey, apiUrl, botId, events = []
       if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Saved in this browser; sync failed: ' + error.message : 'Saved in this browser; sync failed.');
     });
     return () => { cancelled = true; };
-  }, [API_URL, dashboardKey, request]);
+  }, [APPEARANCE_KEY, API_URL, dashboardKey, request]);
 
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
   const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
