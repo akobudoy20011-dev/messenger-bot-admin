@@ -707,7 +707,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           <button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Refresh account status</button>
           {Boolean(accountStatus?.lastEventAt) && <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span>}
         </div>
-        {Boolean(accountStatus?.lastError) && <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p>}
+        {accountStatus?.lastError ? <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p> : null}
         <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
           <strong>Bot B settings</strong>
           <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored independently and applied to this account's event handler and traffic governor. Other controls are withheld until their actions can be safely isolated.</p>
