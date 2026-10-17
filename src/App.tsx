@@ -906,7 +906,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           <p style={{fontSize:11,opacity:.65}}>Group discovery, title changes, member removal, and saved group settings are account-scoped. Unsupported connector methods fail closed.</p>
           <button type="button" disabled={groupsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountGroups()}>{groupsBusy?'Loading groups…':'Load groups'}</button>
           {accountGroups.length > 0 && <label style={{display:'grid',gap:5}}>Choose group
-            <select value={selectedGroup} onChange={e=>{setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');void loadGroupSettings(e.target.value);}}> 
+            <select value={selectedGroup} onChange={e=>{if(liveChatActive) void closeBotBLiveChat();setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');void loadGroupSettings(e.target.value);}}> 
               <option value="">Select a Bot B group</option>{accountGroups.map(g=><option key={g.threadID} value={g.threadID}>{g.name} · {g.threadID}</option>)}
             </select>
           </label>}
