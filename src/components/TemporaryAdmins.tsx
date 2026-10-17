@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
-type PermanentAdmin = { user_id: string; name?: string; photo_url?: string; role: string; removable?: boolean };
+type PermanentAdmin = { user_id: string; name?: string; photo_url?: string; role: string; removable?: boolean; trusted?: boolean; source?: string };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 function InfoToggle({ title, children }: { title: string; children: ReactNode }) {
@@ -45,11 +45,11 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   };
   useEffect(() => { setAdmins([]); setPermanentAdmins([]); setApprovals([]); setStatus(''); void refresh(); }, [threadId]);
 
-  const addPermanent = async () => {
-    if (busy || disabled || !/^\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
+  const addPermanent = async (targetId = permanentUserId.trim()) => {
+    if (busy || disabled || !/^\d{6,20}$/.test(targetId)) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
-    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim(), owner_token: ownerToken }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
-    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add permanent administrator.'); }
+    try { await request(permanentEndpoint, 'POST', { user_id: targetId, owner_token: ownerToken }); if (targetId === permanentUserId.trim()) setPermanentUserId(''); setStatus('Trusted-admin protection enabled.'); await refresh(); }
+    catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add trusted administrator.'); }
     finally { setBusy(false); }
   };
   const removePermanent = async (id: string) => {
@@ -99,7 +99,8 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       <p>Trusted admins are protected separately from five-day temporary grants. Names are display labels; Messenger IDs remain the identity keys. Only a verified original owner can add or remove trusted admins.</p>
     </InfoToggle>
       <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--border, #2b2f3a)', borderRadius: 12 }}>
-        <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators</h3>
+        <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators &amp; trusted protection</h3>
+        <p className="gm-note" style={{ marginTop: 0 }}>Enter the original-owner token below, then tap Trust beside a Messenger admin to protect them. Trusting does not itself grant Messenger admin status.</p>
         <div
           className="permanent-admin-list"
           role="region"
@@ -116,7 +117,11 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
                   </span>}
               <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || ('Unnamed ····' + admin.user_id.slice(-4))}</strong><div className="gm-note">{admin.role}</div><div className="gm-note" style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</div></div>
             </div>
-            {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+              {admin.source === 'messenger' && !admin.trusted && <button type="button" className="gm-btn is-primary" disabled={busy || disabled || ownerToken.length < 32} title={ownerToken.length < 32 ? 'Enter the original-owner token below first' : 'Protect this administrator'} onClick={() => void addPermanent(admin.user_id)}>Trust</button>}
+              {admin.trusted && <span className="gm-note" title="Protected by bot trusted-admin rules">Trusted ✓</span>}
+              {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
+            </div>
           </div>)}
           {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
         </div>
