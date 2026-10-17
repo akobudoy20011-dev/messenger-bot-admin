@@ -121,3 +121,33 @@
 .ec-dashboard .deadpool-connection-title span {
   color: #c75a6a !important;
 }
+
+/* Bot-workspace form normalization: keep controls readable and labels stacked. */
+.ec-dashboard input:not([type="checkbox"]):not([type="radio"]),
+.ec-dashboard textarea,
+.ec-dashboard select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--ec-border);
+  border-radius: 9px;
+  background: #101116;
+  color: var(--ec-text);
+  font: inherit;
+  line-height: 1.4;
+}
+.ec-dashboard textarea { resize: vertical; }
+.ec-dashboard input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.ec-dashboard textarea:focus-visible,
+.ec-dashboard select:focus-visible {
+  outline: 2px solid var(--ec-accent);
+  outline-offset: 2px;
+}
+.ec-dashboard label { min-width: 0; }
+.ec-dashboard label > input:not([type="checkbox"]):not([type="radio"]),
+.ec-dashboard label > textarea,
+.ec-dashboard label > select { margin-top: 5px; }
+
