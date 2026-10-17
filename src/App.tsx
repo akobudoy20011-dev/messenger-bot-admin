@@ -34,14 +34,23 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
+function resolveBotApiUrl(value: unknown): string {
+  const url = String(value || '').trim().replace(/\/+$/, '');
+  // Never treat the documentation placeholder as a configured production API.
+  if (!url || /your-bot-b-api\.onrender\.com/i.test(url) || /^(?:https?:\/\/)?(?:example\.com|placeholder)(?:\/|$)/i.test(url)) {
+    return '';
+  }
+  return url;
+}
+
 const BOT_CONFIG = {
   A: {
     label: 'Bot A · Main',
-    apiUrl: String(import.meta.env.VITE_BOT_A_API || 'https://mess-bot-volq.onrender.com').replace(/\/$/, ''),
+    apiUrl: resolveBotApiUrl(import.meta.env.VITE_BOT_A_API || 'https://mess-bot-volq.onrender.com'),
   },
   B: {
     label: 'Bot B · Secondary',
-    apiUrl: String(import.meta.env.VITE_BOT_B_API || '').replace(/\/$/, ''),
+    apiUrl: resolveBotApiUrl(import.meta.env.VITE_BOT_B_API),
   },
 } as const;
 type BotId = keyof typeof BOT_CONFIG;
