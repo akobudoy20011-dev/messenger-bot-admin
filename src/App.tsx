@@ -613,6 +613,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [nicknameBusy, setNicknameBusy] = useState(false);
   const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;scheduled_at?:string|null;attempts?:number;created_at:string}>>([]);
   const [groupArchived, setGroupArchived] = useState(false);
+  const [groupAutomationEnabled, setGroupAutomationEnabled] = useState(true);
   const [groupNotes, setGroupNotes] = useState('');
   const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
   const [liveChatActive, setLiveChatActive] = useState(false);
@@ -786,6 +787,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(threadID), 'GET', dashboardKey);
       const settings = payload.settings && typeof payload.settings === 'object' ? payload.settings : {};
       setGroupArchived(settings.archived === true);
+      setGroupAutomationEnabled(settings.automationEnabled !== false);
       setGroupNotes(String(settings.notes || ''));
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load group settings.'); }
   }
@@ -793,7 +795,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     if (!selected || !selectedGroup) return;
     setGroupSettingsBusy(true); setError(''); setNotice('');
     try {
-      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/settings', 'PUT', dashboardKey, {settings:{archived:groupArchived,notes:groupNotes}});
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:groupAutomationEnabled,archived:groupArchived,notes:groupNotes}});
       setNotice('Bot B group settings saved independently.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B group settings.'); }
     finally { setGroupSettingsBusy(false); }
@@ -911,6 +913,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
             </select>
           </label>}
           {selectedGroup && <div style={{display:'grid',gap:8,padding:10,background:'rgba(255,255,255,.035)',borderRadius:8}}>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={groupAutomationEnabled} onChange={e=>setGroupAutomationEnabled(e.target.checked)}/> Allow Bot B automatic replies in this group (account-wide setting must also be on)</label>
             <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={groupArchived} onChange={e=>setGroupArchived(e.target.checked)}/> Archive this Bot B group in dashboard state</label>
             <label>Group notes<textarea rows={2} maxLength={500} value={groupNotes} onChange={e=>setGroupNotes(e.target.value)} placeholder="Private dashboard notes"/></label>
             <button type="button" disabled={groupSettingsBusy} onClick={()=>void saveAccountGroupSettings()}>{groupSettingsBusy?'Saving…':'Save group settings'}</button>
