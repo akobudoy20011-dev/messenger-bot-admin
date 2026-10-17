@@ -576,6 +576,68 @@ function ModuleSignalRail({
   );
 }
 
+function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
+  const [accounts, setAccounts] = useState<Array<{ id: string; label: string; status: string }>>([]);
+  const [label, setLabel] = useState('Bot B');
+  const [sessionText, setSessionText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
+  const refresh = useCallback(async () => {
+    const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
+    const next = Array.isArray(payload.accounts) ? payload.accounts : [];
+    setAccounts(next);
+    if (selected && !next.some((a: {id:string}) => a.id === selected)) { setSelected(null); setAccountStatus(null); }
+  }, [dashboardKey, selected]);
+  useEffect(() => { if (dashboardKey) void refresh().catch((e) => setError(e instanceof Error ? e.message : 'Could not load accounts.')); }, [dashboardKey, refresh]);
+  async function act(id: string, action: 'connect'|'disconnect'|'delete') {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const url = '/api/dashboard/accounts/' + encodeURIComponent(id);
+      if (action === 'delete') await eclipseApi(url, 'DELETE', dashboardKey);
+      else await eclipseApi(url + '/' + action, 'POST', dashboardKey, {});
+      if (action === 'delete') { setSelected(null); setAccountStatus(null); }
+      await refresh(); setNotice(action === 'delete' ? 'Account removed.' : action === 'connect' ? 'Connection requested.' : 'Disconnect requested.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Action failed.'); }
+    finally { setBusy(false); }
+  }
+  async function inspect(id: string) {
+    setSelected(id); setAccountStatus(null); setError('');
+    try { const p = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/status', 'GET', dashboardKey); setAccountStatus(p.account || null); }
+    catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status.'); }
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(''); setNotice('');
+    try {
+      let session: unknown; try { session = JSON.parse(sessionText); } catch { throw new Error('Session must be valid JSON.'); }
+      if (!Array.isArray(session) || !session.length) throw new Error('Paste a non-empty appState/cookie JSON array.');
+      const p = await eclipseApi('/api/dashboard/accounts', 'POST', dashboardKey, {label: label.trim() || 'Bot B', appState: session});
+      const id = p.account?.id; if (!id) throw new Error('Account was saved but no account ID was returned.');
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/connect', 'POST', dashboardKey, {});
+      setSessionText(''); await refresh(); setSelected(id); setNotice('Session saved; connection requested.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not save session.'); }
+    finally { setBusy(false); }
+  }
+  return <section className="deadpool-panel" style={{margin:'16px 0',padding:18}}>
+    <div className="deadpool-panel-head"><div><span>BOT B · PRIVATE WORKSPACE</span><h2>Secondary Messenger account</h2></div><Bot size={20}/></div>
+    <p style={{opacity:.7,lineHeight:1.6}}>This workspace controls saved secondary sessions only. Bot A's primary connection and Start/Stop controls are not used here.</p>
+    <form onSubmit={(e)=>void save(e)} style={{display:'grid',gap:10}}>
+      <label>Account label<input value={label} onChange={e=>setLabel(e.target.value)} placeholder="Bot B"/></label>
+      <label>Session export (JSON appState array)<textarea value={sessionText} onChange={e=>setSessionText(e.target.value)} rows={5} autoComplete="off" placeholder="Paste exported session JSON array"/></label>
+      <button type="submit" disabled={busy || !dashboardKey || !sessionText.trim()}>{busy?'Working…':'Save & connect Bot B'}</button>
+    </form>
+    {error && <p role="alert" style={{color:'#ff8290'}}>{error}</p>}{notice && <p role="status">{notice}</p>}
+    <div style={{display:'flex',justifyContent:'space-between',marginTop:18}}><strong>Saved accounts</strong><button type="button" disabled={busy} onClick={()=>void refresh()}>Refresh</button></div>
+    {!accounts.length && <p style={{opacity:.6}}>No secondary sessions saved.</p>}
+    {accounts.map(a=><div key={a.id} style={{border:'1px solid rgba(255,255,255,.12)',borderRadius:10,padding:12,marginTop:10}}>
+      <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replaceAll('_',' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
+      {selected===a.id && <div style={{marginTop:10,fontSize:12,opacity:.7}}>Live connection: {String(accountStatus?.status || a.status)}. Per-account messages/analytics are not available yet; shared primary metrics are intentionally excluded.</div>}
+    </div>)}
+  </section>;
+}
+
 export default function App() {
   const [state, setState] = useState<BotState>(DEFAULT_STATE);
   const [logs, setLogs] = useState<BotLog[]>(loadStoredLogs);
@@ -1114,6 +1176,8 @@ return (
               </div>
             </nav>
           )}
+
+          <div style={{ display: workspace === 'messenger' ? 'block' : 'none' }}><BotBWorkspace dashboardKey={dashboardKey} /></div>
 
           <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
