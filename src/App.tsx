@@ -1461,7 +1461,6 @@ return (
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main</button>
               <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary</button>
             </div>
-            <p style={{ fontSize: 12, opacity: .65 }}>Selected bot API: {BOT_CONFIG[activeBot].apiUrl || `Not configured — set ${activeBot === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'} in the dashboard service environment.`}</p>
             {apiError && <p className="deadpool-connection-error" role="alert">{apiError}</p>}
             <div className="deadpool-key-row">
               <input
@@ -1544,7 +1543,6 @@ return (
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main dashboard</button>
               <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary dashboard</button>
             </div>
-            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching workspaces does not disconnect either bot. All dashboard actions, including Operations controls, use the selected bot's configured API URL and its separate dashboard key.</p>
           </div>
           <>
           <div className="deadpool-hero">
