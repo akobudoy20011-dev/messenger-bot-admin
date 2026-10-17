@@ -64,23 +64,20 @@ type LiveHealth = {
   };
 };
 
-const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
-const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
-const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
 const defaults: Appearance = { overlay: 76, accent: '#e8e8e8', glass: 78, compact: false };
 
-function readAppearance(): Appearance {
+function readAppearance(storageKey: string): Appearance {
   try {
-    const value = JSON.parse(localStorage.getItem(APPEARANCE_KEY) || 'null');
+    const value = JSON.parse(localStorage.getItem(storageKey) || 'null');
     return value && typeof value === 'object' ? { ...defaults, ...value } : defaults;
   } catch { return defaults; }
 }
 
-function audit(message: string) {
+function audit(message: string, storageKey: string) {
   try {
-    const current = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
+    const current = JSON.parse(localStorage.getItem(storageKey) || '[]');
     const next = [{ message, at: new Date().toISOString() }, ...(Array.isArray(current) ? current : [])].slice(0, 50);
-    localStorage.setItem(AUDIT_KEY, JSON.stringify(next));
+    localStorage.setItem(storageKey, JSON.stringify(next));
   } catch { /* Local history is best-effort. */ }
 }
 
@@ -93,7 +90,10 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
   </section>;
 }
 
-export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
+export default function OperationsHub({ dashboardKey, apiUrl, botId, events = [] }: { dashboardKey: string; apiUrl: string; botId: 'A' | 'B'; events?: LiveEvent[] }) {
+  const API_URL = String(apiUrl || '').replace(/\/$/, '');
+  const APPEARANCE_KEY = `eclipse-dashboard-appearance-v1:${botId.toLowerCase()}`;
+  const AUDIT_KEY = `eclipse-dashboard-local-audit-v1:${botId.toLowerCase()}`;
   const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai'>('overview');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
@@ -106,7 +106,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [singleNicknameMemberQuery, setSingleNicknameMemberQuery] = useState('');
   const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
-  const [appearance, setAppearance] = useState<Appearance>(readAppearance);
+  const [appearance, setAppearance] = useState<Appearance>(() => readAppearance(APPEARANCE_KEY));
   const [reactionConfig, setReactionConfig] = useState({ owner_messages: true, eclipse_messages: true, reaction: '😆' });
   const [reactionSaved, setReactionSaved] = useState(false);
   const [reactionSyncStatus, setReactionSyncStatus] = useState('Loading reaction engine settings…');
@@ -150,7 +150,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [apiError, setApiError] = useState('');
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
-    if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
+    if (!API_URL) throw new Error(`Set VITE_BOT_${botId}_API to the deployed bot API URL.`);
     if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
     const response = await fetch(API_URL + path, {
       method,
@@ -163,11 +163,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
     }
     return payload;
-  }, [dashboardKey]);
+  }, [API_URL, dashboardKey]);
 
   const refreshGroups = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
-      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
+      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : `Set VITE_BOT_${botId}_API in the dashboard deployment settings.`);
       return;
     }
     try {
@@ -180,7 +180,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   const archiveGroup = async (group: Group, archived: boolean) => {
     setBusy(true);
@@ -376,7 +376,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       setLiveChatStats(null);
       setLiveChatStatsError(error instanceof Error ? error.message : 'LiveChat runtime stats are unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   const refreshDeliveryAnalytics = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
@@ -393,7 +393,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } catch (error) {
       setDeliveryAnalyticsError(error instanceof Error ? error.message : 'Delivery analytics are unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   const refreshDeployment = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
@@ -407,7 +407,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     } catch (error) {
       setDeploymentStatus(error instanceof Error ? error.message : 'Deployment status unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
@@ -421,7 +421,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       const rows = JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]');
       if (Array.isArray(rows)) setAuditRows(rows);
     } catch { /* Ignore malformed local history. */ }
-  }, []);
+  }, [AUDIT_KEY]);
 
   useEffect(() => {
     void refreshGroups();
@@ -490,7 +490,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   useEffect(() => {
     if (!selectedGroup || !dashboardKey || !API_URL) {
       setGroupMembers([]);
-      setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !dashboardKey ? 'Unlock the dashboard to load members.' : 'Set VITE_ECLIPSE_API_URL to the bot API URL.');
+      setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !dashboardKey ? 'Unlock the dashboard to load members.' : `Set VITE_BOT_${botId}_API to the bot API URL.`);
       setSelectedTargetId('');
       return;
     }
@@ -539,7 +539,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       setLocationStatus('Previously shared location is still in server memory.');
     }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   useEffect(() => {
     if (!dashboardKey || !API_URL) {
@@ -555,7 +555,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       } else setReactionSyncStatus('Using the default reaction engine settings.');
     }).catch(error => { if (!cancelled) setReactionSyncStatus('Could not load reaction settings: ' + (error instanceof Error ? error.message : 'unknown error')); });
     return () => { cancelled = true; };
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   const saveReactionConfig = async () => {
     if (!dashboardKey || !API_URL) { setApiError('Connect the bot API before saving reaction settings.'); return; }
@@ -591,7 +591,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Saved in this browser; sync failed: ' + error.message : 'Saved in this browser; sync failed.');
     });
     return () => { cancelled = true; };
-  }, [dashboardKey, request]);
+  }, [API_URL, dashboardKey, request]);
 
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
   const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
@@ -604,7 +604,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const recordAudit = (message: string) => {
-    audit(message);
+    audit(message, AUDIT_KEY);
     refreshAudit();
   };
 
