@@ -53,6 +53,10 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
+      throw new Error('Dashboard key was rejected. Enter the current dashboard key to reconnect.');
+    }
     if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
@@ -602,8 +606,23 @@ export default function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && panelOpen) setPanelOpen(false);
     };
+    const onInvalidDashboardKey = () => {
+      sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+      setDashboardKey('');
+      setApiReady(false);
+      setSnapshot(null);
+      setRuntime(null);
+      setEvents([]);
+      setAnalytics(null);
+      setApiError('Dashboard key expired or was rejected. Enter the current key to reconnect.');
+      setLoading(false);
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('eclipse-dashboard-auth-invalid', onInvalidDashboardKey);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('eclipse-dashboard-auth-invalid', onInvalidDashboardKey);
+    };
   }, [panelOpen]);
 
   const addLog = useCallback((level: LogLevel, message: string, source: string) => {
@@ -987,6 +1006,7 @@ return (
             <p className="deadpool-eyebrow">ECLIPSE CONTROL PANEL</p>
             <h1>Welcome back.</h1>
             <p>Enter the dashboard key to open the live Messenger controls.</p>
+            {apiError && <p className="deadpool-connection-error" role="alert">{apiError}</p>}
             <div className="deadpool-key-row">
               <input
                 type="password"
@@ -997,6 +1017,8 @@ return (
                     const value = event.currentTarget.value.trim();
                     if (value) {
                       sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                      setApiError(null);
+                      setLoading(true);
                       setDashboardKey(value);
                     }
                   }
@@ -1009,6 +1031,8 @@ return (
                   const value = input?.value.trim() || '';
                   if (value) {
                     sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                    setApiError(null);
+                    setLoading(true);
                     setDashboardKey(value);
                   }
                 }}
