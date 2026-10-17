@@ -1029,7 +1029,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
 export default function App() {
   const [state, setState] = useState<BotState>(DEFAULT_STATE);
   const [logs, setLogs] = useState<BotLog[]>(loadStoredLogs);
-  const [loading, setLoading] = useState(true);
+  // Render the command center immediately; API requests must never gate the entire UI.
+  const [loading, setLoading] = useState(false);
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
   const [dashboardKey, setDashboardKey] = useState(
@@ -1477,7 +1478,7 @@ return (
                     if (value) {
                       sessionStorage.setItem(botKeyStorage(activeBotId()), value);
                       setApiError(null);
-                      setLoading(true);
+                      // Keep the interface visible while the API connection is checked.
                       setDashboardKey(value);
                     }
                   }
@@ -1492,7 +1493,7 @@ return (
                   if (value) {
                     sessionStorage.setItem(dashboardKeyStorage(), value);
                     setApiError(null);
-                    setLoading(true);
+                    // Keep the interface visible while the API connection is checked.
                     setDashboardKey(value);
                   }
                 }}
