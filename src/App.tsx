@@ -691,8 +691,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           </label>
           <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
         </div>
-        {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus.lastEventAt)).toLocaleString()}</p>}
-        {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus.lastError)}</p>}
+        {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus?.lastEventAt)).toLocaleString()}</p>}
+        {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus?.lastError)}</p>}
         <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
       </div>}
     </div>)}
