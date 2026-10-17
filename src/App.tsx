@@ -57,7 +57,7 @@ type BotId = keyof typeof BOT_CONFIG;
 const ACTIVE_BOT_STORAGE = 'eclipse_active_bot';
 const botKeyStorage = (botId: BotId) => `eclipse_dashboard_key:${botId.toLowerCase()}`;
 const activeBotId = (): BotId => sessionStorage.getItem(ACTIVE_BOT_STORAGE) === 'B' ? 'B' : 'A';
-const activeApiUrl = () => BOT_CONFIG[activeBotId()].apiUrl;
+const activeApiUrl = () => BOT_CONFIG[activeBotId()].apiUrl ? `/bot-api/${activeBotId()}` : '';
 const dashboardKeyStorage = () => botKeyStorage(activeBotId());
 const logStorageKey = () => `eclipse_dashboard_logs:${activeBotId().toLowerCase()}`;
 
@@ -1716,7 +1716,7 @@ return (
           </div>
 
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
-            <OperationsHub key={activeBot} botId={activeBot} apiUrl={BOT_CONFIG[activeBot].apiUrl} dashboardKey={dashboardKey} events={events} />
+            <OperationsHub key={activeBot} botId={activeBot} apiUrl={BOT_CONFIG[activeBot].apiUrl ? `/bot-api/${activeBot}` : ''} dashboardKey={dashboardKey} events={events} />
           </div>
 
           </>
