@@ -109,8 +109,12 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         >
           {permanentAdmins.map(admin => <div key={admin.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 0' }}>
             <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: 9 }}>
-              {admin.photo_url && <img src={admin.photo_url} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />}
-              <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || 'Name unavailable'}</strong><div className="gm-note">{admin.role}</div><div className="gm-note" style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</div></div>
+              {admin.photo_url
+                ? <img src={admin.photo_url} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                : <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'var(--surface, #20232c)', color: 'var(--text, #d9deea)', fontWeight: 700 }}>
+                    {(admin.name || '·').trim().split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '·'}
+                  </span>}
+              <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || ('Unnamed ····' + admin.user_id.slice(-4))}</strong><div className="gm-note">{admin.role}</div><div className="gm-note" style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</div></div>
             </div>
             {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
           </div>)}
