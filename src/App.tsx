@@ -37,7 +37,7 @@ import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRun
 const BOT_CONFIG = {
   A: {
     label: 'Bot A · Main',
-    apiUrl: String(import.meta.env.VITE_BOT_A_API || 'https://mess-bot-l9zm.onrender.com').replace(/\/$/, ''),
+    apiUrl: String(import.meta.env.VITE_BOT_A_API || 'https://mess-bot-volq.onrender.com').replace(/\/$/, ''),
   },
   B: {
     label: 'Bot B · Secondary',
