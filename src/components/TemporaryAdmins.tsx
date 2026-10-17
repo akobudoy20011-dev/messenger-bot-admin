@@ -27,7 +27,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const [admins, setAdmins] = useState<TempAdmin[]>([]);
   const [permanentAdmins, setPermanentAdmins] = useState<PermanentAdmin[]>([]);
   const [permanentUserId, setPermanentUserId] = useState('');
-  const [ownerToken, setOwnerToken] = useState('');
+  const [ownerPassword, setOwnerPassword] = useState('');
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
@@ -48,14 +48,14 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const addPermanent = async (targetId = permanentUserId.trim()) => {
     if (busy || disabled || !/^\d{6,20}$/.test(targetId)) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
-    try { await request(permanentEndpoint, 'POST', { user_id: targetId, owner_token: ownerToken }); if (targetId === permanentUserId.trim()) setPermanentUserId(''); setStatus('Trusted-admin protection enabled.'); await refresh(); }
+    try { await request(permanentEndpoint, 'POST', { user_id: targetId, owner_password: ownerPassword }); if (targetId === permanentUserId.trim()) setPermanentUserId(''); setStatus('Trusted-admin protection enabled.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add trusted administrator.'); }
     finally { setBusy(false); }
   };
   const removePermanent = async (id: string) => {
     if (busy || disabled) return;
     setBusy(true);
-    try { await request(permanentEndpoint + '/' + encodeURIComponent(id), 'DELETE', { owner_token: ownerToken }); setStatus('Permanent administrator removed.'); await refresh(); }
+    try { await request(permanentEndpoint + '/' + encodeURIComponent(id), 'DELETE', { owner_password: ownerPassword }); setStatus('Permanent administrator removed.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not remove permanent administrator.'); }
     finally { setBusy(false); }
   };
@@ -118,7 +118,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
               <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || ('Unnamed ····' + admin.user_id.slice(-4))}</strong><div className="gm-note">{admin.role}</div><div className="gm-note" style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</div></div>
             </div>
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
-              {admin.source === 'messenger' && !admin.trusted && <button type="button" className="gm-btn is-primary" disabled={busy || disabled || ownerToken.length < 32} title={ownerToken.length < 32 ? 'Enter the original-owner token below first' : 'Protect this administrator'} onClick={() => void addPermanent(admin.user_id)}>Trust</button>}
+              {admin.source === 'messenger' && !admin.trusted && <button type="button" className="gm-btn is-primary" disabled={busy || disabled || ownerPassword.length < 6} title={ownerPassword.length < 6 ? 'Enter the owner password below first' : 'Protect this administrator'} onClick={() => void addPermanent(admin.user_id)}>Trust</button>}
               {admin.trusted && <span className="gm-note" title="Protected by bot trusted-admin rules">Trusted ✓</span>}
               {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
             </div>
@@ -127,13 +127,13 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         </div>
         {permanentAdmins.length > 4 && <div className="gm-note" aria-hidden="true" style={{ textAlign: 'center', paddingTop: 4 }}>Scroll to see all {permanentAdmins.length} administrators ↓</div>}
         <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
-          <input type="password" autoComplete="off" value={ownerToken} onChange={e => setOwnerToken(e.target.value)} placeholder="Original-owner token" aria-label="Original-owner token" disabled={disabled || busy} />
+          <input type="password" autoComplete="current-password" value={ownerPassword} onChange={e => setOwnerPassword(e.target.value)} placeholder="Owner password" aria-label="Owner password" disabled={disabled || busy} />
           <div style={{ display: 'flex', gap: 8 }}>
           <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Permanent administrator ID" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
-          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\d{6,20}$/.test(permanentUserId.trim()) || ownerToken.length < 32} onClick={() => void addPermanent()}>Add</button>
+          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\d{6,20}$/.test(permanentUserId.trim()) || ownerPassword.length < 6} onClick={() => void addPermanent()}>Add</button>
           </div>
         </div>
-        <p className="gm-note">Configure DASHBOARD_OWNER_TOKEN in the bot's Render environment (at least 32 characters). This token is required for adding and removing permanent admins.</p>
+        <p className="gm-note">Set DASHBOARD_OWNER_PASSWORD in the bot's Render environment (at least 6 characters). This password authorizes trusted-admin changes.</p>
       </div>
       <InfoToggle title="Temporary GC administrators">
         <p>Five-day grants. Kick limits and approval enforcement are not wired in yet.</p>
