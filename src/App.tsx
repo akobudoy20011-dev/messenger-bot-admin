@@ -669,9 +669,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   }
   async function saveBotBSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!selected) return;
-    const adminUserIds = botBAdminsText.split(/[\\s,]+/).map(v=>v.trim()).filter(Boolean);
+    const adminUserIds = botBAdminsText.split(/[\s,]+/).map(v=>v.trim()).filter(Boolean);
     const banatLines = botBBanatText.split('\n').map(v=>v.trim()).filter(Boolean);
-    if (adminUserIds.some(id=>!/^\\d{6,20}$/.test(id))) { setError('Admin IDs must be numeric Messenger user IDs.'); return; }
+    if (adminUserIds.some(id=>!/^\d{6,20}$/.test(id))) { setError('Admin IDs must be numeric Messenger user IDs.'); return; }
     setBotBSettingsBusy(true); setError(''); setNotice('');
     try {
       const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:botBSettings.automationEnabled,antiSpamEnabled:botBSettings.antiSpamEnabled,moderationEnabled:botBSettings.moderationEnabled,adminUserIds,banatLines}});
