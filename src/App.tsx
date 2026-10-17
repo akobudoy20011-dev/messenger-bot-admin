@@ -576,126 +576,6 @@ function ModuleSignalRail({
   );
 }
 
-function MultiAccountPanel({ dashboardKey }: { dashboardKey: string }) {
-  const [accounts, setAccounts] = useState<Array<{ id: string; label: string; status: string; enabled: boolean }>>([]);
-  const [label, setLabel] = useState('');
-  const [sessionFile, setSessionFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [inspectedAccount, setInspectedAccount] = useState<Record<string, unknown> | null>(null);
-  const [inspectBusy, setInspectBusy] = useState(false);
-
-  const inspectAccount = useCallback(async (id: string) => {
-    setInspectBusy(true);
-    setError('');
-    try {
-      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/status', 'GET', dashboardKey);
-      setInspectedAccount(payload.account && typeof payload.account === 'object' ? payload.account as Record<string, unknown> : null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load account status.');
-    } finally {
-      setInspectBusy(false);
-    }
-  }, [dashboardKey]);
-
-  const refresh = useCallback(async () => {
-    const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
-    setAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);
-  }, [dashboardKey]);
-
-  useEffect(() => {
-    void refresh().catch((e) => setError(e instanceof Error ? e.message : 'Could not load saved accounts.'));
-  }, [refresh]);
-
-  async function addAccount(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!sessionFile) { setError('Choose a session export first.'); return; }
-    setBusy(true); setError(''); setNotice('');
-    try {
-      const parsed = normalizeSessionExport(await sessionFile.text());
-      if (!Array.isArray(parsed)) throw new Error('The multi-account API requires a cookie array export, not a raw cookie-header string.');
-      const created = await eclipseApi('/api/dashboard/accounts', 'POST', dashboardKey, { label, appState: parsed });
-      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(created.account.id) + '/connect', 'POST', dashboardKey, {});
-      setLabel(''); setSessionFile(null);
-      const fileInput = document.getElementById('multi-account-session-file') as HTMLInputElement | null;
-      if (fileInput) fileInput.value = '';
-      setNotice('Account saved securely. Connection requested.');
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not add account.');
-    } finally { setBusy(false); }
-  }
-
-  async function act(id: string, action: 'connect' | 'disconnect' | 'delete') {
-    setBusy(true); setError(''); setNotice('');
-    try {
-      if (action === 'delete') {
-        if (!window.confirm('Remove this saved account and its encrypted session?')) return;
-        await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id), 'DELETE', dashboardKey);
-      } else {
-        await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/' + action, 'POST', dashboardKey, {});
-      }
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Account action failed.');
-    } finally { setBusy(false); }
-  }
-
-  return (
-    <section className="deadpool-panel" style={{ marginTop: 18 }}>
-      <div className="deadpool-panel-head">
-        <div><span>SESSION VAULT</span><h2>Multiple Messenger accounts</h2></div>
-        <Users size={18} />
-      </div>
-      <p style={{ color: 'rgba(255,255,255,.58)', fontSize: 13, lineHeight: 1.6 }}>
-        Save separate sessions, reconnect them after restarts, and manage each connection independently. Sessions are encrypted on the server; the encryption key must be configured in Render.
-      </p>
-      <form onSubmit={addAccount} style={{ display: 'grid', gap: 10, marginTop: 14 }}>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
-          Account label
-          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} required placeholder="e.g. Support account" />
-        </label>
-        <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
-          Session export (JSON cookie/appState array)
-          <input id="multi-account-session-file" type="file" accept=".json,application/json,.txt,text/plain" onChange={(e) => setSessionFile(e.target.files?.[0] || null)} required />
-        </label>
-        <button type="submit" disabled={busy} className="deadpool-disconnect">{busy ? 'PLEASE WAIT…' : 'SAVE & CONNECT ACCOUNT'}</button>
-      </form>
-      {error && <p role="alert" style={{ color: '#ff9d9d', fontSize: 12, marginTop: 10 }}>{error}</p>}
-      {notice && <p role="status" style={{ color: '#9ce9bd', fontSize: 12, marginTop: 10 }}>{notice}</p>}
-      {inspectedAccount && (
-        <div style={{ border: '1px solid rgba(125,180,255,.24)', borderRadius: 10, padding: 12, marginTop: 14 }} aria-live="polite">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-            <strong style={{ fontSize: 12 }}>ACCOUNT STATUS · {String(inspectedAccount.label || inspectedAccount.id || 'Selected account')}</strong>
-            <button type="button" onClick={() => setInspectedAccount(null)}>Close</button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 8, marginTop: 10 }}>
-            <div><div style={{ fontSize: 10, opacity: .55 }}>Connection</div><strong style={{ fontSize: 12 }}>{String(inspectedAccount.status || 'unknown').replaceAll('_', ' ').toUpperCase()}</strong></div>
-            <div><div style={{ fontSize: 10, opacity: .55 }}>Reconnect scheduled</div><strong style={{ fontSize: 12 }}>{inspectedAccount.reconnectScheduled === true ? 'YES' : 'NO'}</strong></div>
-            <div><div style={{ fontSize: 10, opacity: .55 }}>Account metrics</div><strong style={{ fontSize: 12 }}>NOT AVAILABLE</strong></div>
-          </div>
-          <p style={{ fontSize: 11, opacity: .58, lineHeight: 1.5, marginTop: 8 }}>
-            This is account-specific connection telemetry only. Message counts, users, moderation, economy, and process health are not yet isolated per account and are intentionally not shown as Bot B metrics.
-          </p>
-        </div>
-      )}
-      <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
-        {accounts.length === 0 ? <p style={{ color: 'rgba(255,255,255,.42)', fontSize: 12 }}>No saved secondary accounts yet. Your existing primary account is managed separately.</p> : accounts.map((account) => (
-          <div key={account.id} style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-            <div><strong style={{ fontSize: 13 }}>{account.label}</strong><div style={{ fontSize: 11, opacity: .58, marginTop: 4 }}>{account.status.replaceAll('_', ' ').toUpperCase()}</div></div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              <button type="button" disabled={inspectBusy} onClick={() => void inspectAccount(account.id)}>{inspectBusy ? 'Loading…' : 'Inspect'}</button>
-              {account.status === 'connected' ? <button disabled={busy} onClick={() => void act(account.id, 'disconnect')}>Disconnect</button> : <button disabled={busy} onClick={() => void act(account.id, 'connect')}>Connect</button>}
-              <button disabled={busy} onClick={() => void act(account.id, 'delete')}>Remove</button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export default function App() {
   const [state, setState] = useState<BotState>(DEFAULT_STATE);
   const [logs, setLogs] = useState<BotLog[]>(loadStoredLogs);
@@ -1249,7 +1129,6 @@ return (
               <div className="deadpool-actions">
                 <BotStatusCard state={state} busy={botBusy} onStart={handleStartBot} onStop={handleStopBot} />
               </div>
-              <MultiAccountPanel dashboardKey={dashboardKey} />
             </div>
 
             <aside className="deadpool-side">
