@@ -631,7 +631,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     setConfigBusy(true); setError(''); setNotice('');
     try {
       const config = {
-        automationEnabled: accountConfig.automationEnabled === true,
+        automationEnabled: accountConfig.automationEnabled !== false,
         trafficLimitPerMinute: Math.min(120, Math.max(1, Math.round(Number(accountConfig.trafficLimitPerMinute) || 20))),
       };
       const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/config', 'PUT', dashboardKey, { config });
@@ -710,9 +710,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
         {accountStatus?.lastError ? <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p> : null}
         <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
           <strong>Bot B settings</strong>
-          <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored independently and applied to this account's event handler and traffic governor. Other controls are withheld until their actions can be safely isolated.</p>
+          <p style={{fontSize:11,opacity:.6,marginTop:4}}>Automation is on by default. These settings are stored independently and applied to this account's event handler and traffic governor. Other controls are withheld until their actions can be safely isolated.</p>
           <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
-            <input type="checkbox" checked={accountConfig.automationEnabled === true} onChange={e=>setAccountConfig(prev=>({...prev,automationEnabled:e.target.checked}))}/>
+            <input type="checkbox" checked={accountConfig.automationEnabled !== false} onChange={e=>setAccountConfig(prev=>({...prev,automationEnabled:e.target.checked}))}/>
             <span>Automation enabled</span>
           </label>
           <label style={{display:'grid',gap:5,marginTop:12}}>Traffic limit (messages/minute)
