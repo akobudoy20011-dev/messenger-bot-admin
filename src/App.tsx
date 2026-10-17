@@ -991,7 +991,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
         </form>
         {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus?.lastEventAt)).toLocaleString()}</p>}
         {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus?.lastError)}</p>}
-        <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
+        <p style={{fontSize:11,opacity:.55,marginTop:8}}>These counters combine persistent per-account totals with live runtime state. Live-chat buffers are temporary; nickname jobs and temporary-admin expirations are persisted and resumed when this account reconnects.</p>
       </div>}
     </div>)}
   </section>;
@@ -1485,7 +1485,7 @@ return (
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => setActiveBot('A')}>Bot A · Main dashboard</button>
               <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => setActiveBot('B')}>Bot B · Secondary dashboard</button>
             </div>
-            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B currently exposes session/connection controls only; its own analytics and module controls must be added in the backend before they can be shown safely.</p>
+            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B has separate session, message, group, moderation, live-chat, settings, analytics, and nickname-job routes; unsupported operations fail closed.</p>
           </div>
           {activeBot === 'B' ? (
             <BotBWorkspace dashboardKey={dashboardKey} />
