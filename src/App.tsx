@@ -34,15 +34,30 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
-const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
-const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
-const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
+const BOT_CONFIG = {
+  A: {
+    label: 'Bot A · Main',
+    apiUrl: String(import.meta.env.VITE_BOT_A_API || import.meta.env.VITE_ECLIPSE_API_URL || 'https://messenger-bot-admin-1.onrender.com').replace(/\/$/, ''),
+  },
+  B: {
+    label: 'Bot B · Secondary',
+    apiUrl: String(import.meta.env.VITE_BOT_B_API || 'https://messenger-bot-admin-6wlf.onrender.com').replace(/\/$/, ''),
+  },
+} as const;
+type BotId = keyof typeof BOT_CONFIG;
+const ACTIVE_BOT_STORAGE = 'eclipse_active_bot';
+const botKeyStorage = (botId: BotId) => `eclipse_dashboard_key:${botId.toLowerCase()}`;
+const activeBotId = (): BotId => sessionStorage.getItem(ACTIVE_BOT_STORAGE) === 'B' ? 'B' : 'A';
+const activeApiUrl = () => BOT_CONFIG[activeBotId()].apiUrl;
+const DASHBOARD_KEY_STORAGE = botKeyStorage(activeBotId());
+const LOG_STORAGE_KEY = `eclipse_dashboard_logs:${activeBotId().toLowerCase()}`;
 
 async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+  const apiBase = activeApiUrl();
+  if (!apiBase) throw new Error(`API URL for ${BOT_CONFIG[activeBotId()].label} is not configured.`);
 
   const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
-  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+  const response = await fetch(`${apiBase}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -1023,7 +1038,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [activeBot, setActiveBot] = useState<'A' | 'B'>('A');
+  const [activeBot, setActiveBot] = useState<BotId>(() => activeBotId());
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -1034,7 +1049,7 @@ export default function App() {
       if (event.key === 'Escape' && panelOpen) setPanelOpen(false);
     };
     const onInvalidDashboardKey = () => {
-      sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+      sessionStorage.removeItem(botKeyStorage(activeBotId()));
       setDashboardKey('');
       setApiReady(false);
       setSnapshot(null);
@@ -1443,7 +1458,7 @@ return (
                   if (event.key === 'Enter') {
                     const value = event.currentTarget.value.trim();
                     if (value) {
-                      sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                      sessionStorage.setItem(botKeyStorage(activeBotId()), value);
                       setApiError(null);
                       setLoading(true);
                       setDashboardKey(value);
@@ -1487,15 +1502,12 @@ return (
               <Bot size={18} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => setActiveBot('A')}>Bot A · Main dashboard</button>
-              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => setActiveBot('B')}>Bot B · Secondary dashboard</button>
+              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main dashboard</button>
+              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary dashboard</button>
             </div>
             <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B has separate session, message, group, moderation, live-chat, settings, analytics, and nickname-job routes; unsupported operations fail closed.</p>
           </div>
-          {activeBot === 'B' ? (
-            <BotBWorkspace dashboardKey={dashboardKey} />
-          ) : (
-            <>
+          <>
           <div className="deadpool-hero">
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
@@ -1666,8 +1678,7 @@ return (
             <OperationsHub dashboardKey={dashboardKey} events={events} />
           </div>
 
-            </>
-          )}
+          </>
         </section>
       )}
     </main>
