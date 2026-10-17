@@ -593,8 +593,42 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
-  const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
-  const [configBusy, setConfigBusy] = useState(false);
+  const [accountAnalytics, setAccountAnalytics] = useState<Record<string, unknown> | null>(null);
+  const [sendThreadID, setSendThreadID] = useState('');
+  const [accountThreads, setAccountThreads] = useState<Array<{threadID:string;name:string;isGroup:boolean}>>([]);
+  const [threadsBusy, setThreadsBusy] = useState(false);
+  const [sendMessage, setSendMessage] = useState('');
+  const [sendBusy, setSendBusy] = useState(false);
+  const [accountGroups, setAccountGroups] = useState<Array<{threadID:string;name:string;participantIDs?:string[]}>>([]);
+  const [groupsBusy, setGroupsBusy] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [groupTitle, setGroupTitle] = useState('');
+  const [memberToRemove, setMemberToRemove] = useState('');
+  const [groupActionBusy, setGroupActionBusy] = useState(false);
+  const [broadcastTargets, setBroadcastTargets] = useState<string[]>([]);
+  const [broadcastText, setBroadcastText] = useState('');
+  const [nicknameTarget, setNicknameTarget] = useState('');
+  const [nicknameValue, setNicknameValue] = useState('');
+  const [nicknameScheduledAt, setNicknameScheduledAt] = useState('');
+  const [nicknameBusy, setNicknameBusy] = useState(false);
+  const [nicknameJobs, setNicknameJobs] = useState<Array<{job_id:number;thread_id:string;target_user_id:string;status:string;detail?:string;scheduled_at?:string|null;attempts?:number;created_at:string}>>([]);
+  const [groupArchived, setGroupArchived] = useState(false);
+  const [groupAutomationEnabled, setGroupAutomationEnabled] = useState(true);
+  const [groupNotes, setGroupNotes] = useState('');
+  const [groupSettingsBusy, setGroupSettingsBusy] = useState(false);
+  const [liveChatActive, setLiveChatActive] = useState(false);
+  const [liveChatAfter, setLiveChatAfter] = useState(0);
+  const [liveChatText, setLiveChatText] = useState('');
+  const [liveChatMessages, setLiveChatMessages] = useState<Array<{seq:number;senderID?:string|null;text:string;own:boolean;at:number}>>([]);
+  const [botBSettings, setBotBSettings] = useState<{automationEnabled:boolean;antiSpamEnabled:boolean;moderationEnabled:boolean;trafficLimitPerMinute:number;adminUserIds:string[];banatLines:string[]}>({automationEnabled:false,antiSpamEnabled:false,moderationEnabled:false,trafficLimitPerMinute:30,adminUserIds:[],banatLines:[]});
+  const [botBAdminsText, setBotBAdminsText] = useState('');
+  const [botBBanatText, setBotBBanatText] = useState('');
+  const [botBSettingsBusy, setBotBSettingsBusy] = useState(false);
+  const [moderationTarget, setModerationTarget] = useState('');
+  const [moderationReason, setModerationReason] = useState('');
+  const [tempAdminDuration, setTempAdminDuration] = useState('60');
+  const [tempAdminRows, setTempAdminRows] = useState<Array<{thread_id:string;user_id:string;expires_at:string;status:string}>>([]);
+  const [banRows, setBanRows] = useState<Array<{thread_id:string;user_id:string;reason:string;created_at:string}>>([]);
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -617,25 +651,203 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     setSelected(id); setAccountStatus(null); setError('');
     try {
       const base = '/api/dashboard/accounts/' + encodeURIComponent(id);
-      const [p, configPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/config', 'GET', dashboardKey)]);
-      setAccountStatus(p.account || null); setAccountConfig(configPayload.config && typeof configPayload.config === 'object' ? configPayload.config : {});
+      const [p, analyticsPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/analytics', 'GET', dashboardKey)]);
+      setAccountStatus(p.account || null);
+      setAccountAnalytics(analyticsPayload.analytics && typeof analyticsPayload.analytics === 'object' ? analyticsPayload.analytics : null);
+      await loadBotBSettings(id);
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status and settings.'); }
   }
-  async function saveAccountConfig() {
-    if (!selected) return;
-    setConfigBusy(true); setError(''); setNotice('');
+  // Bot B message automation controls stay unavailable until the legacy
+  // message pipeline and its persistence are account-scoped. Do not expose
+  // controls that look active but cannot safely be honored.
+  async function loadBotBSettings(id = selected) {
+    if (!id) return;
+    const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/settings', 'GET', dashboardKey);
+    const s = payload.settings || {};
+    setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,trafficLimitPerMinute:Number(s.trafficLimitPerMinute)||30,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds.map(String):[],banatLines:Array.isArray(s.banatLines)?s.banatLines.map(String):[]});
+    setBotBAdminsText((Array.isArray(s.adminUserIds)?s.adminUserIds:[]).join('\n'));
+    setBotBBanatText((Array.isArray(s.banatLines)?s.banatLines:[]).join('\n'));
+  }
+  async function saveBotBSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected) return;
+    const adminUserIds = botBAdminsText.split(/[\s,]+/).map(v=>v.trim()).filter(Boolean);
+    const banatLines = botBBanatText.split('\n').map(v=>v.trim()).filter(Boolean);
+    if (adminUserIds.some(id=>!/^\d{6,20}$/.test(id))) { setError('Admin IDs must be numeric Messenger user IDs.'); return; }
+    setBotBSettingsBusy(true); setError(''); setNotice('');
     try {
-      const config = {
-        automationEnabled: accountConfig.automationEnabled === true,
-        antiSpamEnabled: accountConfig.antiSpamEnabled !== false,
-        moderationEnabled: accountConfig.moderationEnabled !== false,
-        broadcastEnabled: accountConfig.broadcastEnabled === true,
-        trafficLimitPerMinute: Math.min(120, Math.max(1, Math.round(Number(accountConfig.trafficLimitPerMinute) || 20))),
-      };
-      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/config', 'PUT', dashboardKey, { config });
-      setAccountConfig(payload.config || config); setNotice('Bot B settings saved independently.');
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:botBSettings.automationEnabled,antiSpamEnabled:botBSettings.antiSpamEnabled,moderationEnabled:botBSettings.moderationEnabled,trafficLimitPerMinute:botBSettings.trafficLimitPerMinute,adminUserIds,banatLines}});
+      const s = payload.config || {};
+      setBotBSettings({automationEnabled:s.automationEnabled===true,antiSpamEnabled:s.antiSpamEnabled===true,moderationEnabled:s.moderationEnabled===true,trafficLimitPerMinute:Number(s.trafficLimitPerMinute)||30,adminUserIds:Array.isArray(s.adminUserIds)?s.adminUserIds:[],banatLines:Array.isArray(s.banatLines)?s.banatLines:[]});
+      setNotice('Bot B account-specific settings saved.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
-    finally { setConfigBusy(false); }
+    finally { setBotBSettingsBusy(false); }
+  }
+  async function openBotBLiveChat() {
+    if (!selected || !selectedGroup) return;
+    setError('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'/open','POST',dashboardKey,{});
+      setLiveChatActive(true); setLiveChatAfter(0); setLiveChatMessages([]);
+      await pollBotBLiveChat();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not open Bot B live chat.'); }
+  }
+  async function pollBotBLiveChat() {
+    if (!selected || !selectedGroup || !liveChatActive) return;
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'?after='+liveChatAfter,'GET',dashboardKey);
+      const messages = Array.isArray(payload.messages) ? payload.messages : [];
+      if (messages.length) {
+        setLiveChatMessages(prev=>[...prev,...messages].slice(-100));
+        setLiveChatAfter(Math.max(liveChatAfter,...messages.map((m:{seq:number})=>m.seq)));
+      }
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not refresh Bot B live chat.'); }
+  }
+  async function closeBotBLiveChat() {
+    if (!selected || !selectedGroup) return;
+    try { await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'/close','POST',dashboardKey,{}); }
+    catch(e) { setError(e instanceof Error ? e.message : 'Could not close Bot B live chat.'); }
+    setLiveChatActive(false); setLiveChatMessages([]); setLiveChatAfter(0);
+  }
+  async function sendBotBLiveChat(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup || !liveChatText.trim()) return;
+    try {
+      await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'/send','POST',dashboardKey,{message:liveChatText.trim()});
+      setLiveChatText('');
+      await pollBotBLiveChat();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not send Bot B live chat message.'); }
+  }
+  async function loadBotBModeration() {
+    if (!selected) return;
+    try {
+      const [bans, admins] = await Promise.all([
+        eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/moderation/bans','GET',dashboardKey),
+        eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/temporary-admins','GET',dashboardKey)
+      ]);
+      setBanRows(Array.isArray(bans.bans)?bans.bans:[]);
+      setTempAdminRows(Array.isArray(admins.temporaryAdmins)?admins.temporaryAdmins:[]);
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B moderation state.'); }
+  }
+  async function banBotBMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    if (!window.confirm('Ban and remove this member from the selected Bot B group?')) return;
+    try {
+      await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/moderation/ban','POST',dashboardKey,{threadID:selectedGroup,userID:moderationTarget.trim(),reason:moderationReason});
+      setNotice('Bot B member banned and removal requested.'); await loadBotBModeration();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not ban Bot B member.'); }
+  }
+  async function grantBotBTempAdmin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    try {
+      await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/temporary-admins','POST',dashboardKey,{threadID:selectedGroup,userID:moderationTarget.trim(),durationMinutes:Number(tempAdminDuration)});
+      setNotice('Temporary admin grant applied through Bot B.'); await loadBotBModeration();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not grant Bot B temporary admin.'); }
+  }
+  async function loadAccountThreads() {
+    if (!selected) return;
+    setThreadsBusy(true); setError('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/threads', 'GET', dashboardKey);
+      setAccountThreads(Array.isArray(payload.threads) ? payload.threads : []);
+      setNotice('Loaded recent conversations from this account only.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B conversations.'); }
+    finally { setThreadsBusy(false); }
+  }
+  async function sendAccountMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setSendBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/send', 'POST', dashboardKey, {
+        threadID: sendThreadID.trim(),
+        message: sendMessage.trim(),
+      });
+      setSendMessage('');
+      setNotice('Message sent through the selected Bot B account.');
+    } catch(e) {
+      setError(e instanceof Error ? e.message : 'Could not send message through Bot B.');
+    } finally {
+      setSendBusy(false);
+    }
+  }
+  async function loadAccountGroups() {
+    if (!selected) return;
+    setGroupsBusy(true); setError('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups', 'GET', dashboardKey);
+      const next = Array.isArray(payload.groups) ? payload.groups : [];
+      setAccountGroups(next);
+      setBroadcastTargets(prev => prev.filter(id => next.some((g: {threadID:string}) => g.threadID === id)));
+      setNotice('Loaded groups from the selected Bot B account.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B groups.'); }
+    finally { setGroupsBusy(false); }
+  }
+  async function loadGroupSettings(threadID: string) {
+    if (!selected || !threadID) return;
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(threadID), 'GET', dashboardKey);
+      const settings = payload.settings && typeof payload.settings === 'object' ? payload.settings : {};
+      setGroupArchived(settings.archived === true);
+      setGroupAutomationEnabled(settings.automationEnabled !== false);
+      setGroupNotes(String(settings.notes || ''));
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load group settings.'); }
+  }
+  async function saveAccountGroupSettings() {
+    if (!selected || !selectedGroup) return;
+    setGroupSettingsBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/settings', 'PUT', dashboardKey, {settings:{automationEnabled:groupAutomationEnabled,archived:groupArchived,notes:groupNotes}});
+      setNotice('Bot B group settings saved independently.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B group settings.'); }
+    finally { setGroupSettingsBusy(false); }
+  }
+  async function renameAccountGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    setGroupActionBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/title', 'POST', dashboardKey, {title: groupTitle});
+      setNotice('Group title updated through Bot B.'); await loadAccountGroups();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not rename group.'); }
+    finally { setGroupActionBusy(false); }
+  }
+  async function removeAccountGroupMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    if (!window.confirm('Remove this member from the selected Bot B group?')) return;
+    setGroupActionBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/members/' + encodeURIComponent(memberToRemove.trim()) + '/remove', 'POST', dashboardKey, {});
+      setMemberToRemove(''); setNotice('Member removal requested through Bot B.'); await loadAccountGroups();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not remove group member.'); }
+    finally { setGroupActionBusy(false); }
+  }
+  async function sendAccountBroadcast(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected) return;
+    setSendBusy(true); setError(''); setNotice('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/broadcast', 'POST', dashboardKey, {threadIDs:broadcastTargets,message:broadcastText.trim()});
+      setBroadcastText('');
+      setNotice('Bot B broadcast finished: ' + String(payload.sent || 0) + ' sent, ' + String(payload.failed || 0) + ' failed.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not send Bot B broadcast.'); }
+    finally { setSendBusy(false); }
+  }
+  async function loadNicknameJobs() {
+    if (!selected) return;
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/nickname-jobs', 'GET', dashboardKey);
+      setNicknameJobs(Array.isArray(payload.jobs) ? payload.jobs : []);
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load nickname job history.'); }
+  }
+  async function setAccountNickname(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    setNicknameBusy(true); setError(''); setNotice('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/nickname-jobs', 'POST', dashboardKey, {
+        threadID:selectedGroup, userID:nicknameTarget.trim(), nickname:nicknameValue,
+        ...(nicknameScheduledAt ? {scheduledAt:new Date(nicknameScheduledAt).toISOString()} : {}),
+      });
+      setNotice(payload.scheduled ? ('Nickname job #' + String(payload.job_id || '') + ' scheduled for ' + String(payload.scheduled_at || nicknameScheduledAt) + '.') : ('Nickname job ' + String(payload.jobId || payload.job_id || '') + ' finished: ' + String(payload.status || 'submitted') + '.'));
+      setNicknameValue(''); setNicknameScheduledAt(''); await loadNicknameJobs();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not update Bot B nickname.'); await loadNicknameJobs(); }
+    finally { setNicknameBusy(false); }
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -663,37 +875,128 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     {accounts.map(a=><div key={a.id} style={{border:'1px solid rgba(255,255,255,.12)',borderRadius:10,padding:12,marginTop:10}}>
       <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replace(/_/g, ' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
       {selected===a.id && <div style={{marginTop:12}}>
-        <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped telemetry · live runtime only</div>
+        <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped analytics · persisted event totals plus live runtime state</div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
           {[
             ['Connection', String(accountStatus?.status || a.status).replace(/_/g, ' ')],
             ['Runtime', accountStatus?.connected ? 'Connected' : accountStatus?.connecting ? 'Connecting' : 'Stopped'],
-            ['Events received', String(accountStatus?.eventsReceived ?? 0)],
-            ['Handler completed', String(accountStatus?.messagesHandled ?? 0)],
-            ['Handler errors', String(accountStatus?.handlerErrors ?? 0)],
+            ['Events received (saved)', String(accountAnalytics?.eventsReceived ?? accountStatus?.eventsReceived ?? 0)],
+            ['Handler completed', String(accountAnalytics?.messagesHandled ?? accountStatus?.messagesHandled ?? 0)],
+            ['Handler errors', String(accountAnalytics?.handlerErrors ?? accountStatus?.handlerErrors ?? 0)],
             ['Uptime', formatAccountUptime(accountStatus?.uptimeSeconds)],
           ].map(([k,v])=><div key={k} style={{padding:10,borderRadius:8,background:'rgba(255,255,255,.04)'}}><div style={{fontSize:10,opacity:.55,textTransform:'uppercase'}}>{k}</div><strong style={{fontSize:14}}>{v}</strong></div>)}
         </div>
-        <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
-          <strong>Bot B settings</strong>
-          <p style={{fontSize:11,opacity:.6,marginTop:4}}>These settings are stored per account. Runtime enforcement is still being wired and is not yet guaranteed.</p>
-          {([
-            ['automationEnabled','Automation enabled'],
-            ['antiSpamEnabled','Anti-spam enabled'],
-            ['moderationEnabled','Moderation enabled'],
-            ['broadcastEnabled','Allow broadcasts'],
-          ] as const).map(([key,label])=><label key={key} style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
-            <input type="checkbox" checked={accountConfig[key] === true || (accountConfig[key] === undefined && (key === 'antiSpamEnabled' || key === 'moderationEnabled'))} onChange={e=>setAccountConfig(prev=>({...prev,[key]:e.target.checked}))}/>
-            <span>{label}</span>
-          </label>)}
-          <label style={{display:'grid',gap:5,marginTop:12}}>Traffic limit (messages/minute)
-            <input type="number" min={1} max={120} value={String(accountConfig.trafficLimitPerMinute ?? 20)} onChange={e=>setAccountConfig(prev=>({...prev,trafficLimitPerMinute:Number(e.target.value)}))}/>
-          </label>
-          <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
+        <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
+          <button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Refresh account status</button>
+          {accountStatus?.lastEventAt ? <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span> : null}
         </div>
+        {accountStatus?.lastError ? <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p> : null}
+        <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B isolated automation and permissions</strong>
+          <p style={{fontSize:11,opacity:.7}}>These settings belong only to this account. Automatic replies use the per-account lines configured here; no Bot A banat pool or admin list is read.</p>
+          <form onSubmit={(e)=>void saveBotBSettings(e)} style={{display:'grid',gap:8}}>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.automationEnabled} onChange={e=>setBotBSettings(s=>({...s,automationEnabled:e.target.checked}))}/> Enable Bot B automatic replies</label>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.antiSpamEnabled} onChange={e=>setBotBSettings(s=>({...s,antiSpamEnabled:e.target.checked}))}/> Enable Bot B per-sender anti-spam protection</label>
+            <p style={{fontSize:11,opacity:.65}}>Rapid-message warnings are persisted per account/group/member. Repeat-spam removal requires moderation to be enabled and a successful check that the target is not a group admin.</p>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={botBSettings.moderationEnabled} onChange={e=>setBotBSettings(s=>({...s,moderationEnabled:e.target.checked}))}/> Enable Bot B moderation actions</label>
+            <label>Maximum account sends per minute<input type="number" min={1} max={120} value={botBSettings.trafficLimitPerMinute} onChange={e=>setBotBSettings(s=>({...s,trafficLimitPerMinute:Number(e.target.value)}))} required/></label>
+            <label>Admin Messenger IDs (one per line)<textarea rows={3} value={botBAdminsText} onChange={e=>setBotBAdminsText(e.target.value)} placeholder="Numeric Messenger user IDs"/></label>
+            <label>Bot B reply lines (one per line, max 500)<textarea rows={5} value={botBBanatText} onChange={e=>setBotBBanatText(e.target.value)} placeholder="Add account-specific reply lines"/></label>
+            <button type="submit" disabled={botBSettingsBusy}>{botBSettingsBusy?'Saving…':'Save Bot B settings'}</button>
+          </form>
+        </section>
+        <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B group management</strong>
+          <p style={{fontSize:11,opacity:.65}}>Group discovery, title changes, member removal, and saved group settings are account-scoped. Unsupported connector methods fail closed.</p>
+          <button type="button" disabled={groupsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountGroups()}>{groupsBusy?'Loading groups…':'Load groups'}</button>
+          {accountGroups.length > 0 && <label style={{display:'grid',gap:5}}>Choose group
+            <select value={selectedGroup} onChange={e=>{if(liveChatActive) void closeBotBLiveChat();setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');void loadGroupSettings(e.target.value);}}> 
+              <option value="">Select a Bot B group</option>{accountGroups.map(g=><option key={g.threadID} value={g.threadID}>{g.name} · {g.threadID}</option>)}
+            </select>
+          </label>}
+          {selectedGroup && <div style={{display:'grid',gap:8,padding:10,background:'rgba(255,255,255,.035)',borderRadius:8}}>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={groupAutomationEnabled} onChange={e=>setGroupAutomationEnabled(e.target.checked)}/> Allow Bot B automatic replies in this group (account-wide setting must also be on)</label>
+            <label style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={groupArchived} onChange={e=>setGroupArchived(e.target.checked)}/> Archive this Bot B group in dashboard state</label>
+            <label>Group notes<textarea rows={2} maxLength={500} value={groupNotes} onChange={e=>setGroupNotes(e.target.value)} placeholder="Private dashboard notes"/></label>
+            <button type="button" disabled={groupSettingsBusy} onClick={()=>void saveAccountGroupSettings()}>{groupSettingsBusy?'Saving…':'Save group settings'}</button>
+          </div>}
+          {selectedGroup && <form onSubmit={(e)=>void renameAccountGroup(e)} style={{display:'grid',gap:8}}>
+            <label>Group title<input value={groupTitle} onChange={e=>setGroupTitle(e.target.value)} maxLength={100} required/></label>
+            <button type="submit" disabled={groupActionBusy || !groupTitle.trim()}>{groupActionBusy?'Working…':'Update group title'}</button>
+          </form>}
+          {selectedGroup && <form onSubmit={(e)=>void removeAccountGroupMember(e)} style={{display:'grid',gap:8}}>
+            <label>Member user ID<input value={memberToRemove} onChange={e=>setMemberToRemove(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" placeholder="Exact member ID" required/></label>
+            <button type="submit" disabled={groupActionBusy || !memberToRemove.trim()}>Remove member from group</button>
+          </form>}
+        </section>
+        <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B SetNN / nickname job</strong>
+          <p style={{fontSize:11,opacity:.65}}>Uses the selected account's API and its own per-group mutation lock. Each attempt is logged in PostgreSQL.</p>
+          <form onSubmit={(e)=>void setAccountNickname(e)} style={{display:'grid',gap:8}}>
+            <label>Target member ID<input value={nicknameTarget} onChange={e=>setNicknameTarget(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" required placeholder="Member ID"/></label>
+            <label>Nickname<input value={nicknameValue} onChange={e=>setNicknameValue(e.target.value)} maxLength={50} required placeholder="New nickname"/></label>
+            <label>Schedule for later (optional)<input type="datetime-local" value={nicknameScheduledAt} onChange={e=>setNicknameScheduledAt(e.target.value)}/></label>
+            <button type="submit" disabled={nicknameBusy || !selectedGroup || !nicknameTarget.trim()}>{nicknameBusy?'Submitting…':nicknameScheduledAt?'Schedule nickname job':'Apply nickname to selected group'}</button>
+          </form>
+          <button type="button" onClick={()=>void loadNicknameJobs()}>Refresh nickname job history</button>
+          {nicknameJobs.slice(0,8).map(job=><div key={job.job_id} style={{fontSize:11,opacity:.75,borderTop:'1px solid rgba(255,255,255,.08)',paddingTop:6}}>#{job.job_id} · {job.status} · group {job.thread_id} · member {job.target_user_id}{job.scheduled_at?' · scheduled '+job.scheduled_at:''}{typeof job.attempts==='number'?' · attempts '+job.attempts:''}{job.detail?' · '+job.detail:''}</div>)}
+        </section>
+        {selectedGroup && <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B Live Chat</strong>
+          <p style={{fontSize:11,opacity:.65}}>Chat history is account-scoped and held in a bounded in-memory buffer while this chat is open.</p>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            {!liveChatActive ? <button type="button" onClick={()=>void openBotBLiveChat()}>Open live chat</button> : <button type="button" onClick={()=>void closeBotBLiveChat()}>Close live chat</button>}
+            <button type="button" disabled={!liveChatActive} onClick={()=>void pollBotBLiveChat()}>Refresh messages</button>
+          </div>
+          {liveChatMessages.map(m=><div key={m.seq} style={{padding:8,borderRadius:6,background:m.own?'rgba(100,180,255,.1)':'rgba(255,255,255,.04)',fontSize:12}}><strong>{m.own?'Bot B':m.senderID||'Member'}</strong><div>{m.text}</div></div>)}
+          <form onSubmit={(e)=>void sendBotBLiveChat(e)} style={{display:'grid',gap:8}}><textarea value={liveChatText} onChange={e=>setLiveChatText(e.target.value)} rows={2} maxLength={2000} placeholder="Message this Bot B group" required/><button type="submit" disabled={!liveChatActive || !liveChatText.trim()}>Send live chat message</button></form>
+        </section>}
+        {selectedGroup && <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B moderation and temporary admins</strong>
+          <p style={{fontSize:11,opacity:.65}}>Local bans, member removal, temporary-admin expiry, and grant state are keyed by Bot B account ID.</p>
+          <form onSubmit={(e)=>void banBotBMember(e)} style={{display:'grid',gap:8}}>
+            <label>Target member ID<input value={moderationTarget} onChange={e=>setModerationTarget(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" required/></label>
+            <label>Reason<input value={moderationReason} onChange={e=>setModerationReason(e.target.value)} maxLength={200} placeholder="Reason for local ban"/></label>
+            <button type="submit">Ban and remove member</button>
+          </form>
+          <form onSubmit={(e)=>void grantBotBTempAdmin(e)} style={{display:'grid',gap:8}}>
+            <label>Temporary admin duration (minutes)<input type="number" min={1} max={720} value={tempAdminDuration} onChange={e=>setTempAdminDuration(e.target.value)} required/></label>
+            <button type="submit">Grant temporary admin</button>
+          </form>
+          <button type="button" onClick={()=>void loadBotBModeration()}>Refresh moderation state</button>
+          {banRows.filter(x=>x.thread_id===selectedGroup).slice(0,10).map(x=><div key={x.thread_id+':'+x.user_id} style={{fontSize:11,opacity:.75,display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>Banned {x.user_id} · {x.reason}<button type="button" onClick={()=>void eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/moderation/unban','POST',dashboardKey,{threadID:selectedGroup,userID:x.user_id}).then(()=>loadBotBModeration()).catch(e=>setError(e instanceof Error?e.message:'Could not unban member.'))}>Unban</button></div>)}
+          {tempAdminRows.filter(x=>x.thread_id===selectedGroup && x.status==='active').slice(0,10).map(x=><div key={x.thread_id+':'+x.user_id} style={{fontSize:11,opacity:.75,display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>Temporary admin {x.user_id} · expires {x.expires_at}<button type="button" onClick={()=>void eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/temporary-admins/'+encodeURIComponent(selectedGroup)+'/'+encodeURIComponent(x.user_id),'DELETE',dashboardKey,{}).then(()=>loadBotBModeration()).catch(e=>setError(e instanceof Error?e.message:'Could not revoke temporary admin.'))}>Revoke</button></div>)}
+        </section>}
+        <form onSubmit={(e)=>void sendAccountBroadcast(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B broadcast</strong><p style={{fontSize:11,opacity:.65}}>Select up to 25 groups loaded from this account. Each send uses Bot B's API only.</p>
+          {accountGroups.map(g=><label key={g.threadID} style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={broadcastTargets.includes(g.threadID)} onChange={e=>setBroadcastTargets(prev=>e.target.checked?(prev.length<25?[...prev,g.threadID]:prev):prev.filter(id=>id!==g.threadID))}/><span>{g.name}</span></label>)}
+          <textarea value={broadcastText} onChange={e=>setBroadcastText(e.target.value)} rows={3} maxLength={5000} placeholder="Broadcast message" required/>
+          <button type="submit" disabled={sendBusy || !broadcastText.trim() || !broadcastTargets.length || broadcastTargets.length>25}>Send to selected Bot B groups ({broadcastTargets.length})</button>
+        </form>
+        <form onSubmit={(e)=>void sendAccountMessage(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Send a message as this account</strong>
+          <p style={{fontSize:11,opacity:.6}}>Uses only the selected account's live Messenger connection. It does not fall back to Bot A. Enter the exact Messenger thread ID.</p>
+          <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+            <button type="button" disabled={threadsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountThreads()}>{threadsBusy?'Loading chats…':'Load recent chats'}</button>
+            <span style={{fontSize:11,opacity:.6}}>Recent conversations are fetched through the selected account.</span>
+          </div>
+          {accountThreads.length > 0 && <label style={{display:'grid',gap:5}}>Choose conversation
+            <select value={sendThreadID} onChange={e=>setSendThreadID(e.target.value)}>
+              <option value="">Select a conversation…</option>
+              {accountThreads.map(t=><option key={t.threadID} value={t.threadID}>{t.isGroup?'Group · ':'Chat · '}{t.name} ({t.threadID})</option>)}
+            </select>
+          </label>}
+          <label style={{display:'grid',gap:5}}>Thread ID
+            <input value={sendThreadID} onChange={e=>setSendThreadID(e.target.value)} maxLength={160} required placeholder="Messenger thread ID"/>
+          </label>
+          <label style={{display:'grid',gap:5}}>Message
+            <textarea value={sendMessage} onChange={e=>setSendMessage(e.target.value)} maxLength={5000} required rows={3} placeholder="Write a message to send from this account"/>
+          </label>
+          <button type="submit" disabled={sendBusy || busy || accountStatus?.connected !== true || !sendThreadID.trim() || !sendMessage.trim()}>{sendBusy?'Sending…':'Send as Bot B'}</button>
+        </form>
         {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus?.lastEventAt)).toLocaleString()}</p>}
         {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus?.lastError)}</p>}
-        <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
+        <p style={{fontSize:11,opacity:.55,marginTop:8}}>These counters combine persistent per-account totals with live runtime state. Live-chat buffers are temporary; nickname jobs and temporary-admin expirations are persisted and resumed when this account reconnects.</p>
       </div>}
     </div>)}
   </section>;
@@ -1187,7 +1490,7 @@ return (
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => setActiveBot('A')}>Bot A · Main dashboard</button>
               <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => setActiveBot('B')}>Bot B · Secondary dashboard</button>
             </div>
-            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B currently exposes session/connection controls only; its own analytics and module controls must be added in the backend before they can be shown safely.</p>
+            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B has separate session, message, group, moderation, live-chat, settings, analytics, and nickname-job routes; unsupported operations fail closed.</p>
           </div>
           {activeBot === 'B' ? (
             <BotBWorkspace dashboardKey={dashboardKey} />

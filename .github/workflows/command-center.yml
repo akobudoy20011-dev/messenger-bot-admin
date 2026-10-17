@@ -2,7 +2,7 @@ name: ECLIPSE Command Center
 
 on:
   push:
-    branches: [main, eclipse-command-center]
+    branches: [main, eclipse-command-center, work/bot-b-dashboard-isolation]
   pull_request:
     branches: [main]
 
