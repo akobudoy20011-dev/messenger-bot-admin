@@ -34,15 +34,39 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
-const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
-const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
-const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
+function resolveBotApiUrl(value: unknown): string {
+  const url = String(value || '').trim().replace(/\/+$/, '');
+  // Never treat the documentation placeholder as a configured production API.
+  if (!url || /your-bot-b-api\.onrender\.com/i.test(url) || /^(?:https?:\/\/)?(?:example\.com|placeholder)(?:\/|$)/i.test(url)) {
+    return '';
+  }
+  return url;
+}
+
+const BOT_CONFIG = {
+  A: {
+    label: 'Bot A · Main',
+    apiUrl: resolveBotApiUrl(import.meta.env.VITE_BOT_A_API || 'https://mess-bot-volq.onrender.com'),
+  },
+  B: {
+    label: 'Bot B · Secondary',
+    apiUrl: resolveBotApiUrl(import.meta.env.VITE_BOT_B_API),
+  },
+} as const;
+type BotId = keyof typeof BOT_CONFIG;
+const ACTIVE_BOT_STORAGE = 'eclipse_active_bot';
+const botKeyStorage = (botId: BotId) => `eclipse_dashboard_key:${botId.toLowerCase()}`;
+const activeBotId = (): BotId => sessionStorage.getItem(ACTIVE_BOT_STORAGE) === 'B' ? 'B' : 'A';
+const activeApiUrl = () => BOT_CONFIG[activeBotId()].apiUrl;
+const dashboardKeyStorage = () => botKeyStorage(activeBotId());
+const logStorageKey = () => `eclipse_dashboard_logs:${activeBotId().toLowerCase()}`;
 
 async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+  const apiBase = activeApiUrl();
+  if (!apiBase) throw new Error(`API URL for ${BOT_CONFIG[activeBotId()].label} is not configured.`);
 
-  const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
-  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+  const key = dashboardKey || sessionStorage.getItem(dashboardKeyStorage()) || '';
+  const response = await fetch(`${apiBase}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -57,7 +81,7 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
       window.dispatchEvent(new CustomEvent('eclipse-dashboard-auth-invalid', { detail: { status: response.status } }));
       throw new Error('Dashboard key was rejected. Enter the current dashboard key to reconnect.');
     }
-    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
+    if (response.status === 404) { const envName = activeBotId() === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'; throw new Error(`The selected ${BOT_CONFIG[activeBotId()].label} API does not provide this route. Check ${envName} points to the bot's mess-bot service (not the dashboard URL), and deploy a compatible mess-bot revision.`); }
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
   return payload;
@@ -78,7 +102,7 @@ const DEFAULT_STATE: BotState = {
 
 function loadStoredLogs(): BotLog[] {
   try {
-    const raw = localStorage.getItem(LOG_STORAGE_KEY);
+    const raw = localStorage.getItem(logStorageKey());
     const parsed = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as BotLog[]).slice(0, 200) : [];
   } catch {
@@ -88,7 +112,7 @@ function loadStoredLogs(): BotLog[] {
 
 function persistLogs(logs: BotLog[]) {
   try {
-    localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs.slice(0, 200)));
+    localStorage.setItem(logStorageKey(), JSON.stringify(logs.slice(0, 200)));
   } catch {
     // Local logs are best-effort.
   }
@@ -1009,7 +1033,7 @@ export default function App() {
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
   const [dashboardKey, setDashboardKey] = useState(
-    () => sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''
+    () => sessionStorage.getItem(dashboardKeyStorage()) || ''
   );
   const [apiReady, setApiReady] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -1023,10 +1047,10 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [activeBot, setActiveBot] = useState<'A' | 'B'>('A');
+  const [activeBot] = useState<BotId>(() => activeBotId());
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
@@ -1034,7 +1058,7 @@ export default function App() {
       if (event.key === 'Escape' && panelOpen) setPanelOpen(false);
     };
     const onInvalidDashboardKey = () => {
-      sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+      sessionStorage.removeItem(botKeyStorage(activeBotId()));
       setDashboardKey('');
       setApiReady(false);
       setSnapshot(null);
@@ -1289,7 +1313,7 @@ export default function App() {
   const handleClearLogs = () => {
     setLogs([]);
     try {
-      localStorage.removeItem(LOG_STORAGE_KEY);
+      localStorage.removeItem(logStorageKey());
     } catch {
       // Ignore storage failures.
     }
@@ -1432,7 +1456,12 @@ return (
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE CONTROL PANEL</p>
             <h1>Welcome back.</h1>
-            <p>Enter the dashboard key to open the live Messenger controls.</p>
+            <p>Enter the dashboard key for the selected Render service.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, margin: '14px 0' }}>
+              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main</button>
+              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary</button>
+            </div>
+            <p style={{ fontSize: 12, opacity: .65 }}>Selected bot API: {BOT_CONFIG[activeBot].apiUrl || `Not configured — set ${activeBot === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'} in the dashboard service environment.`}</p>
             {apiError && <p className="deadpool-connection-error" role="alert">{apiError}</p>}
             <div className="deadpool-key-row">
               <input
@@ -1442,8 +1471,12 @@ return (
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     const value = event.currentTarget.value.trim();
+                    if (!BOT_CONFIG[activeBotId()].apiUrl) {
+                      setApiError(`API URL for ${BOT_CONFIG[activeBotId()].label} is not configured. Set ${activeBotId() === 'A' ? 'VITE_BOT_A_API' : 'VITE_BOT_B_API'} on the dashboard service first.`);
+                      return;
+                    }
                     if (value) {
-                      sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                      sessionStorage.setItem(botKeyStorage(activeBotId()), value);
                       setApiError(null);
                       setLoading(true);
                       setDashboardKey(value);
@@ -1453,11 +1486,12 @@ return (
               />
               <button
                 className="deadpool-button"
+                disabled={!BOT_CONFIG[activeBot].apiUrl}
                 onClick={(event) => {
                   const input = event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null;
                   const value = input?.value.trim() || '';
                   if (value) {
-                    sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+                    sessionStorage.setItem(dashboardKeyStorage(), value);
                     setApiError(null);
                     setLoading(true);
                     setDashboardKey(value);
@@ -1480,6 +1514,26 @@ return (
               <span>{apiError}</span>
             </div>
           )}
+          {inspectorOpen && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="user-inspector-title">
+              <section className="deadpool-panel w-full max-w-3xl space-y-4" style={{ maxHeight: '88vh', overflowY: 'auto' }}>
+                <div className="deadpool-panel-head">
+                  <div><span>USER / RPG / MODERATION</span><h2 id="user-inspector-title">User inspector</h2></div>
+                  <button type="button" className="deadpool-secondary-button" onClick={() => setInspectorOpen(false)}>Close</button>
+                </div>
+                <form className="grid gap-3 md:grid-cols-2" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void inspectUser(); }}>
+                  <label className="block space-y-1 text-xs text-white/60">Thread ID
+                    <input className="deadpool-input w-full" value={inspectorThreadId} onChange={event => setInspectorThreadId(event.target.value)} required placeholder="Messenger thread ID" />
+                  </label>
+                  <label className="block space-y-1 text-xs text-white/60">Messenger user ID
+                    <input className="deadpool-input w-full" value={inspectorUserId} onChange={event => setInspectorUserId(event.target.value)} required placeholder="Messenger user ID" />
+                  </label>
+                  <div className="md:col-span-2"><button type="submit" className="deadpool-button" disabled={inspectorBusy}>{inspectorBusy ? 'INSPECTING…' : 'INSPECT USER'}</button></div>
+                </form>
+                {inspector && <div><p className="mb-2 text-xs text-white/55">Snapshot generated {formatDate(inspector.generated_at)}</p><pre className="rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] leading-5 text-white/70" style={{ maxHeight: '45vh', overflow: 'auto', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{JSON.stringify(inspector, null, 2)}</pre></div>}
+              </section>
+            </div>
+          )}
 
           <div className="deadpool-panel" style={{ marginBottom: 16, padding: 12 }}>
             <div className="deadpool-panel-head">
@@ -1487,15 +1541,12 @@ return (
               <Bot size={18} />
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => setActiveBot('A')}>Bot A · Main dashboard</button>
-              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => setActiveBot('B')}>Bot B · Secondary dashboard</button>
+              <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main dashboard</button>
+              <button type="button" aria-pressed={activeBot === 'B'} className={activeBot === 'B' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'B'); window.location.reload(); }}>Bot B · Secondary dashboard</button>
             </div>
-            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching views does not disconnect either account. Bot B has separate session, message, group, moderation, live-chat, settings, analytics, and nickname-job routes; unsupported operations fail closed.</p>
+            <p style={{ opacity: .65, fontSize: 12, marginTop: 8 }}>Switching workspaces does not disconnect either bot. All dashboard actions, including Operations controls, use the selected bot's configured API URL and its separate dashboard key.</p>
           </div>
-          {activeBot === 'B' ? (
-            <BotBWorkspace dashboardKey={dashboardKey} />
-          ) : (
-            <>
+          <>
           <div className="deadpool-hero">
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
@@ -1613,7 +1664,7 @@ return (
                 <button
                   className="deadpool-disconnect"
                   onClick={() => {
-                    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+                    sessionStorage.removeItem(dashboardKeyStorage());
                     setDashboardKey('');
                     setApiReady(false);
                   }}
@@ -1630,7 +1681,7 @@ return (
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
                 <button onClick={() => setActiveSection('overview')}>CLOSE</button>
               </div>
-              <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />
+              {activeSection === 'analytics' ? <AnalyticsSurface analytics={analytics} /> : <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />}
             </div>
           )}
 
@@ -1658,16 +1709,18 @@ return (
             />
           </div>
 
-          <div className="deadpool-events" style={{ display: workspace === 'overview' || workspace === 'activity' ? 'block' : 'none' }}>
+          <div className="deadpool-events" style={{ display: workspace === 'overview' ? 'block' : 'none' }}>
             <LiveEventFeed events={events.slice(0, 8)} />
+          </div>
+          <div style={{ display: workspace === 'activity' ? 'block' : 'none' }}>
+            <LogsPanel logs={logs} onClear={handleClearLogs} />
           </div>
 
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
-            <OperationsHub dashboardKey={dashboardKey} events={events} />
+            <OperationsHub key={activeBot} botId={activeBot} apiUrl={BOT_CONFIG[activeBot].apiUrl} dashboardKey={dashboardKey} events={events} />
           </div>
 
-            </>
-          )}
+          </>
         </section>
       )}
     </main>
