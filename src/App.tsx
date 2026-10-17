@@ -583,6 +583,21 @@ function MultiAccountPanel({ dashboardKey }: { dashboardKey: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [inspectedAccount, setInspectedAccount] = useState<Record<string, unknown> | null>(null);
+  const [inspectBusy, setInspectBusy] = useState(false);
+
+  const inspectAccount = useCallback(async (id: string) => {
+    setInspectBusy(true);
+    setError('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(id) + '/status', 'GET', dashboardKey);
+      setInspectedAccount(payload.account && typeof payload.account === 'object' ? payload.account as Record<string, unknown> : null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load account status.');
+    } finally {
+      setInspectBusy(false);
+    }
+  }, [dashboardKey]);
 
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
@@ -649,11 +664,28 @@ function MultiAccountPanel({ dashboardKey }: { dashboardKey: string }) {
       </form>
       {error && <p role="alert" style={{ color: '#ff9d9d', fontSize: 12, marginTop: 10 }}>{error}</p>}
       {notice && <p role="status" style={{ color: '#9ce9bd', fontSize: 12, marginTop: 10 }}>{notice}</p>}
+      {inspectedAccount && (
+        <div style={{ border: '1px solid rgba(125,180,255,.24)', borderRadius: 10, padding: 12, marginTop: 14 }} aria-live="polite">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
+            <strong style={{ fontSize: 12 }}>ACCOUNT STATUS · {String(inspectedAccount.label || inspectedAccount.id || 'Selected account')}</strong>
+            <button type="button" onClick={() => setInspectedAccount(null)}>Close</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 8, marginTop: 10 }}>
+            <div><div style={{ fontSize: 10, opacity: .55 }}>Connection</div><strong style={{ fontSize: 12 }}>{String(inspectedAccount.status || 'unknown').replaceAll('_', ' ').toUpperCase()}</strong></div>
+            <div><div style={{ fontSize: 10, opacity: .55 }}>Reconnect scheduled</div><strong style={{ fontSize: 12 }}>{inspectedAccount.reconnectScheduled === true ? 'YES' : 'NO'}</strong></div>
+            <div><div style={{ fontSize: 10, opacity: .55 }}>Account metrics</div><strong style={{ fontSize: 12 }}>NOT AVAILABLE</strong></div>
+          </div>
+          <p style={{ fontSize: 11, opacity: .58, lineHeight: 1.5, marginTop: 8 }}>
+            This is account-specific connection telemetry only. Message counts, users, moderation, economy, and process health are not yet isolated per account and are intentionally not shown as Bot B metrics.
+          </p>
+        </div>
+      )}
       <div style={{ display: 'grid', gap: 10, marginTop: 16 }}>
         {accounts.length === 0 ? <p style={{ color: 'rgba(255,255,255,.42)', fontSize: 12 }}>No saved secondary accounts yet. Your existing primary account is managed separately.</p> : accounts.map((account) => (
           <div key={account.id} style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 10, padding: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div><strong style={{ fontSize: 13 }}>{account.label}</strong><div style={{ fontSize: 11, opacity: .58, marginTop: 4 }}>{account.status.replaceAll('_', ' ').toUpperCase()}</div></div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" disabled={inspectBusy} onClick={() => void inspectAccount(account.id)}>{inspectBusy ? 'Loading…' : 'Inspect'}</button>
               {account.status === 'connected' ? <button disabled={busy} onClick={() => void act(account.id, 'disconnect')}>Disconnect</button> : <button disabled={busy} onClick={() => void act(account.id, 'connect')}>Connect</button>}
               <button disabled={busy} onClick={() => void act(account.id, 'delete')}>Remove</button>
             </div>
