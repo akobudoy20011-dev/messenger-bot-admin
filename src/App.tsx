@@ -600,6 +600,14 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [threadsBusy, setThreadsBusy] = useState(false);
   const [sendMessage, setSendMessage] = useState('');
   const [sendBusy, setSendBusy] = useState(false);
+  const [accountGroups, setAccountGroups] = useState<Array<{threadID:string;name:string;participantIDs?:string[]}>>([]);
+  const [groupsBusy, setGroupsBusy] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [groupTitle, setGroupTitle] = useState('');
+  const [memberToRemove, setMemberToRemove] = useState('');
+  const [groupActionBusy, setGroupActionBusy] = useState(false);
+  const [broadcastTargets, setBroadcastTargets] = useState<string[]>([]);
+  const [broadcastText, setBroadcastText] = useState('');
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -656,6 +664,47 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       setSendBusy(false);
     }
   }
+  async function loadAccountGroups() {
+    if (!selected) return;
+    setGroupsBusy(true); setError('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups', 'GET', dashboardKey);
+      const next = Array.isArray(payload.groups) ? payload.groups : [];
+      setAccountGroups(next);
+      setBroadcastTargets(prev => prev.filter(id => next.some((g: {threadID:string}) => g.threadID === id)));
+      setNotice('Loaded groups from the selected Bot B account.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not load Bot B groups.'); }
+    finally { setGroupsBusy(false); }
+  }
+  async function renameAccountGroup(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    setGroupActionBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/title', 'POST', dashboardKey, {title: groupTitle});
+      setNotice('Group title updated through Bot B.'); await loadAccountGroups();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not rename group.'); }
+    finally { setGroupActionBusy(false); }
+  }
+  async function removeAccountGroupMember(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected || !selectedGroup) return;
+    if (!window.confirm('Remove this member from the selected Bot B group?')) return;
+    setGroupActionBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/groups/' + encodeURIComponent(selectedGroup) + '/members/' + encodeURIComponent(memberToRemove.trim()) + '/remove', 'POST', dashboardKey, {});
+      setMemberToRemove(''); setNotice('Member removal requested through Bot B.'); await loadAccountGroups();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not remove group member.'); }
+    finally { setGroupActionBusy(false); }
+  }
+  async function sendAccountBroadcast(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!selected) return;
+    setSendBusy(true); setError(''); setNotice('');
+    try {
+      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/broadcast', 'POST', dashboardKey, {threadIDs:broadcastTargets,message:broadcastText.trim()});
+      setBroadcastText('');
+      setNotice('Bot B broadcast finished: ' + String(payload.sent || 0) + ' sent, ' + String(payload.failed || 0) + ' failed.');
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not send Bot B broadcast.'); }
+    finally { setSendBusy(false); }
+  }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
     try {
@@ -702,6 +751,30 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           <strong>Bot B automation — safety locked</strong>
           <p style={{fontSize:12,opacity:.8,marginTop:6}}>Inbound automation is intentionally blocked while message handling still depends on Bot A's global thread settings, admin checks, moderation state, and nickname jobs. Bot B's connection, conversation listing, and manual sends use its own account API; automatic replies and shared-state controls remain disabled until each subsystem is isolated and tested.</p>
         </div>
+        <section style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B group management</strong>
+          <p style={{fontSize:11,opacity:.65}}>Group discovery, title changes, member removal, and saved group settings are account-scoped. Unsupported connector methods fail closed.</p>
+          <button type="button" disabled={groupsBusy || accountStatus?.connected !== true} onClick={()=>void loadAccountGroups()}>{groupsBusy?'Loading groups…':'Load groups'}</button>
+          {accountGroups.length > 0 && <label style={{display:'grid',gap:5}}>Choose group
+            <select value={selectedGroup} onChange={e=>{setSelectedGroup(e.target.value);const g=accountGroups.find(x=>x.threadID===e.target.value);setGroupTitle(g?.name || '');setMemberToRemove('');}}>
+              <option value="">Select a Bot B group</option>{accountGroups.map(g=><option key={g.threadID} value={g.threadID}>{g.name} · {g.threadID}</option>)}
+            </select>
+          </label>}
+          {selectedGroup && <form onSubmit={(e)=>void renameAccountGroup(e)} style={{display:'grid',gap:8}}>
+            <label>Group title<input value={groupTitle} onChange={e=>setGroupTitle(e.target.value)} maxLength={100} required/></label>
+            <button type="submit" disabled={groupActionBusy || !groupTitle.trim()}>{groupActionBusy?'Working…':'Update group title'}</button>
+          </form>}
+          {selectedGroup && <form onSubmit={(e)=>void removeAccountGroupMember(e)} style={{display:'grid',gap:8}}>
+            <label>Member user ID<input value={memberToRemove} onChange={e=>setMemberToRemove(e.target.value)} inputMode="numeric" pattern="[0-9]{6,20}" placeholder="Exact member ID" required/></label>
+            <button type="submit" disabled={groupActionBusy || !memberToRemove.trim()}>Remove member from group</button>
+          </form>}
+        </section>
+        <form onSubmit={(e)=>void sendAccountBroadcast(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Bot B broadcast</strong><p style={{fontSize:11,opacity:.65}}>Select up to 25 groups loaded from this account. Each send uses Bot B's API only.</p>
+          {accountGroups.map(g=><label key={g.threadID} style={{display:'flex',gap:8,alignItems:'center'}}><input type="checkbox" checked={broadcastTargets.includes(g.threadID)} onChange={e=>setBroadcastTargets(prev=>e.target.checked?(prev.length<25?[...prev,g.threadID]:prev):prev.filter(id=>id!==g.threadID))}/><span>{g.name}</span></label>)}
+          <textarea value={broadcastText} onChange={e=>setBroadcastText(e.target.value)} rows={3} maxLength={5000} placeholder="Broadcast message" required/>
+          <button type="submit" disabled={sendBusy || !broadcastText.trim() || !broadcastTargets.length || broadcastTargets.length>25}>Send to selected Bot B groups ({broadcastTargets.length})</button>
+        </form>
         <form onSubmit={(e)=>void sendAccountMessage(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
           <strong>Send a message as this account</strong>
           <p style={{fontSize:11,opacity:.6}}>Uses only the selected account's live Messenger connection. It does not fall back to Bot A. Enter the exact Messenger thread ID.</p>
