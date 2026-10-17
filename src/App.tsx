@@ -626,19 +626,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       setAccountStatus(p.account || null); setAccountConfig(configPayload.config && typeof configPayload.config === 'object' ? configPayload.config : {});
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status and settings.'); }
   }
-  async function saveAccountConfig() {
-    if (!selected) return;
-    setConfigBusy(true); setError(''); setNotice('');
-    try {
-      const config = {
-        automationEnabled: accountConfig.automationEnabled !== false,
-        trafficLimitPerMinute: Math.min(120, Math.max(1, Math.round(Number(accountConfig.trafficLimitPerMinute) || 20))),
-      };
-      const payload = await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/config', 'PUT', dashboardKey, { config });
-      setAccountConfig(payload.config || config); setNotice('Bot B settings saved independently.');
-    } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
-    finally { setConfigBusy(false); }
-  }
+  // Bot B message automation controls stay unavailable until the legacy
+  // message pipeline and its persistence are account-scoped. Do not expose
+  // controls that look active but cannot safely be honored.
   async function loadAccountThreads() {
     if (!selected) return;
     setThreadsBusy(true); setError('');
@@ -708,17 +698,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           {accountStatus?.lastEventAt ? <span style={{fontSize:11,opacity:.65}}>Last event: {String(accountStatus.lastEventAt)}</span> : null}
         </div>
         {accountStatus?.lastError ? <p role="status" style={{color:'#ff8290',fontSize:12,marginTop:8}}>Account runtime: {String(accountStatus.lastError)}</p> : null}
-        <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10}}>
-          <strong>Bot B settings</strong>
-          <p style={{fontSize:11,opacity:.6,marginTop:4}}>Automation is on by default. These settings are stored independently and applied to this account's event handler and traffic governor. Other controls are withheld until their actions can be safely isolated.</p>
-          <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10}}>
-            <input type="checkbox" checked={accountConfig.automationEnabled !== false} onChange={e=>setAccountConfig(prev=>({...prev,automationEnabled:e.target.checked}))}/>
-            <span>Automation enabled</span>
-          </label>
-          <label style={{display:'grid',gap:5,marginTop:12}}>Traffic limit (messages/minute)
-            <input type="number" min={1} max={120} value={String(accountConfig.trafficLimitPerMinute ?? 20)} onChange={e=>setAccountConfig(prev=>({...prev,trafficLimitPerMinute:Number(e.target.value)}))}/>
-          </label>
-          <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
+        <div style={{marginTop:16,padding:12,border:'1px solid rgba(255,190,90,.35)',borderRadius:10}}>
+          <strong>Bot B automation — safety locked</strong>
+          <p style={{fontSize:12,opacity:.8,marginTop:6}}>Inbound automation is intentionally blocked while message handling still depends on Bot A's global thread settings, admin checks, moderation state, and nickname jobs. Bot B's connection, conversation listing, and manual sends use its own account API; automatic replies and shared-state controls remain disabled until each subsystem is isolated and tested.</p>
         </div>
         <form onSubmit={(e)=>void sendAccountMessage(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
           <strong>Send a message as this account</strong>
