@@ -1289,6 +1289,11 @@ return (
               apiReady={apiReady}
               events={events}
               onNavigate={selectSection}
+              onManageAccounts={() => {
+                setWorkspace('messenger');
+                setActiveSection('messenger');
+                setMobileNavOpen(false);
+              }}
               onRefresh={() => {
                 void Promise.all([
                   syncRuntimeState().catch(() => undefined),
