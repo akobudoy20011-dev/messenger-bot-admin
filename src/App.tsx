@@ -593,9 +593,7 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [notice, setNotice] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
-  const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
   const [accountAnalytics, setAccountAnalytics] = useState<Record<string, unknown> | null>(null);
-  const [configBusy, setConfigBusy] = useState(false);
   const [sendThreadID, setSendThreadID] = useState('');
   const [accountThreads, setAccountThreads] = useState<Array<{threadID:string;name:string;isGroup:boolean}>>([]);
   const [threadsBusy, setThreadsBusy] = useState(false);
@@ -638,8 +636,8 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     setSelected(id); setAccountStatus(null); setError('');
     try {
       const base = '/api/dashboard/accounts/' + encodeURIComponent(id);
-      const [p, configPayload, analyticsPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/config', 'GET', dashboardKey), eclipseApi(base + '/analytics', 'GET', dashboardKey)]);
-      setAccountStatus(p.account || null); setAccountConfig(configPayload.config && typeof configPayload.config === 'object' ? configPayload.config : {});
+      const [p, analyticsPayload] = await Promise.all([eclipseApi(base + '/status', 'GET', dashboardKey), eclipseApi(base + '/analytics', 'GET', dashboardKey)]);
+      setAccountStatus(p.account || null);
       setAccountAnalytics(analyticsPayload.analytics && typeof analyticsPayload.analytics === 'object' ? analyticsPayload.analytics : null);
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not load account status and settings.'); }
   }
