@@ -65,7 +65,7 @@ export default function DashboardModerationActions({
       })
       .finally(() => { if (!cancelled) setMembersLoading(false); });
     return () => { cancelled = true; };
-  }, [apiUrl, dashboardKey, threadId]);
+  }, [apiUrl, botId, dashboardKey, threadId]);
 
   async function act(action: 'kick' | 'ban') {
     if (!/^\d{6,20}$/.test(targetId)) {
