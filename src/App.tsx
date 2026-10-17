@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Activity,
   BarChart3,
@@ -593,7 +593,7 @@ function MultiAccountPanel({ dashboardKey }: { dashboardKey: string }) {
     void refresh().catch((e) => setError(e instanceof Error ? e.message : 'Could not load saved accounts.'));
   }, [refresh]);
 
-  async function addAccount(event: React.FormEvent<HTMLFormElement>) {
+  async function addAccount(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!sessionFile) { setError('Choose a session export first.'); return; }
     setBusy(true); setError(''); setNotice('');
