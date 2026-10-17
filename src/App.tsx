@@ -595,6 +595,9 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [accountStatus, setAccountStatus] = useState<Record<string, unknown> | null>(null);
   const [accountConfig, setAccountConfig] = useState<Record<string, unknown>>({});
   const [configBusy, setConfigBusy] = useState(false);
+  const [sendThreadID, setSendThreadID] = useState('');
+  const [sendMessage, setSendMessage] = useState('');
+  const [sendBusy, setSendBusy] = useState(false);
   const refresh = useCallback(async () => {
     const payload = await eclipseApi('/api/dashboard/accounts', 'GET', dashboardKey);
     const next = Array.isArray(payload.accounts) ? payload.accounts : [];
@@ -636,6 +639,23 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
       setAccountConfig(payload.config || config); setNotice('Bot B settings saved independently.');
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not save Bot B settings.'); }
     finally { setConfigBusy(false); }
+  }
+  async function sendAccountMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected) return;
+    setSendBusy(true); setError(''); setNotice('');
+    try {
+      await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/send', 'POST', dashboardKey, {
+        threadID: sendThreadID.trim(),
+        message: sendMessage.trim(),
+      });
+      setSendMessage('');
+      setNotice('Message sent through the selected Bot B account.');
+    } catch(e) {
+      setError(e instanceof Error ? e.message : 'Could not send message through Bot B.');
+    } finally {
+      setSendBusy(false);
+    }
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -691,6 +711,17 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
           </label>
           <button type="button" disabled={configBusy || busy} onClick={()=>void saveAccountConfig()} style={{marginTop:12}}>{configBusy?'Saving…':'Save Bot B settings'}</button>
         </div>
+        <form onSubmit={(e)=>void sendAccountMessage(e)} style={{marginTop:16,padding:12,border:'1px solid rgba(255,255,255,.12)',borderRadius:10,display:'grid',gap:10}}>
+          <strong>Send a message as this account</strong>
+          <p style={{fontSize:11,opacity:.6}}>Uses only the selected account's live Messenger connection. It does not fall back to Bot A. Enter the exact Messenger thread ID.</p>
+          <label style={{display:'grid',gap:5}}>Thread ID
+            <input value={sendThreadID} onChange={e=>setSendThreadID(e.target.value)} maxLength={160} required placeholder="Messenger thread ID"/>
+          </label>
+          <label style={{display:'grid',gap:5}}>Message
+            <textarea value={sendMessage} onChange={e=>setSendMessage(e.target.value)} maxLength={5000} required rows={3} placeholder="Write a message to send from this account"/>
+          </label>
+          <button type="submit" disabled={sendBusy || busy || accountStatus?.connected !== true || !sendThreadID.trim() || !sendMessage.trim()}>{sendBusy?'Sending…':'Send as Bot B'}</button>
+        </form>
         {Boolean(accountStatus?.lastEventAt) && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus?.lastEventAt)).toLocaleString()}</p>}
         {Boolean(accountStatus?.lastError) && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus?.lastError)}</p>}
         <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
