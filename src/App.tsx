@@ -1454,6 +1454,8 @@ return (
       {!dashboardKey ? (
         <section className="deadpool-login">
           <div className="deadpool-login-card">
+            <p className="deadpool-eyebrow">ECLIPSE CONTROL PANEL</p>
+            <h1>Welcome back.</h1>
             <p>Enter the dashboard key for the selected Render service.</p>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, margin: '14px 0' }}>
               <button type="button" aria-pressed={activeBot === 'A'} className={activeBot === 'A' ? 'is-active' : ''} onClick={() => { sessionStorage.setItem(ACTIVE_BOT_STORAGE, 'A'); window.location.reload(); }}>Bot A · Main</button>
