@@ -576,6 +576,14 @@ function ModuleSignalRail({
   );
 }
 
+function formatAccountUptime(value: unknown): string {
+  const total = Math.max(0, Number(value) || 0);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  return hours ? `${hours}h ${minutes}m` : minutes ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
+
 function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
   const [accounts, setAccounts] = useState<Array<{ id: string; label: string; status: string }>>([]);
   const [label, setLabel] = useState('Bot B');
@@ -633,7 +641,22 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     {!accounts.length && <p style={{opacity:.6}}>No secondary sessions saved.</p>}
     {accounts.map(a=><div key={a.id} style={{border:'1px solid rgba(255,255,255,.12)',borderRadius:10,padding:12,marginTop:10}}>
       <div style={{display:'flex',gap:8,justifyContent:'space-between',flexWrap:'wrap'}}><div><strong>{a.label}</strong><div style={{opacity:.65,fontSize:12}}>{a.status.replaceAll('_',' ').toUpperCase()}</div></div><div style={{display:'flex',gap:6,flexWrap:'wrap'}}><button type="button" disabled={busy} onClick={()=>void inspect(a.id)}>Inspect</button><button type="button" disabled={busy} onClick={()=>void act(a.id,a.status==='connected'?'disconnect':'connect')}>{a.status==='connected'?'Disconnect':'Connect'}</button><button type="button" disabled={busy} onClick={()=>void act(a.id,'delete')}>Remove</button></div></div>
-      {selected===a.id && <div style={{marginTop:10,fontSize:12,opacity:.7}}>Live connection: {String(accountStatus?.status || a.status)}. Per-account messages/analytics are not available yet; shared primary metrics are intentionally excluded.</div>}
+      {selected===a.id && <div style={{marginTop:12}}>
+        <div style={{fontSize:12,opacity:.7,marginBottom:8}}>Account-scoped telemetry · live runtime only</div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+          {[
+            ['Connection', String(accountStatus?.status || a.status).replaceAll('_',' ')],
+            ['Runtime', accountStatus?.connected ? 'Connected' : accountStatus?.connecting ? 'Connecting' : 'Stopped'],
+            ['Events received', String(accountStatus?.eventsReceived ?? 0)],
+            ['Handler completed', String(accountStatus?.messagesHandled ?? 0)],
+            ['Handler errors', String(accountStatus?.handlerErrors ?? 0)],
+            ['Uptime', formatAccountUptime(accountStatus?.uptimeSeconds)],
+          ].map(([k,v])=><div key={k} style={{padding:10,borderRadius:8,background:'rgba(255,255,255,.04)'}}><div style={{fontSize:10,opacity:.55,textTransform:'uppercase'}}>{k}</div><strong style={{fontSize:14}}>{v}</strong></div>)}
+        </div>
+        {accountStatus?.lastEventAt && <p style={{fontSize:12,opacity:.65,marginTop:8}}>Last event: {new Date(String(accountStatus.lastEventAt)).toLocaleString()}</p>}
+        {accountStatus?.lastError && <p role="alert" style={{fontSize:12,color:'#ff8290',marginTop:8}}>Last error: {String(accountStatus.lastError)}</p>}
+        <p style={{fontSize:11,opacity:.55,marginTop:8}}>These are this account's listener/handler counters, not Bot A's global statistics. They reset when the service restarts. Automation settings and traffic queues are not yet account-isolated, so they are not presented as independent controls.</p>
+      </div>}
     </div>)}
   </section>;
 }
