@@ -1636,7 +1636,7 @@ return (
             </nav>
           )}
 
-          <div className="deadpool-grid" style={{ display: workspace === 'messenger' && activeBot === 'A' ? 'grid' : 'none' }}>
+          <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
               <ConnectionCard
                 state={state}
@@ -1702,12 +1702,6 @@ return (
               </div>
             </aside>
           </div>
-
-          {activeBot === 'B' && (
-            <div style={{ display: workspace === 'messenger' ? 'block' : 'none' }}>
-              <BotBWorkspace dashboardKey={dashboardKey} />
-            </div>
-          )}
 
           {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && (
             <div className="deadpool-detail">
