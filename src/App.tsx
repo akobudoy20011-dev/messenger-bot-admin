@@ -18,6 +18,7 @@ import {
   ScrollText,
   Settings,
   ShieldCheck,
+  Users,
   X,
 } from 'lucide-react';
 import GalaxyCanvas, { type GalaxyNodeId } from '@/components/GalaxyCanvas';
