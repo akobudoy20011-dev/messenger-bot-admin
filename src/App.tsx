@@ -672,6 +672,35 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     finally { setBusy(false); }
   }
   async function inspect(id: string) {
+    const switchingAccount = selected !== id;
+    if (switchingAccount) {
+      if (selected && selectedGroup && liveChatActive) {
+        await eclipseApi('/api/dashboard/accounts/' + encodeURIComponent(selected) + '/livechat/' + encodeURIComponent(selectedGroup) + '/close', 'POST', dashboardKey, {}).catch(() => undefined);
+      }
+      setAccountGroups([]);
+      setBroadcastTargets([]);
+      setBroadcastText('');
+      setSelectedGroup('');
+      setGroupTitle('');
+      setMemberToRemove('');
+      setAccountThreads([]);
+      setSendThreadID('');
+      setSendMessage('');
+      setNicknameJobs([]);
+      setNicknameTarget('');
+      setNicknameValue('');
+      setNicknameScheduledAt('');
+      setBanRows([]);
+      setTempAdminRows([]);
+      setLiveChatActive(false);
+      setLiveChatAfter(0);
+      setLiveChatMessages([]);
+      setLiveChatText('');
+      setModerationTarget('');
+      setModerationReason('');
+      setAccountStatus(null);
+      setAccountAnalytics(null);
+    }
     setSelected(id); setAccountStatus(null); setError('');
     try {
       const base = '/api/dashboard/accounts/' + encodeURIComponent(id);
@@ -712,11 +741,11 @@ function BotBWorkspace({ dashboardKey }: { dashboardKey: string }) {
     try {
       await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'/open','POST',dashboardKey,{});
       setLiveChatActive(true); setLiveChatAfter(0); setLiveChatMessages([]);
-      await pollBotBLiveChat();
+      await pollBotBLiveChat(true);
     } catch(e) { setError(e instanceof Error ? e.message : 'Could not open Bot B live chat.'); }
   }
-  async function pollBotBLiveChat() {
-    if (!selected || !selectedGroup || !liveChatActive) return;
+  async function pollBotBLiveChat(force = false) {
+    if (!selected || !selectedGroup || (!liveChatActive && !force)) return;
     try {
       const payload = await eclipseApi('/api/dashboard/accounts/'+encodeURIComponent(selected)+'/livechat/'+encodeURIComponent(selectedGroup)+'?after='+liveChatAfter,'GET',dashboardKey);
       const messages = Array.isArray(payload.messages) ? payload.messages : [];
