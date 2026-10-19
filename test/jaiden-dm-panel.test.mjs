@@ -16,6 +16,8 @@ test('dashboard Jaiden DM panel exposes all persisted settings and recipient act
 
 test('dashboard documents opt-in and opt-out and never starts a session when saving settings', () => {
   assert.ok(panel.includes('jaiden dm on'));
+  assert.ok(panel.includes('aria-expanded={!collapsed}'));
+  assert.ok(panel.includes("collapsed ? 'Open' : 'Close'"));
   assert.ok(panel.includes('stop messages at any time'));
   assert.ok(!/save\s*=\s*async[\s\S]*?\/sessions\/[^']+\/start/.test(panel));
 });
@@ -33,5 +35,6 @@ test('recipient picker loads real groups, searches actual members, and selects w
   assert.ok(panel.includes('awaiting_consent'));
   assert.ok(panel.includes('Set target'));
   assert.ok(panel.includes('If they already opted in, activation sends the opener immediately'));
+  assert.ok(panel.includes('Math.max(4, Math.min(10, Number(config.settings.max_consecutive_banters) || 4))'));
   assert.ok(panel.includes('jaiden dm on'));
 });
