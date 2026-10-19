@@ -141,7 +141,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
       <label style={fieldStyle}>
         <span>Custom trigger phrases</span>
         <input style={inputStyle} value={phraseText} onChange={e => setPhraseText(e.target.value)} placeholder="hi, hello, hey" />
-        <small>Comma-separated; used to resume a session after the banter cap.</small>
+        <small>Comma-separated; starts or resumes banter after the recipient opts in.</small>
       </label>
     </div>
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
