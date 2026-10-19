@@ -134,8 +134,8 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         recipient_id: selectedMember,
       });
       const recipient = payload.recipient || {};
-      setStatus((recipient.recipient_name || 'Selected member') + ' selected. Waiting for that person to opt in from their own DM; no message was sent.');
       await refresh();
+      setStatus((recipient.recipient_name || 'Selected member') + ' selected. Waiting for that person to opt in from their own DM; no message was sent.');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not select the recipient.');
     } finally { setBusy(false); }
