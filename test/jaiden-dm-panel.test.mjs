@@ -23,3 +23,14 @@ test('dashboard documents opt-in and opt-out and never starts a session when sav
 test('dashboard has a test command', () => {
   assert.equal(packageJson.scripts.test, 'node --test');
 });
+
+test('recipient picker loads real groups, searches actual members, and selects without sending', () => {
+  assert.ok(panel.includes('/api/dashboard/jaiden-dm/groups'));
+  assert.ok(panel.includes('/api/dashboard/jaiden-dm/groups/'));
+  assert.ok(panel.includes('/members'));
+  assert.ok(panel.includes('/api/dashboard/jaiden-dm/recipients/select'));
+  assert.ok(panel.includes('Search actual member names'));
+  assert.ok(panel.includes('awaiting_consent'));
+  assert.ok(panel.includes('no message was sent'));
+  assert.ok(panel.includes('jaiden dm on'));
+});
