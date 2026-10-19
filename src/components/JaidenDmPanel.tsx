@@ -8,10 +8,14 @@ type Settings = {
   silence_behavior: 'once' | 'pause';
   trigger_phrases: string[];
 };
+type Group = { thread_id: string; name: string; participant_count: number };
+type Member = { user_id: string; name: string };
 type Session = {
   recipient_id: string;
   thread_id: string;
   recipient_name?: string | null;
+  source_group_id?: string | null;
+  source_group_name?: string | null;
   status: string;
   consented_at?: number | null;
   opted_out_at?: number | null;
@@ -33,6 +37,12 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
   const [settings, setSettings] = useState<Settings>(defaults);
   const [phraseText, setPhraseText] = useState(defaults.trigger_phrases.join(', '));
   const [sessions, setSessions] = useState<Session[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [members, setMembers] = useState<Member[]>([]);
+  const [memberQuery, setMemberQuery] = useState('');
+  const [selectedMember, setSelectedMember] = useState('');
+  const [memberStatus, setMemberStatus] = useState('Choose a group to load its members.');
   const [status, setStatus] = useState('Load saved Jaiden DM settings to begin.');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,21 +60,44 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
     return payload;
   }, [apiUrl, dashboardKey]);
 
+  const loadMembers = useCallback(async (groupId: string) => {
+    setSelectedGroup(groupId);
+    setSelectedMember('');
+    setMemberQuery('');
+    setMembers([]);
+    if (!groupId) {
+      setMemberStatus('Choose a group to load its members.');
+      return;
+    }
+    setMemberStatus('Loading actual Messenger group members…');
+    try {
+      const payload = await request('/api/dashboard/jaiden-dm/groups/' + encodeURIComponent(groupId) + '/members');
+      const rows = Array.isArray(payload.members) ? payload.members as Member[] : [];
+      setMembers(rows);
+      setMemberStatus(rows.length ? rows.length + ' members loaded from Messenger.' : 'No member list was returned for this group.');
+    } catch (reason) {
+      setMemberStatus(reason instanceof Error ? reason.message : 'Could not load group members.');
+    }
+  }, [request]);
+
   const refresh = useCallback(async () => {
     if (!apiUrl || !dashboardKey) {
       setStatus(apiUrl ? 'Unlock the dashboard to load DM settings.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
     try {
-      const [config, list] = await Promise.all([
+      const [config, list, groupList] = await Promise.all([
         request('/api/dashboard/jaiden-dm/settings'),
         request('/api/dashboard/jaiden-dm/sessions'),
+        request('/api/dashboard/jaiden-dm/groups'),
       ]);
       const next = config.settings && typeof config.settings === 'object' ? { ...defaults, ...config.settings } as Settings : defaults;
       setSettings(next);
       setPhraseText(Array.isArray(next.trigger_phrases) ? next.trigger_phrases.join(', ') : '');
       setSessions(Array.isArray(list.sessions) ? list.sessions as Session[] : []);
-      setStatus('Settings and recipient sessions loaded from the bot.');
+      const nextGroups = Array.isArray(groupList.groups) ? groupList.groups as Group[] : [];
+      setGroups(nextGroups);
+      setStatus('Settings, Messenger groups, and recipient sessions loaded from the bot.');
       setError('');
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not load Jaiden DM settings.');
@@ -88,6 +121,23 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
       await refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not save Jaiden DM settings.');
+    } finally { setBusy(false); }
+  };
+
+  const selectRecipient = async () => {
+    if (!selectedGroup || !selectedMember) return;
+    setBusy(true);
+    setError('');
+    try {
+      const payload = await request('/api/dashboard/jaiden-dm/recipients/select', 'POST', {
+        thread_id: selectedGroup,
+        recipient_id: selectedMember,
+      });
+      const recipient = payload.recipient || {};
+      setStatus((recipient.recipient_name || 'Selected member') + ' selected. Waiting for that person to opt in from their own DM; no message was sent.');
+      await refresh();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not select the recipient.');
     } finally { setBusy(false); }
   };
 
@@ -150,9 +200,39 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
     </div>
     <p className="ops-footnote" role="status">{status}</p>
     {error && <p role="alert" style={{ color: 'var(--danger, #ef7777)' }}>{error}</p>}
+    <div style={{ marginTop: 18, borderTop: '1px solid var(--border, #444)', paddingTop: 16 }}>
+      <h4 style={{ marginBottom: 6 }}>Choose a recipient from a group chat</h4>
+      <p className="ops-copy">Pick a real group, search its current member list, then select a person. Selection only records who you want to invite; it does not send a DM or grant consent. The recipient must message the bot directly with <code>jaiden dm on</code>.</p>
+      <div style={{ display: 'grid', gap: 10 }}>
+        <label style={fieldStyle}>
+          <span>Group chat</span>
+          <select style={inputStyle} value={selectedGroup} onChange={e => void loadMembers(e.target.value)} disabled={busy || !dashboardKey}>
+            <option value="">Select a group chat…</option>
+            {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} ({group.participant_count || '?'} members)</option>)}
+          </select>
+        </label>
+        <label style={fieldStyle}>
+          <span>Search members</span>
+          <input style={inputStyle} value={memberQuery} onChange={e => setMemberQuery(e.target.value)} placeholder="Search actual member names…" disabled={!selectedGroup || !members.length} />
+        </label>
+        <div style={{ display: 'grid', gap: 6, maxHeight: 260, overflowY: 'auto' }}>
+          {members.filter(member => (member.name + ' ' + member.user_id).toLocaleLowerCase().includes(memberQuery.trim().toLocaleLowerCase())).map(member => (
+            <label key={member.user_id} style={{ display: 'flex', alignItems: 'center', gap: 10, border: '1px solid var(--border, #444)', borderRadius: 9, padding: '10px 12px', cursor: 'pointer' }}>
+              <input type="radio" name="jaiden-dm-recipient" checked={selectedMember === member.user_id} onChange={() => setSelectedMember(member.user_id)} />
+              <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{member.name}</span>
+              <small style={{ marginLeft: 'auto', opacity: 0.65 }}>{member.user_id.slice(-5)}</small>
+            </label>
+          ))}
+          {selectedGroup && !members.length && <p className="ops-footnote">{memberStatus}</p>}
+          {members.length > 0 && !members.some(member => (member.name + ' ' + member.user_id).toLocaleLowerCase().includes(memberQuery.trim().toLocaleLowerCase())) && <p className="ops-footnote">No matching members.</p>}
+        </div>
+        <p className="ops-footnote" role="status">{memberStatus}</p>
+        <button type="button" className="ops-button" onClick={() => void selectRecipient()} disabled={busy || !dashboardKey || !selectedGroup || !selectedMember}>Select recipient (await consent)</button>
+      </div>
+    </div>
     <div style={{ marginTop: 18 }}>
-      <h4 style={{ marginBottom: 8 }}>Opted-in recipients</h4>
-      {!sessions.length && <p className="ops-copy">No DM opt-ins recorded yet. Recipients must opt in from their own direct conversation.</p>}
+      <h4 style={{ marginBottom: 8 }}>Recipients &amp; consent status</h4>
+      {!sessions.length && <p className="ops-copy">No recipients selected or opted in yet.</p>}
       <div style={{ display: 'grid', gap: 8 }}>
         {sessions.map(session => {
           const optedOut = Boolean(session.opted_out_at) || session.status === 'opted_out';
@@ -160,7 +240,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
           return <article key={session.recipient_id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: 10, border: '1px solid var(--border, #444)', borderRadius: 10, padding: 12 }}>
             <div style={{ minWidth: 0 }}>
               <strong>{label}</strong>
-              <p className="ops-footnote" style={{ margin: '4px 0 0' }}>Status: {session.status} · Banters this window: {session.consecutive_replies || 0}</p>
+              <p className="ops-footnote" style={{ margin: '4px 0 0' }}>Status: {session.status === 'awaiting_consent' ? 'Awaiting recipient opt-in' : session.status} · {session.source_group_name ? 'Selected from ' + session.source_group_name + ' · ' : ''}Banters this window: {session.consecutive_replies || 0}</p>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 6 }}>
               {session.status === 'active' && <button type="button" className="ops-button" disabled={busy || optedOut} onClick={() => void act(session, 'pause')}>Pause</button>}
