@@ -158,7 +158,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
 
   return <section className="ops-panel" aria-labelledby="jaiden-dm-title">
     <header className="ops-panel-head"><div><p>DIRECT MESSAGES</p><h3 id="jaiden-dm-title">Jaiden DM Banat</h3></div><span aria-hidden="true">↗</span></header>
-    <p className="ops-copy">One control panel for Jaiden DM Banat. Choose a group member and configure the reply cap and pacing. The bot sends an opener immediately only after that recipient opts in from their own DM with <code>jaiden dm on</code>. They can stop it at any time with <code>stop</code>; selecting a target never grants consent.</p>
+    <p className="ops-copy">One control panel for Jaiden DM Banat. Choose a group member and configure the reply cap and pacing. The bot sends an opener immediately only after that recipient opts in from their own DM with <code>jaiden dm on</code>. They can opt out at any time by sending <code>stop</code>; selecting a target never grants consent.</p>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, marginTop: 14 }}>
       <label style={{ ...fieldStyle, gridTemplateColumns: '1fr auto', alignItems: 'center' }}>
         <span>Feature enabled</span>
