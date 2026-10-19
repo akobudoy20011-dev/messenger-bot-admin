@@ -46,6 +46,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
   const [status, setStatus] = useState('Load saved Jaiden DM settings to begin.');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!apiUrl) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
@@ -91,7 +92,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         request('/api/dashboard/jaiden-dm/sessions'),
         request('/api/dashboard/jaiden-dm/groups'),
       ]);
-      const next = config.settings && typeof config.settings === 'object' ? { ...defaults, ...config.settings } as Settings : defaults;
+      const next = config.settings && typeof config.settings === 'object' ? { ...defaults, ...config.settings, max_consecutive_banters: Math.max(4, Math.min(10, Number(config.settings.max_consecutive_banters) || 4)), silence_behavior: 'pause' } as Settings : defaults;
       setSettings(next);
       setPhraseText(Array.isArray(next.trigger_phrases) ? next.trigger_phrases.join(', ') : '');
       setSessions(Array.isArray(list.sessions) ? list.sessions as Session[] : []);
@@ -114,7 +115,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         ...settings,
         trigger_phrases: phraseText.split(',').map(item => item.trim()).filter(Boolean),
       });
-      const next = { ...defaults, ...payload.settings } as Settings;
+      const next = { ...defaults, ...payload.settings, max_consecutive_banters: Math.max(4, Math.min(10, Number(payload.settings.max_consecutive_banters) || 4)), silence_behavior: 'pause' } as Settings;
       setSettings(next);
       setPhraseText(next.trigger_phrases.join(', '));
       setStatus('Jaiden DM settings saved on the bot.');
@@ -157,17 +158,13 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
   const inputStyle = { width: '100%', boxSizing: 'border-box' as const, padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border, #444)', background: 'var(--panel, transparent)', color: 'inherit' };
 
   return <section className="ops-panel" aria-labelledby="jaiden-dm-title">
-    <header className="ops-panel-head"><div><p>DIRECT MESSAGES</p><h3 id="jaiden-dm-title">Jaiden DM Banat</h3></div><span aria-hidden="true">↗</span></header>
-    <p className="ops-copy">One control panel for Jaiden DM Banat. Choose a group member and configure the reply cap and pacing. The bot ends the session after 10 minutes without a reply and does not send silence follow-ups. A recipient can stop messages at any time by sending <code>stop</code>.</p>
+    <header className="ops-panel-head"><div><p>DIRECT MESSAGES</p><h3 id="jaiden-dm-title">Jaiden DM Banat</h3></div><button type="button" className="ops-button" aria-expanded={!collapsed} aria-controls="jaiden-dm-content" onClick={() => setCollapsed(value => !value)}>{collapsed ? 'Open' : 'Close'} <span aria-hidden="true">{collapsed ? '⌄' : '⌃'}</span></button></header>
+    {!collapsed && <div id="jaiden-dm-content">
+    <p className="ops-copy">One control panel for Jaiden DM Banat. Choose a group member and configure the reply cap. The bot ends the session after 10 minutes without a reply and does not send silence follow-ups. A recipient can stop messages at any time by sending <code>stop</code>.</p>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, marginTop: 14 }}>
       <label style={{ ...fieldStyle, gridTemplateColumns: '1fr auto', alignItems: 'center' }}>
         <span>Feature enabled</span>
         <input type="checkbox" checked={settings.enabled} onChange={e => setSettings(s => ({ ...s, enabled: e.target.checked }))} />
-      </label>
-      <label style={fieldStyle}>
-        <span>Follow-up interval (minutes)</span>
-        <input style={inputStyle} type="number" min={1} max={1440} step={1} value={settings.follow_up_interval_minutes} onChange={e => setSettings(s => ({ ...s, follow_up_interval_minutes: Number(e.target.value) }))} />
-        <small>Allowed: 1–1440 minutes.</small>
       </label>
       <label style={fieldStyle}>
         <span>Maximum replies per engagement (4–10)</span>
@@ -182,7 +179,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         </select>
       </label>
       <label style={fieldStyle}>
-        <span>Silence behavior</span>
+        <span>Inactivity behavior</span>
         <select style={inputStyle} value={settings.silence_behavior} onChange={e => setSettings(s => ({ ...s, silence_behavior: e.target.value as Settings['silence_behavior'] }))}>
           <option value="once">Expire silently after 10 minutes</option>
           <option value="pause">Expire silently after 10 minutes</option>
@@ -251,5 +248,6 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         })}
       </div>
     </div>
+    </div>}
   </section>;
 }
