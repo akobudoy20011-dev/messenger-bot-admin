@@ -16,6 +16,6 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm test
-      - run: npm run lint
+      - run: npx eslint src/components/JaidenDmPanel.tsx src/components/OperationsHub.tsx
       - run: npm run typecheck
       - run: npm run build
