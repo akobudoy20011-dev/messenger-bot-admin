@@ -27,7 +27,7 @@ type Session = {
 const defaults: Settings = {
   enabled: true,
   follow_up_interval_minutes: 2,
-  max_consecutive_banters: 3,
+  max_consecutive_banters: 4,
   reply_style: 'jaiden',
   silence_behavior: 'once',
   trigger_phrases: ['hi', 'hello', 'hey'],
@@ -158,7 +158,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
 
   return <section className="ops-panel" aria-labelledby="jaiden-dm-title">
     <header className="ops-panel-head"><div><p>DIRECT MESSAGES</p><h3 id="jaiden-dm-title">Jaiden DM Banat</h3></div><span aria-hidden="true">↗</span></header>
-    <p className="ops-copy">Only recipients who explicitly opt in can receive automated DM banter. They can opt in by sending <code>jaiden dm on</code> in their direct chat and opt out at any time with <code>stop</code>. Saving these settings never starts a conversation.</p>
+    <p className="ops-copy">One control panel for Jaiden DM Banat. Choose a group member and configure the reply cap and pacing. The bot sends an opener immediately only after that recipient opts in from their own DM with <code>jaiden dm on</code>. They can opt out at any time by sending <code>stop</code>; selecting a target never grants consent.</p>
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, marginTop: 14 }}>
       <label style={{ ...fieldStyle, gridTemplateColumns: '1fr auto', alignItems: 'center' }}>
         <span>Feature enabled</span>
@@ -170,9 +170,9 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
         <small>Allowed: 1–1440 minutes.</small>
       </label>
       <label style={fieldStyle}>
-        <span>Maximum consecutive banters</span>
-        <input style={inputStyle} type="number" min={1} max={10} step={1} value={settings.max_consecutive_banters} onChange={e => setSettings(s => ({ ...s, max_consecutive_banters: Number(e.target.value) }))} />
-        <small>Allowed: 1–10 replies per engagement window.</small>
+        <span>Maximum replies per engagement (4–10)</span>
+        <input style={inputStyle} type="number" min={4} max={10} step={1} value={settings.max_consecutive_banters} onChange={e => setSettings(s => ({ ...s, max_consecutive_banters: Number(e.target.value) }))} />
+        <small>Choose 4–10 replies total per engagement. The recipient can stop the session at any time.</small>
       </label>
       <label style={fieldStyle}>
         <span>Reply style</span>
@@ -202,7 +202,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
     {error && <p role="alert" style={{ color: 'var(--danger, #ef7777)' }}>{error}</p>}
     <div style={{ marginTop: 18, borderTop: '1px solid var(--border, #444)', paddingTop: 16 }}>
       <h4 style={{ marginBottom: 6 }}>Choose a recipient from a group chat</h4>
-      <p className="ops-copy">Pick a real group, search its current member list, then select a person. Selection only records who you want to invite; it does not send a DM or grant consent. The recipient must message the bot directly with <code>jaiden dm on</code>.</p>
+      <p className="ops-copy">Pick a real group and member, then set the target. If they already opted in, activation sends the opener immediately; otherwise the bot waits for them to message it directly with <code>jaiden dm on</code>.</p>
       <div style={{ display: 'grid', gap: 10 }}>
         <label style={fieldStyle}>
           <span>Group chat</span>
@@ -227,7 +227,7 @@ export default function JaidenDmPanel({ apiUrl, dashboardKey }: { apiUrl: string
           {members.length > 0 && !members.some(member => (member.name + ' ' + member.user_id).toLocaleLowerCase().includes(memberQuery.trim().toLocaleLowerCase())) && <p className="ops-footnote">No matching members.</p>}
         </div>
         <p className="ops-footnote" role="status">{memberStatus}</p>
-        <button type="button" className="ops-button" onClick={() => void selectRecipient()} disabled={busy || !dashboardKey || !selectedGroup || !selectedMember}>Select recipient (await consent)</button>
+        <button type="button" className="ops-button" onClick={() => void selectRecipient()} disabled={busy || !dashboardKey || !selectedGroup || !selectedMember}>Set target</button>
       </div>
     </div>
     <div style={{ marginTop: 18 }}>
