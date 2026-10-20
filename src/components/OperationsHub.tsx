@@ -10,7 +10,6 @@ import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
 import RaidShieldCard from './RaidShieldCard';
 import DatabaseAiCenter from './DatabaseAiCenter';
-import JaidenDmPanel from './JaidenDmPanel';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -966,8 +965,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <button className="ops-button" onClick={executeCommand} disabled={busy || !dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
         <p className="ops-footnote">{commandStatus}</p>
       </Panel>
-      <JaidenDmPanel apiUrl={API_URL} dashboardKey={dashboardKey} />
-
       </div>
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
