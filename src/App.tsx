@@ -782,12 +782,20 @@ export default function App() {
   };
 
   const handleConnectRawCookie = async (cookieHeader: string) => {
-    const cookie = cookieHeader.trim();
-    if (!cookie) return;
+    const raw = cookieHeader.trim();
+    if (!raw) return;
 
     await runAction(async () => {
+      // Accept both a standard Cookie header and a JSON cookie export.
+      let parsed: unknown = raw;
+      try {
+        parsed = JSON.parse(raw) as unknown;
+      } catch {
+        // Non-JSON input is treated as a standard Cookie header.
+      }
+      const session = normalizeSessionExport(parsed);
       await addLog('info', 'Submitting a Facebook session cookie to ECLIPSE…', 'facebook');
-      await eclipseApi('/api/dashboard/connect-session', 'POST', dashboardKey, { appState: cookie });
+      await eclipseApi('/api/dashboard/connect-session', 'POST', dashboardKey, { appState: session });
       await new Promise((resolve) => setTimeout(resolve, 1200));
       const status = await syncRuntimeState();
       const loginError = status?.login_error ? String(status.login_error) : null;
