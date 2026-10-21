@@ -65,6 +65,12 @@ type LiveHealth = {
 };
 
 const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
+const TEST_API_URL = 'https://mess-bot-1-vl3c.onrender.com';
+const API_TARGET_STORAGE = 'eclipse_dashboard_api_target';
+function getActiveApiUrl() {
+  try { return localStorage.getItem(API_TARGET_STORAGE) === 'test' ? TEST_API_URL : API_URL; }
+  catch { return API_URL; }
+}
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
 const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
 const defaults: Appearance = { overlay: 76, accent: '#e8e8e8', glass: 78, compact: false };
@@ -152,11 +158,15 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
   const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
   const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
+  const [countdownRuntimeStatus, setCountdownRuntimeStatus] = useState<{status:string;running:boolean;target_name?:string|null}|null>(null);
+  const [countdownRuntimeBusy, setCountdownRuntimeBusy] = useState(false);
+  const [apiTargetMode, setApiTargetMode] = useState<'production'|'test'>(() => { try { return localStorage.getItem(API_TARGET_STORAGE) === 'test' ? 'test' : 'production'; } catch { return 'production'; } });
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
-    if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
+    const activeApiUrl = getActiveApiUrl();
+    if (!activeApiUrl) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
     if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
-    const response = await fetch(API_URL + path, {
+    const response = await fetch(activeApiUrl + path, {
       method,
       headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -170,7 +180,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey]);
 
   useEffect(() => {
-    if (activeTab !== 'countdown' || !dashboardKey || !API_URL) return;
+    if (activeTab !== 'countdown' || !dashboardKey || !getActiveApiUrl()) return;
     let cancelled = false;
     setCountdownSettingsStatus('Loading saved countdown message…');
     void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
@@ -184,6 +194,56 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     });
     return () => { cancelled = true; };
   }, [activeTab, dashboardKey, request]);
+
+  const refreshCountdownRuntimeStatus = useCallback(async () => {
+    if (!selectedGroup || !dashboardKey || !getActiveApiUrl()) {
+      setCountdownRuntimeStatus(null);
+      return;
+    }
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/status?thread_id=' + encodeURIComponent(selectedGroup));
+      setCountdownRuntimeStatus(payload.status || null);
+    } catch (error) {
+      setCountdownRuntimeStatus(null);
+      setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not read Auto Target status.');
+    }
+  }, [selectedGroup, dashboardKey, request]);
+
+  useEffect(() => {
+    if (activeTab !== 'countdown') return;
+    void refreshCountdownRuntimeStatus();
+    const timer = window.setInterval(() => void refreshCountdownRuntimeStatus(), 5000);
+    return () => window.clearInterval(timer);
+  }, [activeTab, refreshCountdownRuntimeStatus]);
+
+  const controlCountdownRuntime = async (action: 'start' | 'stop') => {
+    if (!selectedGroup) {
+      setCountdownSettingsStatus('Choose a Messenger group first.');
+      return;
+    }
+    setCountdownRuntimeBusy(true);
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/' + action, 'POST', { thread_id: selectedGroup });
+      setCountdownRuntimeStatus(payload.status || null);
+      setCountdownSettingsStatus(action === 'start'
+        ? 'Auto Target started. The inactivity timer is running for the selected group.'
+        : 'Auto Target stopped for the selected group.');
+    } catch (error) {
+      setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not change Auto Target status.');
+    } finally {
+      setCountdownRuntimeBusy(false);
+    }
+  };
+
+  const switchApiTarget = (target: 'production' | 'test') => {
+    try {
+      localStorage.setItem(API_TARGET_STORAGE, target === 'test' ? 'test' : 'production');
+      setApiTargetMode(target);
+      window.location.reload();
+    } catch {
+      setCountdownSettingsStatus('Could not save the API target in this browser.');
+    }
+  };
 
   const saveCountdownSettings = async () => {
     setCountdownSettingsBusy(true);
@@ -205,8 +265,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshGroups = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
-      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
+    if (!dashboardKey || !getActiveApiUrl()) {
+      setGroupStatus(getActiveApiUrl() ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
     try {
@@ -368,7 +428,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshJob = useCallback(async () => {
-    if (!selectedGroup || !dashboardKey || !API_URL) return;
+    if (!selectedGroup || !dashboardKey || !getActiveApiUrl()) return;
     try {
       const payload = await request('/api/dashboard/setnn/status?thread_id=' + encodeURIComponent(selectedGroup));
       setJob(payload.job || null);
@@ -379,12 +439,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request, selectedGroup]);
 
   const refreshLiveHealth = useCallback(async () => {
-    if (!API_URL) {
+    if (!getActiveApiUrl()) {
       setHealthError('Bot API URL is not configured.');
       return;
     }
     try {
-      const response = await fetch(API_URL + '/health', { cache: 'no-store' });
+      const response = await fetch(getActiveApiUrl() + '/health', { cache: 'no-store' });
       const payload = await response.json().catch(() => null) as LiveHealth | null;
       if (!payload || typeof payload.ok !== 'boolean') {
         throw new Error('Health endpoint returned an unreadable response.');
@@ -399,9 +459,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, []);
 
   const refreshLiveChatStats = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
+    if (!dashboardKey || !getActiveApiUrl()) {
       setLiveChatStats(null);
-      setLiveChatStatsError(API_URL ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
+      setLiveChatStatsError(getActiveApiUrl() ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -418,8 +478,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const refreshDeliveryAnalytics = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
-      setDeliveryAnalyticsError(API_URL ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
+    if (!dashboardKey || !getActiveApiUrl()) {
+      setDeliveryAnalyticsError(getActiveApiUrl() ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -435,8 +495,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const refreshDeployment = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
-      setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
+    if (!dashboardKey || !getActiveApiUrl()) {
+      setDeploymentStatus(getActiveApiUrl() ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -527,7 +587,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const selectedJaidenTyping = selectedGroupRecord?.jaiden_typing_enabled !== false;
 
   useEffect(() => {
-    if (!selectedGroup || !dashboardKey || !API_URL) {
+    if (!selectedGroup || !dashboardKey || !getActiveApiUrl()) {
       setGroupMembers([]);
       setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !dashboardKey ? 'Unlock the dashboard to load members.' : 'Set VITE_ECLIPSE_API_URL to the bot API URL.');
       setSelectedTargetId('');
@@ -570,7 +630,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [refreshJob]);
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) return;
+    if (!dashboardKey || !getActiveApiUrl()) return;
     let cancelled = false;
     void request('/api/dashboard/location').then(payload => {
       if (cancelled || !payload.location) return;
@@ -581,7 +641,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) {
+    if (!dashboardKey || !getActiveApiUrl()) {
       setReactionSyncStatus('Connect the bot API to manage the persistent reaction engine.');
       return;
     }
@@ -597,7 +657,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const saveReactionConfig = async () => {
-    if (!dashboardKey || !API_URL) { setApiError('Connect the bot API before saving reaction settings.'); return; }
+    if (!dashboardKey || !getActiveApiUrl()) { setApiError('Connect the bot API before saving reaction settings.'); return; }
     try {
       const payload = await request('/api/dashboard/preferences/reaction', 'PUT', { reaction: reactionConfig });
       if (payload.reaction) setReactionConfig({ owner_messages: payload.reaction.owner_messages !== false, eclipse_messages: payload.reaction.eclipse_messages !== false, reaction: String(payload.reaction.reaction || '😆') });
@@ -611,7 +671,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) {
+    if (!dashboardKey || !getActiveApiUrl()) {
       setAppearanceSyncStatus('Saved in this browser. Connect the bot API to sync across devices.');
       return;
     }
@@ -653,7 +713,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       recordAudit('Dashboard appearance preferences saved');
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
-      if (!dashboardKey || !API_URL) {
+      if (!dashboardKey || !getActiveApiUrl()) {
         setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
         return;
       }
@@ -669,7 +729,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshRemoveNNJob = useCallback(async () => {
-    if (!selectedGroup || !dashboardKey || !API_URL) {
+    if (!selectedGroup || !dashboardKey || !getActiveApiUrl()) {
       setRemoveNNJob(null);
       return;
     }
@@ -853,7 +913,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   return <div className="ops-hub">
     <div className="ops-section-intro">
       <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>System overview</h2><p>Live bot controls, infrastructure telemetry, and operational status.</p></div>
-      <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
+      <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+        <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && getActiveApiUrl() ? (apiTargetMode === 'test' ? 'TEST BOT API' : 'Production API') : 'API connection required'}</span>
+        <button type="button" className="ops-button ops-button-muted" onClick={() => switchApiTarget(apiTargetMode === 'test' ? 'production' : 'test')} title="Changes the API used by the whole dashboard in this browser">
+          {apiTargetMode === 'test' ? 'Switch to production bot' : 'Switch to test bot'}
+        </button>
+      </div>
     </div>
 
     {apiError && <div className="ops-status-row" role="alert"><span>Action error</span><b>{apiError}</b><button className="ops-button ops-button-muted" onClick={() => setApiError('')}>Dismiss</button></div>}
@@ -868,7 +933,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'countdown' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+      {activeTab === 'countdown' && <>
+      <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+        <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Quick setup & status</h3></div><Activity size={18}/></header>
+        <p className="ops-copy">Choose a group, confirm its target in Bot controls, then start Auto Target. It waits for the target's next message, then waits 5 minutes after their latest message before counting. A new target message cancels the count and resets the timer.</p>
+        <label className="ops-label">Messenger group
+          <select value={selectedGroup} onChange={event => setSelectedGroup(event.target.value)}>
+            <option value="">Select a group</option>
+            {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count} members</option>)}
+          </select>
+        </label>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:12}}>
+          <span className="ops-local-badge">Status: {countdownRuntimeStatus?.status?.replace(/-/g, ' ') || 'select a group'}</span>
+          {countdownRuntimeStatus?.target_name && <span className="ops-local-badge">Target: {countdownRuntimeStatus.target_name}</span>}
+        </div>
+        <div className="ops-button-row">
+          <button type="button" className="ops-button" disabled={countdownRuntimeBusy || !selectedGroup} onClick={() => void controlCountdownRuntime('start')}><Play size={14}/> {countdownRuntimeBusy ? 'Working…' : 'Start Auto Target'}</button>
+          <button type="button" className="ops-button ops-button-muted" disabled={countdownRuntimeBusy || !selectedGroup} onClick={() => void controlCountdownRuntime('stop')}><Square size={14}/> Stop</button>
+          <button type="button" className="ops-button ops-button-muted" disabled={!selectedGroup} onClick={() => void refreshCountdownRuntimeStatus()}><RotateCcw size={14}/> Refresh status</button>
+        </div>
+        <p className="ops-footnote">Setup: 1) Select a group. 2) Set the target in Bot controls. 3) Start Auto Target. 4) Customize the result below if needed.</p>
+      </section>
+      <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
@@ -909,7 +995,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         </div>
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
-      </section>}
+      </section>
+      </>}
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
@@ -1064,7 +1151,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           onOpenChat={group => setChatFor(group)}
           renderProfile={(group, acc) => <>
             <DashboardModerationActions
-              apiUrl={API_URL}
+              apiUrl={getActiveApiUrl()}
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
@@ -1138,7 +1225,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             {['😆','😂','🤣','😭','💀','❤️','🔥','👍','😮','😢','😡'].map(emoji => <option key={emoji} value={emoji}>{emoji}</option>)}
           </select>
         </label>
-        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !getActiveApiUrl()}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
         <p className="ops-footnote">{reactionSyncStatus}</p>
       </Panel>
 

@@ -35,14 +35,21 @@ import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
 const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
+const TEST_ECLIPSE_API_URL = 'https://mess-bot-1-vl3c.onrender.com';
+const API_TARGET_STORAGE = 'eclipse_dashboard_api_target';
+function getEclipseApiUrl() {
+  try { return localStorage.getItem(API_TARGET_STORAGE) === 'test' ? TEST_ECLIPSE_API_URL : ECLIPSE_API_URL; }
+  catch { return ECLIPSE_API_URL; }
+}
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
 async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+  const apiUrl = getEclipseApiUrl();
+  if (!apiUrl) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
 
   const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
-  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+  const response = await fetch(`${apiUrl}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
