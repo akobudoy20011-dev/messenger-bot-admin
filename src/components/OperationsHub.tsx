@@ -266,7 +266,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   const refreshGroups = useCallback(async () => {
     if (!dashboardKey || !getActiveApiUrl()) {
-      setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
+      setGroupStatus(getActiveApiUrl() ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
     try {
@@ -444,7 +444,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       return;
     }
     try {
-      const response = await fetch(API_URL + '/health', { cache: 'no-store' });
+      const response = await fetch(getActiveApiUrl() + '/health', { cache: 'no-store' });
       const payload = await response.json().catch(() => null) as LiveHealth | null;
       if (!payload || typeof payload.ok !== 'boolean') {
         throw new Error('Health endpoint returned an unreadable response.');
@@ -461,7 +461,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const refreshLiveChatStats = useCallback(async () => {
     if (!dashboardKey || !getActiveApiUrl()) {
       setLiveChatStats(null);
-      setLiveChatStatsError(API_URL ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
+      setLiveChatStatsError(getActiveApiUrl() ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -479,7 +479,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   const refreshDeliveryAnalytics = useCallback(async () => {
     if (!dashboardKey || !getActiveApiUrl()) {
-      setDeliveryAnalyticsError(API_URL ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
+      setDeliveryAnalyticsError(getActiveApiUrl() ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -496,7 +496,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   const refreshDeployment = useCallback(async () => {
     if (!dashboardKey || !getActiveApiUrl()) {
-      setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
+      setDeploymentStatus(getActiveApiUrl() ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
       return;
     }
     try {
@@ -1151,7 +1151,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           onOpenChat={group => setChatFor(group)}
           renderProfile={(group, acc) => <>
             <DashboardModerationActions
-              apiUrl={API_URL}
+              apiUrl={getActiveApiUrl()}
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
