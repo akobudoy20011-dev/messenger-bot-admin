@@ -98,6 +98,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
+  const [massSetNNCompletionMessage, setMassSetNNCompletionMessage] = useState('wagpaletnnmgataba');
+  const [massSetNNCompletionStatus, setMassSetNNCompletionStatus] = useState('Loading saved finish message…');
+  const [massSetNNCompletionBusy, setMassSetNNCompletionBusy] = useState(false);
   const [setNNMode, setSetNNMode] = useState<'mass' | 'single' | 'remove'>('mass');
   const [removeNNJob, setRemoveNNJob] = useState<Job | null>(null);
   const [removeNNStatus, setRemoveNNStatus] = useState('Choose a group, then start mass nickname removal.');
@@ -184,6 +187,42 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     });
     return () => { cancelled = true; };
   }, [activeTab, dashboardKey, request]);
+
+  useEffect(() => {
+    if (!dashboardKey || !API_URL) {
+      setMassSetNNCompletionStatus('Connect the bot API to load or save this message.');
+      return;
+    }
+    let cancelled = false;
+    void request('/api/dashboard/setnn/completion-message').then(payload => {
+      if (cancelled) return;
+      const message = payload.settings?.message;
+      if (typeof message === 'string') setMassSetNNCompletionMessage(message);
+      setMassSetNNCompletionStatus('Loaded saved Mass SetNN finish message.');
+    }).catch(error => {
+      if (!cancelled) setMassSetNNCompletionStatus(error instanceof Error ? error.message : 'Could not load finish message.');
+    });
+    return () => { cancelled = true; };
+  }, [dashboardKey, request]);
+
+  const saveMassSetNNCompletionMessage = async () => {
+    setMassSetNNCompletionBusy(true);
+    setMassSetNNCompletionStatus('Saving finish message…');
+    try {
+      const payload = await request('/api/dashboard/setnn/completion-message', 'PUT', {
+        message: massSetNNCompletionMessage,
+      });
+      const message = payload.settings?.message;
+      if (typeof message === 'string') setMassSetNNCompletionMessage(message);
+      setMassSetNNCompletionStatus('Saved. This message is sent after Mass SetNN completes successfully.');
+      setApiError('');
+      recordAudit('Mass SetNN completion message saved');
+    } catch (error) {
+      setMassSetNNCompletionStatus(error instanceof Error ? error.message : 'Could not save finish message.');
+    } finally {
+      setMassSetNNCompletionBusy(false);
+    }
+  };
 
   const saveCountdownSettings = async () => {
     setCountdownSettingsBusy(true);
@@ -931,6 +970,13 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote">{groupStatus}</p>
         <label className="ops-label">Nickname<input value={nickname} maxLength={80} onChange={e => setNickname(e.target.value)} placeholder="Nickname for members" /></label>
         <label className="ops-label">Interval <strong>{interval}s</strong><input type="range" min={2} max={60} value={interval} onChange={e => setInterval(Number(e.target.value))}/></label>
+        <label className="ops-label">Completion message
+          <textarea value={massSetNNCompletionMessage} maxLength={500} rows={2} onChange={e => setMassSetNNCompletionMessage(e.target.value)} placeholder="wagpaletnnmgataba" disabled={massSetNNCompletionBusy} />
+        </label>
+        <div className="ops-button-row">
+          <button className="ops-button ops-button-muted" onClick={saveMassSetNNCompletionMessage} disabled={massSetNNCompletionBusy || !dashboardKey || !massSetNNCompletionMessage.trim()}><Save size={14}/> Save finish message</button>
+        </div>
+        <p className="ops-footnote" role="status">{massSetNNCompletionStatus}</p>
         <div className="ops-code-preview"><span>PREVIEW</span><code>{preview}</code></div>
         <div className="ops-button-row">
           <button className="ops-button" onClick={runSetNN} disabled={busy || !dashboardKey || !selectedGroup || !nickname.trim() || job?.status === 'running'}><Play size={14}/> Start job</button>
