@@ -944,7 +944,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </select>
         </label>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:12}}>
-          <span className="ops-local-badge">Status: {countdownRuntimeStatus?.status?.replaceAll('-', ' ') || 'select a group'}</span>
+          <span className="ops-local-badge">Status: {countdownRuntimeStatus?.status?.replace(/-/g, ' ') || 'select a group'}</span>
           {countdownRuntimeStatus?.target_name && <span className="ops-local-badge">Target: {countdownRuntimeStatus.target_name}</span>}
         </div>
         <div className="ops-button-row">
