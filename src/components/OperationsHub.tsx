@@ -148,7 +148,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
   const [commandStatus, setCommandStatus] = useState('Choose a group and a supported command.');
   const [apiError, setApiError] = useState('');
-  const [countdownTemplate, setCountdownTemplate] = useState('WIN: {{WIN}}\\nLOSE: {{LOSE}}\\nREASON: {{REASON}}\\nSTART: {{START}}\\nEND: {{END}}');
+  const [countdownTemplate, setCountdownTemplate] = useState('WIN: {{WIN}}\nLOSE: {{LOSE}}\nREASON: {{REASON}}\nSTART: {{START}}\nEND: {{END}}');
   const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
   const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
   const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
@@ -895,11 +895,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         </label>
         <div style={{marginTop:14,padding:12,border:'1px solid rgba(255,255,255,.1)',borderRadius:10,background:'rgba(0,0,0,.24)'}}>
           <p className="ops-eyebrow" style={{marginBottom:8}}>LIVE PREVIEW</p>
-          <pre style={{margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace',color:'rgba(255,255,255,.84)'}}>{countdownTemplate.replace(/\\{\\{\\s*(WIN|LOSE|REASON|START|END)\\s*\\}\\}/gi, (_match, key) => ({WIN:'HEV',LOSE:'TARGET NAME',REASON:countdownReason || 'Your reason here',START:'10:30:00 PM',END:'10:33:18 PM'} as Record<string,string>)[String(key).toUpperCase()] || _match)}</pre>
+          <pre style={{margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace',color:'rgba(255,255,255,.84)'}}>{countdownTemplate.replace(/\{\{\s*(WIN|LOSE|REASON|START|END)\s*\}\}/gi, (_match, key) => ({WIN:'HEV',LOSE:'TARGET NAME',REASON:countdownReason || 'Your reason here',START:'10:30:00 PM',END:'10:33:18 PM'} as Record<string,string>)[String(key).toUpperCase()] || _match)}</pre>
         </div>
         <div className="ops-button-row">
           <button type="button" className="ops-button" onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !countdownTemplate.trim()}>{countdownSettingsBusy ? <Clock3 size={14}/> : <Save size={14}/>} {countdownSettingsBusy ? 'Saving…' : 'Save message'}</button>
-          <button type="button" className="ops-button ops-button-muted" onClick={() => {setCountdownTemplate('WIN: {{WIN}}\\nLOSE: {{LOSE}}\\nREASON: {{REASON}}\\nSTART: {{START}}\\nEND: {{END}}');setCountdownReason('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');}}>Reset draft</button>
+          <button type="button" className="ops-button ops-button-muted" onClick={() => {setCountdownTemplate('WIN: {{WIN}}\nLOSE: {{LOSE}}\nREASON: {{REASON}}\nSTART: {{START}}\nEND: {{END}}');setCountdownReason('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');}}>Reset draft</button>
         </div>
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
