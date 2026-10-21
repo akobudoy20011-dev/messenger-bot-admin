@@ -94,7 +94,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai' | 'countdown'>('overview');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -148,6 +148,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [sharedLocation, setSharedLocation] = useState<{latitude:number;longitude:number;accuracy:number;captured_at?:string;expires_at?:string}|null>(null);
   const [commandStatus, setCommandStatus] = useState('Choose a group and a supported command.');
   const [apiError, setApiError] = useState('');
+  const [countdownTemplate, setCountdownTemplate] = useState('WIN: {{WIN}}\\nLOSE: {{LOSE}}\\nREASON: {{REASON}}\\nSTART: {{START}}\\nEND: {{END}}');
+  const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
+  const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
+  const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
@@ -164,6 +168,41 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     }
     return payload;
   }, [dashboardKey]);
+
+  useEffect(() => {
+    if (activeTab !== 'countdown' || !dashboardKey || !API_URL) return;
+    let cancelled = false;
+    setCountdownSettingsStatus('Loading saved countdown message…');
+    void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
+      if (cancelled) return;
+      const settings = payload.settings || {};
+      if (typeof settings.template === 'string') setCountdownTemplate(settings.template);
+      if (typeof settings.reason === 'string') setCountdownReason(settings.reason);
+      setCountdownSettingsStatus('Saved settings loaded from the bot database.');
+    }).catch(error => {
+      if (!cancelled) setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not load countdown settings.');
+    });
+    return () => { cancelled = true; };
+  }, [activeTab, dashboardKey, request]);
+
+  const saveCountdownSettings = async () => {
+    setCountdownSettingsBusy(true);
+    setCountdownSettingsStatus('Saving countdown message…');
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/settings', 'PUT', {
+        template: countdownTemplate,
+        reason: countdownReason,
+      });
+      if (typeof payload.settings?.template === 'string') setCountdownTemplate(payload.settings.template);
+      if (typeof payload.settings?.reason === 'string') setCountdownReason(payload.settings.reason);
+      setCountdownSettingsStatus('Saved to the bot database. The next completed countdown will use this message.');
+      setApiError('');
+    } catch (error) {
+      setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not save countdown settings.');
+    } finally {
+      setCountdownSettingsBusy(false);
+    }
+  };
 
   const refreshGroups = useCallback(async () => {
     if (!dashboardKey || !API_URL) {
@@ -821,7 +860,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['overview', 'Overview'], ['bot', 'Bot controls'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
+        ['overview', 'Overview'], ['bot', 'Bot controls'], ['countdown', 'Jaiden Target'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
@@ -829,6 +868,42 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'countdown' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+        <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
+        <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
+        <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
+        <label style={{display:'grid',gap:6,marginTop:14,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
+          MESSAGE TEMPLATE
+          <textarea
+            value={countdownTemplate}
+            onChange={event => setCountdownTemplate(event.target.value)}
+            rows={7}
+            maxLength={4000}
+            spellCheck={false}
+            style={{width:'100%',boxSizing:'border-box',resize:'vertical',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace'}}
+          />
+        </label>
+        <label style={{display:'grid',gap:6,marginTop:12,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
+          REASON / ROAST LINE
+          <textarea
+            value={countdownReason}
+            onChange={event => setCountdownReason(event.target.value)}
+            rows={3}
+            maxLength={2000}
+            style={{width:'100%',boxSizing:'border-box',resize:'vertical',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)',font:'12px/1.65 inherit'}}
+          />
+        </label>
+        <div style={{marginTop:14,padding:12,border:'1px solid rgba(255,255,255,.1)',borderRadius:10,background:'rgba(0,0,0,.24)'}}>
+          <p className="ops-eyebrow" style={{marginBottom:8}}>LIVE PREVIEW</p>
+          <pre style={{margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace',color:'rgba(255,255,255,.84)'}}>{countdownTemplate.replace(/\\{\\{\\s*(WIN|LOSE|REASON|START|END)\\s*\\}\\}/gi, (_match, key) => ({WIN:'HEV',LOSE:'TARGET NAME',REASON:countdownReason || 'Your reason here',START:'10:30:00 PM',END:'10:33:18 PM'} as Record<string,string>)[String(key).toUpperCase()] || _match)}</pre>
+        </div>
+        <div className="ops-button-row">
+          <button type="button" className="ops-button" onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !countdownTemplate.trim()}>{countdownSettingsBusy ? <Clock3 size={14}/> : <Save size={14}/>} {countdownSettingsBusy ? 'Saving…' : 'Save message'}</button>
+          <button type="button" className="ops-button ops-button-muted" onClick={() => {setCountdownTemplate('WIN: {{WIN}}\\nLOSE: {{LOSE}}\\nREASON: {{REASON}}\\nSTART: {{START}}\\nEND: {{END}}');setCountdownReason('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');}}>Reset draft</button>
+        </div>
+        <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
+        <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
+      </section>}
       <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
