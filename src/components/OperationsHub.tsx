@@ -893,6 +893,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             style={{width:'100%',boxSizing:'border-box',resize:'vertical',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)',font:'12px/1.65 inherit'}}
           />
         </label>
+        <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:6,marginTop:10}}>
+          <span className="ops-footnote" style={{marginRight:4}}>Quick emojis (add to roast):</span>
+          {['😭','💀','😂','🔥','🤣','🙏','😈','🤡','💯','🗿'].map(emoji => (
+            <button key={emoji} type="button" className="ops-button ops-button-muted" style={{minWidth:34,padding:'5px 8px'}} aria-label={'Append '+emoji+' to roast'} onClick={() => setCountdownReason(current => current + emoji)}>{emoji}</button>
+          ))}
+        </div>
         <div style={{marginTop:14,padding:12,border:'1px solid rgba(255,255,255,.1)',borderRadius:10,background:'rgba(0,0,0,.24)'}}>
           <p className="ops-eyebrow" style={{marginBottom:8}}>LIVE PREVIEW</p>
           <pre style={{margin:0,whiteSpace:'pre-wrap',overflowWrap:'anywhere',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace',color:'rgba(255,255,255,.84)'}}>{countdownTemplate.replace(/\{\{\s*(WIN|LOSE|REASON|START|END)\s*\}\}/gi, (_match, key) => ({WIN:'HEV',LOSE:'TARGET NAME',REASON:countdownReason || 'Your reason here',START:'10:30:00 PM',END:'10:33:18 PM'} as Record<string,string>)[String(key).toUpperCase()] || _match)}</pre>
