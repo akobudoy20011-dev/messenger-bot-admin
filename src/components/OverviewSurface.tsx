@@ -143,6 +143,18 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   }
   const watchdog: Record<string, unknown> = runtime?.watchdog || {};
   const watchdogMode = typeof watchdog.mode === 'string' ? watchdog.mode : trafficMode;
+  const messengerConnected = watchdog.messengerConnected === true || state.facebook_connected;
+  const listenerActivityAgeMs = numeric(watchdog.listenerActivityAgeMs);
+  const listenerStaleAfterMs = numeric(watchdog.listenerStaleAfterMs);
+  const listenerStaleFailures = numeric(watchdog.listenerStaleFailures);
+  const listenerRestarting = watchdog.listenerRestarting === true;
+  const listenerActivityLabel = listenerActivityAgeMs === null
+    ? 'Unavailable'
+    : listenerActivityAgeMs < 1000
+      ? 'Just now'
+      : listenerActivityAgeMs < 60_000
+        ? Math.floor(listenerActivityAgeMs / 1000) + 's ago'
+        : Math.floor(listenerActivityAgeMs / 60_000) + 'm ago';
   if (apiReady && (watchdog.ok === false || watchdogMode === 'critical' || watchdogMode === 'degraded')) {
     issues.push({ title: 'Bot watchdog reports reduced health', detail: `Current watchdog mode: ${watchdogMode || 'unavailable'}. Check Bot Health for event-loop, Messenger connection, and recovery diagnostics.` });
   }
@@ -209,6 +221,50 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
             <p className="mt-1 text-[10px] text-white/30">{detail}</p>
           </div>
         ))}
+      </div>
+
+      <div className="mt-4 rounded-xl border border-white/[.07] bg-black/10 p-3" aria-label="Messenger listener diagnostics">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[9px] uppercase tracking-[.18em] text-white/35">CONNECTION RELIABILITY</p>
+            <h3 className="mt-1 text-sm font-medium text-white/80">Messenger listener diagnostics</h3>
+            <p className="mt-1 text-[10px] text-white/35">Connection state and last observed listener activity. A quiet group can be healthy; inactivity alone does not trigger a restart.</p>
+          </div>
+          <span className={listenerRestarting ? 'rounded-full border border-amber-200/20 bg-amber-200/[.06] px-2.5 py-1 text-[9px] text-amber-200/80' : messengerConnected ? 'rounded-full border border-emerald-200/20 bg-emerald-200/[.05] px-2.5 py-1 text-[9px] text-emerald-200/80' : 'rounded-full border border-rose-200/20 bg-rose-200/[.05] px-2.5 py-1 text-[9px] text-rose-200/80'}>
+            {listenerRestarting ? 'RECOVERY IN PROGRESS' : messengerConnected ? 'SESSION CONNECTED' : 'DISCONNECTED'}
+          </span>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+            <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Last listener event</p>
+            <p className="mt-1 text-lg font-semibold text-white/80">{listenerActivityLabel}</p>
+            <p className="text-[10px] text-white/30">Event callback activity</p>
+          </div>
+          <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+            <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Stale threshold</p>
+            <p className="mt-1 text-lg font-semibold text-white/80">{listenerStaleAfterMs === null ? '—' : Math.round(listenerStaleAfterMs / 60_000) + ' min'}</p>
+            <p className="text-[10px] text-white/30">Configured threshold</p>
+          </div>
+          <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+            <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Stale checks</p>
+            <p className="mt-1 text-lg font-semibold text-white/80">{listenerStaleFailures === null ? '—' : count(listenerStaleFailures)}</p>
+            <p className="text-[10px] text-white/30">Consecutive detections</p>
+          </div>
+          <div className="rounded-lg border border-white/[.06] bg-white/[.025] p-3">
+            <p className="text-[9px] uppercase tracking-[.12em] text-white/35">Watchdog mode</p>
+            <p className="mt-1 text-lg font-semibold text-white/80">{watchdogMode ? watchdogMode.toUpperCase() : '—'}</p>
+            <p className="text-[10px] text-white/30">Health-driven traffic mode</p>
+          </div>
+        </div>
+        <p className="mt-3 text-[10px] leading-relaxed text-white/35">
+          {listenerRestarting
+            ? 'The watchdog has requested recovery. Check recent events and Render logs for the recovery reason.'
+            : !messengerConnected
+              ? 'The session/listener is disconnected. Inspect the latest session error before uploading new credentials.'
+              : listenerActivityAgeMs !== null && listenerStaleAfterMs !== null && listenerActivityAgeMs > listenerStaleAfterMs
+                ? 'No listener callback has been observed within the configured threshold. This can mean the group is quiet; verify incoming events and logs before taking action.'
+                : 'No recovery is being requested by this panel. Session and listener recovery remain controlled by the bot backend.'}
+        </p>
       </div>
 
       <div className="mt-4 rounded-xl border border-white/[.07] bg-black/10 p-3">
