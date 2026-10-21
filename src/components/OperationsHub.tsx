@@ -936,7 +936,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       {activeTab === 'countdown' && <>
       <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Quick setup & status</h3></div><Activity size={18}/></header>
-        <p className="ops-copy">Choose a group, confirm its target in Bot controls, then start Auto Target. It waits 5 minutes after the target's latest message before counting. A new target message cancels the count and resets the timer.</p>
+        <p className="ops-copy">Choose a group, confirm its target in Bot controls, then start Auto Target. It waits for the target's next message, then waits 5 minutes after their latest message before counting. A new target message cancels the count and resets the timer.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={event => setSelectedGroup(event.target.value)}>
             <option value="">Select a group</option>
