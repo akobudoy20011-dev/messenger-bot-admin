@@ -111,7 +111,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
               {admin.source === 'dashboard'
                 ? <span className="gm-note" aria-label="Already trusted">Trusted</span>
-                : <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => { setPermanentUserId(admin.user_id); void (async () => {
+                : <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => { void (async () => {
                     if (busy || disabled) return;
                     setBusy(true);
                     try {
