@@ -94,7 +94,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai' | 'countdown'>('overview');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -173,7 +173,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey]);
 
   useEffect(() => {
-    if (activeTab !== 'countdown' || !dashboardKey || !API_URL) return;
+    if (activeTab !== 'jaiden' || !dashboardKey || !API_URL) return;
     let cancelled = false;
     setCountdownSettingsStatus('Loading saved countdown message…');
     void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
@@ -891,7 +891,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>System overview</h2><p>Live bot controls, infrastructure telemetry, and operational status.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System',preferences:'Preferences','database-ai':'Database & AI'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -899,7 +899,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['overview', 'Overview'], ['bot', 'Bot controls'], ['countdown', 'Jaiden Target'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
@@ -907,7 +907,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'countdown' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+      {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
@@ -949,7 +949,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
       </section>}
-      <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'nicknames' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
         <div className="ops-setnn-modes" role="group" aria-label="SetNN mode">
@@ -1058,7 +1058,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>}
 
       </div>
-      <div style={{ display: activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'groups' ? 'contents' : 'none' }}>
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
         <p className="ops-copy">Run a supported command in the selected group.</p>
         <label className="ops-label">Messenger group
@@ -1078,7 +1078,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'groups' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
         <p className="ops-copy">Each group has independent controls. / Banat, backslash Banat, games, and the main bot can be managed separately.</p>
         <GroupManager
@@ -1148,7 +1148,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'status' || activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
         <div className="ops-health-summary">
           <div><span className="ops-health-label">Live process check</span><strong>{liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
@@ -1199,7 +1199,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Message delivery" eyebrow="DELIVERY ANALYTICS" icon={Activity}>
         {deliveryAnalytics ? <>
           <div className="ops-delivery-kpis">
