@@ -121,3 +121,25 @@
 .ec-dashboard .deadpool-connection-title span {
   color: #c75a6a !important;
 }
+
+
+/* Mobile polish: avoid crowded cards and leave breathing room around the fixed nav. */
+.ec-dashboard .ec-content { box-sizing: border-box; }
+.ec-dashboard .ec-mobile-nav button { min-height: 48px; font-size: 10px; }
+.ec-dashboard .ec-mobile-nav button svg { width: 20px; height: 20px; }
+.ec-dashboard .ops-panel-head { background: transparent !important; }
+.ec-dashboard .ops-panel-head h3,
+.ec-dashboard .ops-panel-head > div,
+.ec-dashboard .ops-panel-head > div p { background: transparent !important; }
+.ec-dashboard .ops-panel-head h3 { line-height: 1.35; }
+.ec-dashboard .ops-panel { overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .ec-dashboard { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .ec-dashboard .ec-content { padding: 14px 12px calc(18px + env(safe-area-inset-bottom)); }
+  .ec-dashboard .ec-topbar { gap: 10px; }
+  .ec-dashboard .ec-topbar-actions { gap: 9px; }
+  .ec-dashboard .ec-refresh { width: 40px; height: 40px; flex: 0 0 40px; }
+  .ec-dashboard .deadpool-module-nav { margin-bottom: 12px; }
+  .ec-dashboard .deadpool-module-nav-grid { gap: 7px; }
+  .ec-dashboard .deadpool-module-nav-grid button { min-height: 48px; padding: 9px; }
+}
