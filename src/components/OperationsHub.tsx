@@ -94,7 +94,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'bot' | 'system' | 'preferences' | 'database-ai' | 'countdown'>('overview');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -173,7 +173,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey]);
 
   useEffect(() => {
-    if (activeTab !== 'countdown' || !dashboardKey || !API_URL) return;
+    if (activeTab !== 'jaiden' || !dashboardKey || !API_URL) return;
     let cancelled = false;
     setCountdownSettingsStatus('Loading saved countdown message…');
     void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
@@ -891,7 +891,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>System overview</h2><p>Live bot controls, infrastructure telemetry, and operational status.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -899,15 +899,28 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['overview', 'Overview'], ['bot', 'Bot controls'], ['countdown', 'Jaiden Target'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['system', 'System'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
     </nav>
 
     <div className="ops-feature-grid">
-      {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'countdown' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+      {activeTab === 'moderation' && <>
+        <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
+          <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
+          <label className="ops-label">Group to review
+            <select value={selectedGroup} onChange={event => setSelectedGroup(event.target.value)}>
+              <option value="">Select a group</option>
+              {groups.filter(group => !group.archived && group.participant_count > 0).map(group => <option key={group.thread_id} value={group.thread_id}>{group.name}</option>)}
+            </select>
+          </label>
+        </Panel>
+        {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !dashboardKey} request={request} />}
+        {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
+      </>}
+      {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
@@ -949,17 +962,17 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
       </section>}
-      <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'nicknames' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
-        <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
-        <div className="ops-setnn-modes" role="group" aria-label="SetNN mode">
+        <header className="ops-panel-head"><div><p>NICKNAMES</p><h3>Nickname manager</h3><p className="ops-copy">Choose a mode to update one member or manage nicknames across this group.</p></div><Users size={18}/></header>
+        <div className="ops-setnn-modes" role="group" aria-label="Nickname mode">
           <button type="button" className={setNNMode === 'mass' ? 'active' : ''} aria-pressed={setNNMode === 'mass'} onClick={() => setSetNNMode('mass')}>Mass SetNN</button>
           <button type="button" className={setNNMode === 'single' ? 'active' : ''} aria-pressed={setNNMode === 'single'} onClick={() => setSetNNMode('single')}>Single member</button>
           <button type="button" className={setNNMode === 'remove' ? 'active' : ''} aria-pressed={setNNMode === 'remove'} onClick={() => setSetNNMode('remove')}>Remove</button>
         </div>
       </section>
 
-{setNNMode === 'mass' && <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
+{setNNMode === 'mass' && <Panel title="Mass set" eyebrow="NICKNAMES" icon={Clock3}>
         <p className="ops-copy">Change the nickname for members of the selected Messenger group.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
@@ -988,7 +1001,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {job?.error && <p className="ops-footnote">{job.error}</p>}
       </Panel>}
 
-      {setNNMode === 'remove' && <Panel title="Mass remove nicknames" eyebrow="BOT CONTROL" icon={RotateCcw}>
+      {setNNMode === 'remove' && <Panel title="Mass remove" eyebrow="NICKNAMES" icon={RotateCcw}>
         <p className="ops-copy">Clear custom nicknames across the selected Messenger group after a nickname raid.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)} disabled={busy}>
@@ -1009,7 +1022,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{removeNNStatus}</p>
       </Panel>}
 
-      {setNNMode === 'single' && <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
+      {setNNMode === 'single' && <Panel title="Single member" eyebrow="NICKNAMES" icon={Users}>
         <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
         <label className="ops-label">Search members
           <input
@@ -1058,7 +1071,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>}
 
       </div>
-      <div style={{ display: activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'groups' ? 'contents' : 'none' }}>
       <Panel title="Command playground" eyebrow="COMMANDS" icon={Command}>
         <p className="ops-copy">Run a supported command in the selected group.</p>
         <label className="ops-label">Messenger group
@@ -1078,7 +1091,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'bot' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'groups' ? 'contents' : 'none' }}>
       <Panel title="Group manager" eyebrow="MESSENGER" icon={Users}>
         <p className="ops-copy">Each group has independent controls. / Banat, backslash Banat, games, and the main bot can be managed separately.</p>
         <GroupManager
@@ -1117,11 +1130,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               disabled={busy || !dashboardKey}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
             />
-            <RaidShieldCard
-              threadId={group.thread_id}
-              disabled={busy || !dashboardKey}
-              request={request}
-            />
             <AntiSpamCard
               threadId={group.thread_id}
               disabled={busy || !dashboardKey}
@@ -1148,7 +1156,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'status' ? 'contents' : 'none' }}>
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
         <div className="ops-health-summary">
           <div><span className="ops-health-label">Live process check</span><strong>{liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
@@ -1167,12 +1175,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
         <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
         <p className="ops-footnote">{deploymentStatus}</p>
-        <button className="ops-button" onClick={restartDeployment} disabled={busy || !deployment?.restart_enabled}><RotateCcw size={14}/> Restart Render service</button>
-        <p className="ops-footnote">To enable restarts, add the Render API key and service ID to the bot's environment.</p>
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Reaction engine" eyebrow="MESSENGER / BANAT" icon={Smile}>
         <p className="ops-copy">Choose which allowed ECLIPSE messages receive a reaction. The selection is stored on the bot and survives dashboard/browser changes and bot restarts.</p>
         <div className="grid gap-2 md:grid-cols-2">
@@ -1199,8 +1205,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
-      <Panel title="Message delivery" eyebrow="DELIVERY ANALYTICS" icon={Activity}>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
+      <Panel title="Delivery summary" eyebrow="ACTIVITY" icon={Activity}>
         {deliveryAnalytics ? <>
           <div className="ops-delivery-kpis">
             <div><span>Successful</span><strong>{deliveryAnalytics.sent.toLocaleString()}</strong></div>
@@ -1231,9 +1237,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
       </div>
 
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
-      <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
-        <p className="ops-copy">Recent bot events and dashboard actions.</p>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
+      <Panel title="Activity timeline & audit" eyebrow="ACTIVITY" icon={ShieldCheck}>
+        <p className="ops-copy">Recent bot events and dashboard actions in one timeline. Use Alerts & errors below for technical details.</p>
         {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>)}</div> : null}
         {auditRows.slice(0, 4).map((row, i) => <div key={row.at + i} className="ops-audit-list"><div><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div></div>)}
         {!events.length && !auditRows.length && <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No actions recorded</strong><span>Live server events and local preference changes appear here.</span></div>}
@@ -1241,8 +1247,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
-      <Panel title="Alerts & errors" eyebrow="DIAGNOSTICS" icon={AlertTriangle}>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
+      <Panel title="Alerts & errors" eyebrow="ACTIVITY / DETAILS" icon={AlertTriangle}>
         {apiError ? <div className="ops-empty-state" role="alert"><AlertTriangle size={23}/><strong>Latest dashboard error</strong><span>{apiError}</span></div> : null}
         <div className="ops-diagnostic-toolbar">
           <input aria-label="Search diagnostic events" value={eventQuery} onChange={e => setEventQuery(e.target.value)} placeholder="Search errors, codes, or thread IDs…" />
@@ -1262,7 +1268,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Backup & recovery" eyebrow="CONFIGURATION" icon={Archive}>
         <p className="ops-copy">Export or import your dashboard appearance settings.</p>
         <div className="ops-button-row">
@@ -1292,7 +1298,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Location-aware activity" eyebrow="ANALYTICS" icon={MapPin}>
         <p className="ops-copy">Share this device's location only after approving the browser prompt. If connected, the authenticated server keeps it in memory for up to one hour; it is never written to the Messenger session store.</p>
         {sharedLocation ? <>

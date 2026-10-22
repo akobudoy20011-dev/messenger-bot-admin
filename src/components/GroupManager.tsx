@@ -84,7 +84,7 @@ function Chip({ on, onClick, disabled, children, title }: {
 
 export default function GroupManager(p: Props) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'active' | 'inbox' | 'archived'>('all');
+  const [filter, setFilter] = useState<'all' | 'active' | 'inbox' | 'archived'>('active');
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [targetNotice, setTargetNotice] = useState('');
@@ -110,6 +110,8 @@ export default function GroupManager(p: Props) {
   };
 
   const visible = useMemo(() => p.groups.filter(g => {
+    // Empty thread records are often partial/stale Messenger metadata, not usable groups.
+    if (g.participant_count <= 0 && !g.archived) return false;
     if (filter === 'archived') {
       if (!g.archived) return false;
     } else {
