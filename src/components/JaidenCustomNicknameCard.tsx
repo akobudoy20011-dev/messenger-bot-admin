@@ -19,6 +19,8 @@ async function requestSettings(method: 'GET' | 'PUT', body?: unknown) {
 
 export default function JaidenCustomNicknameCard() {
   const [nickname, setNickname] = useState('');
+  const [template, setTemplate] = useState('');
+  const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -30,6 +32,8 @@ export default function JaidenCustomNicknameCard() {
     try {
       const payload = await requestSettings('GET');
       setNickname(typeof payload.settings?.customNickname === 'string' ? payload.settings.customNickname : '');
+      setTemplate(typeof payload.settings?.template === 'string' ? payload.settings.template : 'WIN: {{WIN}}\\nLOSE: {{LOSE}}\\nREASON: {{REASON}}\\nSTART: {{START}}\\nEND: {{END}}');
+      setReason(typeof payload.settings?.reason === 'string' ? payload.settings.reason : 'DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load Jaiden Target settings.');
     } finally {
@@ -44,7 +48,7 @@ export default function JaidenCustomNicknameCard() {
     setError('');
     setMessage('');
     try {
-      const payload = await requestSettings('PUT', { customNickname: nickname.trim() });
+      const payload = await requestSettings('PUT', { template, reason, customNickname: nickname.trim() });
       setNickname(typeof payload.settings?.customNickname === 'string' ? payload.settings.customNickname : nickname.trim());
       setMessage(nickname.trim() ? 'Custom fallback saved.' : 'Custom fallback cleared.');
     } catch (err) {
