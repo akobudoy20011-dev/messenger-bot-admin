@@ -223,3 +223,41 @@
 .gm select option { color: #f4eff8; background: #17141c; }
 .gm .gm-note, .gm .gm-empty, .gm .gm-target-picker-meta,
 .gm .gm-target-head span, .gm small { color: rgba(255,255,255,.72); }
+
+
+/* ECLIPSE UI polish: tighter group controls and reliable mobile sizing. */
+.gm-tools,
+.gm-search,
+.gm-list,
+.gm-card,
+.gm-body-inner { min-width: 0; }
+.gm-search { box-sizing: border-box; width: 100%; }
+.gm-search input { width: 100%; max-width: 100%; box-sizing: border-box; }
+.gm-filters { align-items: center; gap: 5px; }
+.gm-filters button { min-height: 34px; padding: 6px 12px; }
+.gm-card { padding: 4px 14px; }
+.gm-card.is-open { background: rgba(255,255,255,.025); }
+.gm-body-inner { gap: 12px; }
+.gm-chips { gap: 6px; }
+.gm-chip { min-height: 34px; padding: 6px 12px; }
+.gm-target-picker-trigger { box-sizing: border-box; min-height: 44px; }
+.gm-actions { align-items: center; }
+.gm-btn { min-height: 38px; }
+.gm-row { flex-wrap: wrap; }
+.gm-row > div { min-width: 0; }
+@media (max-width: 600px) {
+  .gm { gap: 10px; }
+  .gm-tools { gap: 8px; }
+  .gm-search { height: 42px; padding-inline: 11px; }
+  .gm-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .gm-filters button { min-width: 0; padding-inline: 4px; font-size: 12px; white-space: nowrap; }
+  .gm-card { padding: 3px 12px; border-radius: 14px; }
+  .gm-name { padding: 10px 0; }
+  .gm-name strong { font-size: 14px; line-height: 1.35; }
+  .gm-body-inner { gap: 11px; }
+  .gm-chip { padding-inline: 10px; font-size: 12px; }
+  .gm-target-picker-trigger { gap: 8px; padding: 10px; }
+  .gm-target-picker-meta { font-size: 11px; }
+  .gm-sheet-backdrop { padding: 10px; }
+  .gm-sheet { padding: 15px; }
+}
