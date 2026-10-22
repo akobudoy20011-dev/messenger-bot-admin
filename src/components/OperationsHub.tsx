@@ -1148,7 +1148,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'status' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'status' ? 'contents' : 'none' }}>
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
         <div className="ops-health-summary">
           <div><span className="ops-health-label">Live process check</span><strong>{liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
@@ -1167,8 +1167,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <div className="ops-status-row"><span>Bot uptime</span><b>{deployment?.uptime_seconds == null ? '—' : Math.floor(deployment.uptime_seconds / 3600) + 'h ' + Math.floor((deployment.uptime_seconds % 3600) / 60) + 'm'}</b></div>
         <div className="ops-status-row"><span>Commit</span><b>{deployment?.version ? deployment.version.slice(0, 10) : 'Not exposed'}</b></div>
         <p className="ops-footnote">{deploymentStatus}</p>
-        <button className="ops-button" onClick={restartDeployment} disabled={busy || !deployment?.restart_enabled}><RotateCcw size={14}/> Restart Render service</button>
-        <p className="ops-footnote">To enable restarts, add the Render API key and service ID to the bot's environment.</p>
       </Panel>
 
       </div>
@@ -1199,7 +1197,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
       <Panel title="Message delivery" eyebrow="DELIVERY ANALYTICS" icon={Activity}>
         {deliveryAnalytics ? <>
           <div className="ops-delivery-kpis">
