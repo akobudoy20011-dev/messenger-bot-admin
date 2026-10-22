@@ -907,7 +907,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     </nav>
 
     <div className="ops-feature-grid">
-      {activeTab === 'auto-welcome' && <AutoWelcomePanel selectedGroup={selectedGroup} request={request} recordAudit={recordAudit} />}
+      {activeTab === 'auto-welcome' && <AutoWelcomePanel selectedGroup={selectedGroup} groups={groups} onSelectGroup={setSelectedGroup} request={request} recordAudit={recordAudit} />}
       {activeTab === 'moderation' && <>
         <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
           <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
