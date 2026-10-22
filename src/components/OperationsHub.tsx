@@ -891,7 +891,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System',preferences:'Preferences','database-ai':'Database & AI'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -899,14 +899,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['system', 'System'], ['database-ai', 'Database & AI'], ['preferences', 'Preferences'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['system', 'System'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
     </nav>
 
     <div className="ops-feature-grid">
-      {activeTab === 'database-ai' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
@@ -1170,7 +1170,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Reaction engine" eyebrow="MESSENGER / BANAT" icon={Smile}>
         <p className="ops-copy">Choose which allowed ECLIPSE messages receive a reaction. The selection is stored on the bot and survives dashboard/browser changes and bot restarts.</p>
         <div className="grid gap-2 md:grid-cols-2">
