@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
-type PermanentAdmin = { user_id: string; name?: string; display_name?: string; role: string; removable?: boolean };
+type PermanentAdmin = { user_id: string; name?: string; display_name?: string; role: string; removable?: boolean; source?: string };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 function InfoToggle({ title, children }: { title: string; children: ReactNode }) {
@@ -108,7 +108,20 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         >
           {permanentAdmins.map(admin => <div key={admin.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 0' }}>
             <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || admin.display_name || admin.user_id}</strong><div className="gm-note">{admin.role}</div><div className="gm-note">ID: {admin.user_id}</div></div>
-            {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+              {admin.source === 'dashboard'
+                ? <span className="gm-note" aria-label="Already trusted">Trusted</span>
+                : <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => { setPermanentUserId(admin.user_id); void (async () => {
+                    if (busy || disabled) return;
+                    setBusy(true);
+                    try {
+                      await request(permanentEndpoint, 'POST', { user_id: admin.user_id });
+                      setStatus((admin.name || admin.display_name || admin.user_id) + ' is now trusted. Auto-readd requires Sensitive admin protection.'); await refresh();
+                    } catch (error) { setStatus(error instanceof Error ? error.message : 'Could not trust administrator.'); }
+                    finally { setBusy(false); }
+                  })(); }}>Trust</button>}
+              {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
+            </div>
           </div>)}
           {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
         </div>
