@@ -10,6 +10,7 @@ import GroupProfileCard from './GroupProfileCard';
 import AntiSpamCard from './AntiSpamCard';
 import RaidShieldCard from './RaidShieldCard';
 import DatabaseAiCenter from './DatabaseAiCenter';
+import AutoWelcomePanel from './AutoWelcomePanel';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -94,7 +95,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -899,13 +900,14 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['system', 'System'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['system', 'System'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
     </nav>
 
     <div className="ops-feature-grid">
+      {activeTab === 'auto-welcome' && <AutoWelcomePanel selectedGroup={selectedGroup} request={request} recordAudit={recordAudit} />}
       {activeTab === 'moderation' && <>
         <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
           <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
