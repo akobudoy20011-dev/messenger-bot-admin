@@ -1231,7 +1231,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
       </div>
 
-      <div style={{ display: activeTab === 'overview' || activeTab === 'system' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
         <p className="ops-copy">Recent bot events and dashboard actions.</p>
         {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>)}</div> : null}
