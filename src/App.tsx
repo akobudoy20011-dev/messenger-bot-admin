@@ -30,6 +30,7 @@ import LogsPanel from '@/components/LogsPanel';
 import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
+import JaidenCustomNicknameCard from '@/components/JaidenCustomNicknameCard';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
@@ -1193,6 +1194,7 @@ return (
 
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
             <OperationsHub dashboardKey={dashboardKey} events={events} />
+            <div style={{ marginTop: 16 }}><JaidenCustomNicknameCard /></div>
           </div>
         </section>
       )}
