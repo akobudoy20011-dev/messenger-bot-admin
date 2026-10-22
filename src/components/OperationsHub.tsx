@@ -1268,7 +1268,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Backup & recovery" eyebrow="CONFIGURATION" icon={Archive}>
         <p className="ops-copy">Export or import your dashboard appearance settings.</p>
         <div className="ops-button-row">
@@ -1298,7 +1298,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'preferences' ? 'contents' : 'none' }}>
+      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
       <Panel title="Location-aware activity" eyebrow="ANALYTICS" icon={MapPin}>
         <p className="ops-copy">Share this device's location only after approving the browser prompt. If connected, the authenticated server keeps it in memory for up to one hour; it is never written to the Messenger session store.</p>
         {sharedLocation ? <>
