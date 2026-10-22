@@ -4,8 +4,10 @@ import { ImagePlus, Save, Trash2 } from 'lucide-react';
 type Settings = { enabled: boolean; message_template: string; media_data_url: string | null };
 type Request = (path: string, method?: string, body?: unknown) => Promise<any>;
 
-export default function AutoWelcomePanel({ selectedGroup, request, recordAudit }: {
+export default function AutoWelcomePanel({ selectedGroup, groups, onSelectGroup, request, recordAudit }: {
   selectedGroup: string;
+  groups: Array<{ thread_id: string; name: string; participant_count?: number; archived?: boolean; left?: boolean }>;
+  onSelectGroup: (threadId: string) => void;
   request: Request;
   recordAudit: (message: string) => void;
 }) {
@@ -68,8 +70,11 @@ export default function AutoWelcomePanel({ selectedGroup, request, recordAudit }
   return <section className="ops-panel">
     <header className="ops-panel-head"><div><p>GROUP AUTOMATION</p><h3>Auto Welcome</h3></div><ImagePlus size={18} /></header>
     <p className="ops-copy">Send a greeting when a member joins the selected group. Uses the existing join-event listener; no polling is added.</p>
-    <label className="ops-label">Group
-      <p className="ops-copy">{selectedGroup || 'Select a group using the group selector at the top of the dashboard.'}</p>
+    <label className="ops-label">Messenger group
+      <select value={selectedGroup} onChange={event => onSelectGroup(event.target.value)}>
+        <option value="">Select a group</option>
+        {groups.filter(group => !group.archived && !group.left).map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count ?? 0} members</option>)}
+      </select>
     </label>
     <label className="ops-label ops-inline-control"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} /> Enable Auto Welcome for this group</label>
     <label className="ops-label">Greeting template
