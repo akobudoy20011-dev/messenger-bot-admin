@@ -1198,7 +1198,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
       </div>
       <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
-      <Panel title="Message delivery" eyebrow="DELIVERY ANALYTICS" icon={Activity}>
+      <Panel title="Delivery summary" eyebrow="ACTIVITY" icon={Activity}>
         {deliveryAnalytics ? <>
           <div className="ops-delivery-kpis">
             <div><span>Successful</span><strong>{deliveryAnalytics.sent.toLocaleString()}</strong></div>
@@ -1229,9 +1229,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
       </div>
 
-      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
-      <Panel title="Admin action history" eyebrow="AUDIT" icon={ShieldCheck}>
-        <p className="ops-copy">Recent bot events and dashboard actions.</p>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
+      <Panel title="Activity timeline & audit" eyebrow="ACTIVITY" icon={ShieldCheck}>
+        <p className="ops-copy">Recent bot events and dashboard actions in one timeline. Use Alerts & errors below for technical details.</p>
         {events.length ? <div className="ops-audit-list">{events.slice(0, 6).map(event => <div key={event.id}><span>{event.message}</span><time>{new Date(event.created_at).toLocaleString()}</time></div>)}</div> : null}
         {auditRows.slice(0, 4).map((row, i) => <div key={row.at + i} className="ops-audit-list"><div><span>{row.message}</span><time>{new Date(row.at).toLocaleString()}</time></div></div>)}
         {!events.length && !auditRows.length && <div className="ops-empty-state"><ShieldCheck size={23}/><strong>No actions recorded</strong><span>Live server events and local preference changes appear here.</span></div>}
@@ -1239,8 +1239,8 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </Panel>
 
       </div>
-      <div style={{ display: activeTab === 'system' ? 'contents' : 'none' }}>
-      <Panel title="Alerts & errors" eyebrow="DIAGNOSTICS" icon={AlertTriangle}>
+      <div style={{ display: activeTab === 'activity' ? 'contents' : 'none' }}>
+      <Panel title="Alerts & errors" eyebrow="ACTIVITY / DETAILS" icon={AlertTriangle}>
         {apiError ? <div className="ops-empty-state" role="alert"><AlertTriangle size={23}/><strong>Latest dashboard error</strong><span>{apiError}</span></div> : null}
         <div className="ops-diagnostic-toolbar">
           <input aria-label="Search diagnostic events" value={eventQuery} onChange={e => setEventQuery(e.target.value)} placeholder="Search errors, codes, or thread IDs…" />
