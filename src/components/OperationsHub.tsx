@@ -154,6 +154,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [apiError, setApiError] = useState('');
   const [countdownTemplate, setCountdownTemplate] = useState('WIN: {{WIN}}\nLOSE: {{LOSE}}\nREASON: {{REASON}}\nSTART: {{START}}\nEND: {{END}}');
   const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
+  const [countdownCustomNickname, setCountdownCustomNickname] = useState('');
   const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
   const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
 
@@ -182,6 +183,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       const settings = payload.settings || {};
       if (typeof settings.template === 'string') setCountdownTemplate(settings.template);
       if (typeof settings.reason === 'string') setCountdownReason(settings.reason);
+      if (typeof settings.customNickname === 'string') setCountdownCustomNickname(settings.customNickname);
       setCountdownSettingsStatus('Saved settings loaded from the bot database.');
     }).catch(error => {
       if (!cancelled) setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not load countdown settings.');
@@ -232,9 +234,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       const payload = await request('/api/dashboard/jaiden-target-countdown/settings', 'PUT', {
         template: countdownTemplate,
         reason: countdownReason,
+        customNickname: countdownCustomNickname,
       });
       if (typeof payload.settings?.template === 'string') setCountdownTemplate(payload.settings.template);
       if (typeof payload.settings?.reason === 'string') setCountdownReason(payload.settings.reason);
+      if (typeof payload.settings?.customNickname === 'string') setCountdownCustomNickname(payload.settings.customNickname);
       setCountdownSettingsStatus('Saved to the bot database. The next completed countdown will use this message.');
       setApiError('');
     } catch (error) {
@@ -937,6 +941,11 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             style={{width:'100%',boxSizing:'border-box',resize:'vertical',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)',font:'12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace'}}
           />
         </label>
+        <label style={{display:'grid',gap:6,marginTop:12,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
+          FALLBACK BOT NICKNAME
+          <input value={countdownCustomNickname} onChange={event => setCountdownCustomNickname(event.target.value)} maxLength={80} placeholder="e.g. Cremī" style={{width:'100%',boxSizing:'border-box',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)'}} />
+        </label>
+        <p className="ops-footnote">Used as the bot’s group nickname only when the selected target’s real name cannot be resolved or the saved name is the default placeholder Kei.</p>
         <label style={{display:'grid',gap:6,marginTop:12,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
           REASON / ROAST LINE
           <textarea
