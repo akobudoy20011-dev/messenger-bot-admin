@@ -951,15 +951,15 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       </section>}
       <div style={{ display: activeTab === 'nicknames' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
-        <header className="ops-panel-head"><div><p>BOT CONTROL</p><h3>SetNN controls</h3></div><Users size={18}/></header>
-        <div className="ops-setnn-modes" role="group" aria-label="SetNN mode">
+        <header className="ops-panel-head"><div><p>NICKNAMES</p><h3>Nickname manager</h3><p className="ops-copy">Choose a mode to update one member or manage nicknames across this group.</p></div><Users size={18}/></header>
+        <div className="ops-setnn-modes" role="group" aria-label="Nickname mode">
           <button type="button" className={setNNMode === 'mass' ? 'active' : ''} aria-pressed={setNNMode === 'mass'} onClick={() => setSetNNMode('mass')}>Mass SetNN</button>
           <button type="button" className={setNNMode === 'single' ? 'active' : ''} aria-pressed={setNNMode === 'single'} onClick={() => setSetNNMode('single')}>Single member</button>
           <button type="button" className={setNNMode === 'remove' ? 'active' : ''} aria-pressed={setNNMode === 'remove'} onClick={() => setSetNNMode('remove')}>Remove</button>
         </div>
       </section>
 
-{setNNMode === 'mass' && <Panel title="Set nickname" eyebrow="BOT CONTROL" icon={Clock3}>
+{setNNMode === 'mass' && <Panel title="Mass set" eyebrow="NICKNAMES" icon={Clock3}>
         <p className="ops-copy">Change the nickname for members of the selected Messenger group.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)}>
@@ -988,7 +988,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {job?.error && <p className="ops-footnote">{job.error}</p>}
       </Panel>}
 
-      {setNNMode === 'remove' && <Panel title="Mass remove nicknames" eyebrow="BOT CONTROL" icon={RotateCcw}>
+      {setNNMode === 'remove' && <Panel title="Mass remove" eyebrow="NICKNAMES" icon={RotateCcw}>
         <p className="ops-copy">Clear custom nicknames across the selected Messenger group after a nickname raid.</p>
         <label className="ops-label">Messenger group
           <select value={selectedGroup} onChange={e => setSelectedGroup(e.target.value)} disabled={busy}>
@@ -1009,7 +1009,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{removeNNStatus}</p>
       </Panel>}
 
-      {setNNMode === 'single' && <Panel title="Single-member SetNN" eyebrow="BOT CONTROL" icon={Users}>
+      {setNNMode === 'single' && <Panel title="Single member" eyebrow="NICKNAMES" icon={Users}>
         <p className="ops-copy">Change one person's nickname without starting the group-wide SetNN job.</p>
         <label className="ops-label">Search members
           <input
