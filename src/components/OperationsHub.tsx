@@ -906,6 +906,19 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
     </nav>
 
     <div className="ops-feature-grid">
+      {activeTab === 'moderation' && <>
+        <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
+          <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
+          <label className="ops-label">Group to review
+            <select value={selectedGroup} onChange={event => setSelectedGroup(event.target.value)}>
+              <option value="">Select a group</option>
+              {groups.filter(group => !group.archived && group.participant_count > 0).map(group => <option key={group.thread_id} value={group.thread_id}>{group.name}</option>)}
+            </select>
+          </label>
+        </Panel>
+        {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !dashboardKey} request={request} />}
+        {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
+      </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
@@ -1116,11 +1129,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               members={groupMembers}
               disabled={busy || !dashboardKey}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
-            />
-            <RaidShieldCard
-              threadId={group.thread_id}
-              disabled={busy || !dashboardKey}
-              request={request}
             />
             <AntiSpamCard
               threadId={group.thread_id}
