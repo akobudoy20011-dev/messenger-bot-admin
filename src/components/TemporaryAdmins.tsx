@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 type TempAdmin = { user_id: string; granted_by: string; granted_at: string; expires_at: string; status: string; reason: string; active: boolean };
-type PermanentAdmin = { user_id: string; role: string; removable?: boolean };
+type PermanentAdmin = { user_id: string; name?: string; display_name?: string; role: string; removable?: boolean };
 type Approval = { id: number; requested_by: string; action_type: 'mass_action' | 'role_change'; reason: string; status: string; created_at: string; payload: unknown };
 
 function InfoToggle({ title, children }: { title: string; children: ReactNode }) {
@@ -47,7 +47,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
   const addPermanent = async () => {
     if (busy || disabled || !/^\d{6,20}$/.test(permanentUserId.trim())) { setStatus('Enter a valid numeric Messenger member ID.'); return; }
     setBusy(true);
-    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim() }); setPermanentUserId(''); setStatus('Permanent administrator added.'); await refresh(); }
+    try { await request(permanentEndpoint, 'POST', { user_id: permanentUserId.trim() }); setPermanentUserId(''); setStatus('Trusted admin saved. They will be re-added after removal when Sensitive admin protection is enabled.'); await refresh(); }
     catch (error) { setStatus(error instanceof Error ? error.message : 'Could not add permanent administrator.'); }
     finally { setBusy(false); }
   };
@@ -95,7 +95,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
       <span style={{ fontWeight: 600 }}>Group administration</span>
     </div>
     <InfoToggle title="Group administration details">
-      <p>Permanent admins are managed separately from five-day temporary grants. Only a verified original owner can add or remove permanent admins. Approval decisions currently record a decision; they do not execute actions.</p>
+      <p>Trusted admins are group-specific. When Sensitive admin protection is enabled, the bot attempts to re-add a trusted admin if Messenger reports that they were removed. Names are shown when Messenger profile lookup succeeds; otherwise the member ID remains visible.</p>
     </InfoToggle>
       <div style={{ marginTop: 12, padding: 12, border: '1px solid var(--border, #2b2f3a)', borderRadius: 12 }}>
         <h3 style={{ margin: '0 0 8px', fontSize: 14 }}>Permanent administrators</h3>
@@ -107,7 +107,7 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
           style={{ display: 'grid', gap: 6, maxHeight: 220, overflowY: 'auto', overscrollBehavior: 'contain', padding: '0 6px 0 0' }}
         >
           {permanentAdmins.map(admin => <div key={admin.user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 0' }}>
-            <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.user_id}</strong><div className="gm-note">{admin.role}</div></div>
+            <div style={{ minWidth: 0 }}><strong style={{ overflowWrap: 'anywhere' }}>{admin.name || admin.display_name || admin.user_id}</strong><div className="gm-note">{admin.role}</div><div className="gm-note">ID: {admin.user_id}</div></div>
             {admin.removable && <button type="button" className="gm-btn" disabled={busy || disabled} onClick={() => void removePermanent(admin.user_id)}>Remove</button>}
           </div>)}
           {!permanentAdmins.length && <p className="gm-note">No permanent administrators configured.</p>}
@@ -115,8 +115,8 @@ export default function TemporaryAdmins({ threadId, disabled, request }: {
         {permanentAdmins.length > 4 && <div className="gm-note" aria-hidden="true" style={{ textAlign: 'center', paddingTop: 4 }}>Scroll to see all {permanentAdmins.length} administrators ↓</div>}
         <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-          <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Messenger member ID" aria-label="Permanent administrator ID" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
-          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\d{6,20}$/.test(permanentUserId.trim())} onClick={() => void addPermanent()}>Add</button>
+          <input value={permanentUserId} onChange={e => setPermanentUserId(e.target.value)} inputMode="numeric" placeholder="Member ID to trust" aria-label="Member ID to trust" disabled={disabled || busy} style={{ minWidth: 0, flex: 1 }} />
+          <button type="button" className="gm-btn" disabled={disabled || busy || !/^\d{6,20}$/.test(permanentUserId.trim())} onClick={() => void addPermanent()}>Trust</button>
           </div>
         </div>
       </div>
