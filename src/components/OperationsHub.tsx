@@ -155,6 +155,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [countdownTemplate, setCountdownTemplate] = useState('WIN: {{WIN}}\nLOSE: {{LOSE}}\nREASON: {{REASON}}\nSTART: {{START}}\nEND: {{END}}');
   const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
   const [countdownCustomNickname, setCountdownCustomNickname] = useState('');
+  const [countdownTargetName, setCountdownTargetName] = useState('');
   const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
   const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
 
@@ -184,6 +185,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       if (typeof settings.template === 'string') setCountdownTemplate(settings.template);
       if (typeof settings.reason === 'string') setCountdownReason(settings.reason);
       if (typeof settings.customNickname === 'string') setCountdownCustomNickname(settings.customNickname);
+      if (typeof settings.targetName === 'string') setCountdownTargetName(settings.targetName);
       setCountdownSettingsStatus('Saved settings loaded from the bot database.');
     }).catch(error => {
       if (!cancelled) setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not load countdown settings.');
@@ -235,10 +237,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         template: countdownTemplate,
         reason: countdownReason,
         customNickname: countdownCustomNickname,
+        targetName: countdownTargetName,
       });
       if (typeof payload.settings?.template === 'string') setCountdownTemplate(payload.settings.template);
       if (typeof payload.settings?.reason === 'string') setCountdownReason(payload.settings.reason);
       if (typeof payload.settings?.customNickname === 'string') setCountdownCustomNickname(payload.settings.customNickname);
+      if (typeof payload.settings?.targetName === 'string') setCountdownTargetName(payload.settings.targetName);
       setCountdownSettingsStatus('Saved to the bot database. The next completed countdown will use this message.');
       setApiError('');
     } catch (error) {
@@ -928,6 +932,16 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
+        <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(225,29,72,.35)",borderRadius:12,background:"rgba(225,29,72,.06)"}}>
+          <header className="ops-panel-head" style={{marginBottom:8}}><div><p>AUTO TARGET BANAT</p><h3>Target name used in banats</h3></div><Users size={18}/></header>
+          <p className="ops-copy">Set the name Auto Target should use in targeted Banat replies. This overrides Messenger name lookup for Banat only; countdown results and the bot nickname fallback stay separate. Leave blank to use the selected target’s resolved name.</p>
+          <label style={{display:"grid",gap:6,marginTop:10,color:"rgba(255,255,255,.72)",fontSize:10,fontWeight:800}}>
+            NAME FOR {"{{NAME}}"}
+            <input value={countdownTargetName} onChange={event => setCountdownTargetName(event.target.value)} maxLength={80} placeholder="e.g. Kaiser" style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid rgba(255,255,255,.15)",borderRadius:10,background:"rgba(0,0,0,.35)",color:"rgba(255,255,255,.9)"}} />
+          </label>
+          <p className="ops-footnote">Example: <code>{"{{NAME}} moka ka tanga"}</code> becomes <code>{(countdownTargetName.trim() || "Selected Target") + " moka ka tanga"}</code>.</p>
+          <button type="button" className="ops-button" style={{marginTop:10}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/>{countdownSettingsBusy ? " Saving…" : " Save target name"}</button>
+        </div>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
         <label style={{display:'grid',gap:6,marginTop:14,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
