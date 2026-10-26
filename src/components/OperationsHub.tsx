@@ -942,10 +942,10 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           />
         </label>
         <label style={{display:'grid',gap:6,marginTop:12,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
-          FALLBACK BOT NICKNAME
-          <input value={countdownCustomNickname} onChange={event => setCountdownCustomNickname(event.target.value)} maxLength={80} placeholder="e.g. Cremī" style={{width:'100%',boxSizing:'border-box',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)'}} />
+          AUTO TARGET BANAT NAME
+          <input value={countdownCustomNickname} onChange={event => setCountdownCustomNickname(event.target.value)} maxLength={80} placeholder="e.g. Kaiser" style={{width:'100%',boxSizing:'border-box',padding:12,border:'1px solid rgba(255,255,255,.15)',borderRadius:10,background:'rgba(0,0,0,.35)',color:'rgba(255,255,255,.9)'}} />
         </label>
-        <p className="ops-footnote">Used as the bot’s group nickname only when the selected target’s real name cannot be resolved or the saved name is the default placeholder Kei.</p>
+        <p className="ops-footnote">When Auto Target is enabled, this name replaces the retrieved target name in Jaiden Banat replies. Use {{NAME}} in a reply template (example: “{{NAME}} moka ka tanga”). Leave blank to use the target’s retrieved name. This does not change the countdown WIN/LOSE result.</p>
         <label style={{display:'grid',gap:6,marginTop:12,color:'rgba(255,255,255,.72)',fontSize:10,fontWeight:800}}>
           REASON / ROAST LINE
           <textarea
