@@ -940,6 +940,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             <input value={countdownTargetName} onChange={event => setCountdownTargetName(event.target.value)} maxLength={80} placeholder="e.g. Kaiser" style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid rgba(255,255,255,.15)",borderRadius:10,background:"rgba(0,0,0,.35)",color:"rgba(255,255,255,.9)"}} />
           </label>
           <p className="ops-footnote">Example: <code>{"{{NAME}} moka ka tanga"}</code> becomes <code>{(countdownTargetName.trim() || "Selected Target") + " moka ka tanga"}</code>.</p>
+          <button type="button" className="ops-button" style={{marginTop:10}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/>{countdownSettingsBusy ? " Saving…" : " Save target name"}</button>
         </div>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
