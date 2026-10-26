@@ -30,7 +30,6 @@ import LogsPanel from '@/components/LogsPanel';
 import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
-import JaidenCustomNicknameCard from '@/components/JaidenCustomNicknameCard';
 import SupporterModePanel from '@/components/SupporterModePanel';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
@@ -1196,7 +1195,6 @@ return (
 
           <div style={{ display: workspace === 'operations' && dashboardPage !== 'supporter' ? 'block' : 'none' }}>
             <OperationsHub dashboardKey={dashboardKey} events={events} />
-            <div style={{ marginTop: 16 }}><JaidenCustomNicknameCard /></div>
           </div>
           <div style={{ display: workspace === 'operations' && dashboardPage === 'supporter' ? 'block' : 'none' }}>
             <SupporterModePanel />
