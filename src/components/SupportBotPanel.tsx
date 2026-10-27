@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HeartHandshake, RefreshCw, Save, ShieldAlert } from 'lucide-react';
+import SupportAccountsPanel from './SupportAccountsPanel';
 
 type SupportSettings = {
   hevUserId: string;
@@ -38,6 +39,7 @@ async function supportApi(path: string, key: string, method = 'GET', body?: unkn
 
 export default function SupportBotPanel() {
   const [key, setKey] = useState(() => sessionStorage.getItem(KEY_STORAGE) || '');
+  const [activePanel, setActivePanel] = useState<'settings' | 'accounts'>('settings');
   const [settings, setSettings] = useState<SupportSettings>(DEFAULTS);
   const [groupText, setGroupText] = useState('');
   const [hypeText, setHypeText] = useState(DEFAULTS.hypeLines.join('\n'));
@@ -111,6 +113,12 @@ export default function SupportBotPanel() {
     {error && <div role="alert" className="rounded-xl border border-red-300/20 bg-red-300/5 p-3 text-xs text-red-200">{error}</div>}
     {notice && <div role="status" className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs text-white/65">{notice}</div>}
 
+    <div className="command-surface grid grid-cols-2 gap-2">
+      <button onClick={() => setActivePanel('settings')} className={activePanel === 'settings' ? 'rounded-xl border border-rose-300/25 bg-rose-300/10 px-3 py-2.5 text-xs text-white' : 'rounded-xl border border-white/10 px-3 py-2.5 text-xs text-white/55'}>Support Settings</button>
+      <button onClick={() => setActivePanel('accounts')} className={activePanel === 'accounts' ? 'rounded-xl border border-rose-300/25 bg-rose-300/10 px-3 py-2.5 text-xs text-white' : 'rounded-xl border border-white/10 px-3 py-2.5 text-xs text-white/55'}>Support Accounts</button>
+    </div>
+    {activePanel === 'accounts' && <SupportAccountsPanel />}
+    {activePanel === 'settings' && <>
     <div className="command-surface">
       <div className="mb-4 flex items-center gap-2"><HeartHandshake size={16} className="text-white/45"/><h3 className="text-sm text-white/80">Target and group access</h3></div>
       <label className="mb-1 block text-[10px] uppercase tracking-wider text-white/45">Hev Facebook user ID</label>
@@ -142,5 +150,6 @@ export default function SupportBotPanel() {
       <label className="flex items-center gap-2 text-xs text-white/70"><input type="checkbox" checked={settings.enabled} onChange={(e) => update('enabled', e.target.checked)} /> Configuration enabled</label>
     </div>
     <div className="flex justify-end"><button onClick={() => void saveSettings()} disabled={busy || !key.trim()} className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-black disabled:opacity-40"><Save size={15}/>{busy ? 'Working…' : 'Save support settings'}</button></div>
+    </>}
   </section>;
 }
