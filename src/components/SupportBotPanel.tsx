@@ -104,7 +104,7 @@ export default function SupportBotPanel() {
       </div>
       <label className="mb-1 block text-[10px] uppercase tracking-wider text-white/45">Support service admin key</label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" placeholder="Enter SUPPORT_ADMIN_API_KEY" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-white/30" />
+        <input type="password" value={key} onChange={(e) => { setKey(e.target.value); sessionStorage.setItem(KEY_STORAGE, e.target.value); }} autoComplete="off" placeholder="Enter SUPPORT_ADMIN_API_KEY" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-white/30" />
         <button onClick={() => void loadSettings()} disabled={busy || !key.trim()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-xs text-white/70 disabled:opacity-40"><RefreshCw size={14}/> Load settings</button>
       </div>
       <p className="mt-2 text-[10px] text-white/30">The key is kept in this browser session only. The service URL is supplied by VITE_SUPPORT_API_URL.</p>
