@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Headset } from 'lucide-react';
 import './ec.css';
 
-export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules';
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'support';
 
 type Props = {
   page: DashboardPage;
@@ -19,6 +19,7 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'session', label: 'Session', icon: MessageSquare },
   { id: 'modules', label: 'Modules', icon: Layers3 },
+  { id: 'support', label: 'Support Bot', icon: Headset },
 ];
 
 export default function Dashboard({ page, onNavigate, apiReady, onRefresh, children }: Props) {
