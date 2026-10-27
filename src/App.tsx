@@ -8,6 +8,7 @@ import {
   Gamepad2,
   Gem,
   HeartPulse,
+  Headset,
   LayoutDashboard,
   Menu,
   PanelRightClose,
@@ -139,6 +140,7 @@ const NAV: Array<{ id: GalaxyNodeId; label: string; icon: typeof Activity }> = [
   { id: 'logs', label: 'Logs', icon: ScrollText },
   { id: 'health', label: 'Bot Health', icon: HeartPulse },
   { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'support', label: 'Support Bot', icon: Headset },
 ];
 
 const MODULES: Record<Exclude<GalaxyNodeId, 'overview' | 'messenger' | 'logs' | 'health' | 'settings'>, {
@@ -188,6 +190,12 @@ const MODULES: Record<Exclude<GalaxyNodeId, 'overview' | 'messenger' | 'logs' | 
     title: 'Analytics',
     description: 'The future reporting layer for the bot, RPG and economy.',
     bullets: ['Activity trends', 'Economy circulation', 'RPG progression', 'System performance'],
+  },
+  support: {
+    eyebrow: 'separate service',
+    title: 'Support Bot',
+    description: 'Configure the separate multi-account Support Bot without mixing its settings with the main bot.',
+    bullets: ['Multiple support accounts', 'Per-account worker controls', 'Group allowlist and target user', 'Independent runtime gate'],
   },
 };
 
@@ -1072,10 +1080,10 @@ return (
                   <h2>Choose a module</h2>
                   <p>Switch between real data surfaces without leaving this workspace.</p>
                 </div>
-                <span>{NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).length} modules</span>
+                <span>{NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health', 'support'].includes(item.id)).length} modules</span>
               </div>
               <div className="deadpool-module-nav-grid">
-                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).map((item) => {
+                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health', 'support'].includes(item.id)).map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -1162,7 +1170,17 @@ return (
             </aside>
           </div>
 
-          {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && (
+          {workspace === 'modules' && activeSection === 'support' && (
+            <div className="deadpool-detail">
+              <div className="deadpool-detail-head">
+                <div><span>SEPARATE SERVICE</span><h2>Support Bot</h2></div>
+                <button onClick={() => setActiveSection('overview')}>CLOSE</button>
+              </div>
+              <SupportBotPanel />
+            </div>
+          )}
+
+          {workspace === 'modules' && activeSection !== 'overview' && activeSection !== 'messenger' && activeSection !== 'settings' && activeSection !== 'support' && (
             <div className="deadpool-detail">
               <div className="deadpool-detail-head">
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>

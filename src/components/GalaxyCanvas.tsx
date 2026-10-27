@@ -10,7 +10,8 @@ export type GalaxyNodeId =
   | 'analytics'
   | 'logs'
   | 'health'
-  | 'settings';
+  | 'settings'
+  | 'support';
 
 export interface GalaxyCanvasProps {
   focusId: GalaxyNodeId;
