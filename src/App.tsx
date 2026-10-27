@@ -1071,7 +1071,7 @@ return (
                 <span>{NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).length} modules</span>
               </div>
               <div className="deadpool-module-nav-grid">
-                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health', 'support'].includes(item.id)).map((item) => {
+                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health''].includes(item.id)).map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
