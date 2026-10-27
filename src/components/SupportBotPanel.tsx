@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { HeartHandshake, RefreshCw, Save, ShieldAlert } from 'lucide-react';
 import SupportAccountsPanel from './SupportAccountsPanel';
 
@@ -81,12 +81,6 @@ export default function SupportBotPanel() {
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save settings.'); }
     finally { setBusy(false); }
   }
-
-  useEffect(() => {
-    if (key) void loadSettings();
-    // Load once on mount/key initialization; explicit refresh is available.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const update = <K extends keyof SupportSettings>(field: K, value: SupportSettings[K]) =>
     setSettings((previous) => ({ ...previous, [field]: value }));
