@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 
 type Account = { id: string; label: string; enabled: boolean; groups: string[] };
+type Worker = { accountId: string; pid: number | null; startedAt: string };
 const API_URL = String(import.meta.env.VITE_SUPPORT_API_URL || '').replace(/\/$/, '');
 const KEY_STORAGE = 'eclipse_support_admin_key';
 const inputClass = 'w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white outline-none focus:border-white/30';
@@ -21,6 +22,7 @@ async function api(path: string, method = 'GET', body?: unknown) {
 
 export default function SupportAccountsPanel() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [workers, setWorkers] = useState<Worker[]>([]);
   const [id, setId] = useState('');
   const [label, setLabel] = useState('');
   const [groups, setGroups] = useState('');
@@ -31,7 +33,11 @@ export default function SupportAccountsPanel() {
 
   async function refresh() {
     setBusy(true); setError('');
-    try { const data = await api('/v1/accounts'); setAccounts(data.accounts || []); }
+    try {
+      const data = await api('/v1/accounts');
+      setAccounts(Array.isArray(data.accounts) ? data.accounts : []);
+      setWorkers(Array.isArray(data.workers) ? data.workers : []);
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not load accounts.'); }
     finally { setBusy(false); }
   }
@@ -87,7 +93,7 @@ export default function SupportAccountsPanel() {
       <div className="mb-3 flex items-center justify-between"><h3 className="text-sm text-white/80">Saved accounts</h3><span className="text-[10px] text-white/35">{accounts.length} total</span></div>
       {!accounts.length ? <p className="text-xs text-white/35">No accounts loaded yet. Tap Refresh.</p> : <div className="space-y-2">
         {accounts.map(account => <div key={account.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
-          <div className="min-w-0 flex-1"><p className="truncate text-sm text-white/80">{account.label}</p><p className="truncate text-[10px] text-white/35">{account.id} · {account.groups.length} groups</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm text-white/80">{account.label}</p><p className="truncate text-[10px] text-white/35">{account.id} · {account.groups.length} groups</p><p className="mt-1 text-[10px] text-white/45">{(() => { const worker = workers.find(item => item.accountId === account.id); return worker ? `Worker running · PID ${worker.pid ?? 'unknown'}` : 'Worker stopped'; })()}</p><p className="text-[10px] text-white/30">Worker status is not proof of a successful Messenger login.</p></div>
           <button onClick={() => void toggle(account)} disabled={busy} className="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-white/70">{account.enabled ? 'Allowed' : 'Disabled'}</button>
           <button onClick={() => void remove(account)} disabled={busy} aria-label={'Remove ' + account.label} className="rounded-lg border border-red-300/15 p-2 text-red-200/70"><Trash2 size={14}/></button>
         </div>)}
