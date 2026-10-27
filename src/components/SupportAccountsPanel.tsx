@@ -30,7 +30,7 @@ export default function SupportAccountsPanel() {
   const [error, setError] = useState('');
 
   async function refresh() {
-    setBusy(true); setError(''); setMessage('');
+    setBusy(true); setError('');
     try { const data = await api('/v1/accounts'); setAccounts(data.accounts || []); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not load accounts.'); }
     finally { setBusy(false); }
@@ -54,7 +54,7 @@ export default function SupportAccountsPanel() {
   }
   async function toggle(account: Account) {
     setBusy(true); setError(''); setMessage('');
-    try { await api('/v1/accounts/' + encodeURIComponent(account.id), 'PUT', { enabled: !account.enabled }); await refresh(); }
+    try { await api('/v1/accounts/' + encodeURIComponent(account.id), 'PUT', { enabled: !account.enabled }); await refresh(); setMessage('Account eligibility updated. This does not start a Messenger worker.'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not update account.'); }
     finally { setBusy(false); }
   }
@@ -69,7 +69,7 @@ export default function SupportAccountsPanel() {
   return <div className="space-y-4">
     <div className="command-surface">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <div><h3 className="text-sm text-white/80">Support Accounts</h3><p className="mt-1 text-[10px] text-white/35">Separate accounts and session data. Secrets are encrypted by the Support service.</p></div>
+        <div><h3 className="text-sm text-white/80">Support Accounts</h3><p className="mt-1 text-[10px] text-white/35">Separate accounts and encrypted session data. Enabling an account does not start its worker.</p></div>
         <button onClick={() => void refresh()} disabled={busy} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-white/70"><RefreshCw size={14}/> Refresh</button>
       </div>
       <div className="space-y-3">
@@ -88,7 +88,7 @@ export default function SupportAccountsPanel() {
       {!accounts.length ? <p className="text-xs text-white/35">No accounts loaded yet. Tap Refresh.</p> : <div className="space-y-2">
         {accounts.map(account => <div key={account.id} className="flex items-center gap-3 rounded-xl border border-white/10 p-3">
           <div className="min-w-0 flex-1"><p className="truncate text-sm text-white/80">{account.label}</p><p className="truncate text-[10px] text-white/35">{account.id} · {account.groups.length} groups</p></div>
-          <button onClick={() => void toggle(account)} disabled={busy} className="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-white/70">{account.enabled ? 'Enabled' : 'Disabled'}</button>
+          <button onClick={() => void toggle(account)} disabled={busy} className="rounded-lg border border-white/10 px-2.5 py-2 text-[10px] text-white/70">{account.enabled ? 'Allowed' : 'Disabled'}</button>
           <button onClick={() => void remove(account)} disabled={busy} aria-label={'Remove ' + account.label} className="rounded-lg border border-red-300/15 p-2 text-red-200/70"><Trash2 size={14}/></button>
         </div>)}
       </div>}
