@@ -77,7 +77,7 @@ export default function SupportBotPanel() {
       setSettings(saved); setGroupText(saved.groups.join('\n'));
       setHypeText(saved.hypeLines.join('\n')); setEmojiText(saved.reactionEmojis.join(' '));
       sessionStorage.setItem(KEY_STORAGE, key);
-      setNotice('Support settings saved. Live reactions remain unavailable until the adapter is implemented and tested.');
+      setNotice('Settings saved. Live Messenger login and reaction/send behavior have not been verified; keep runtime disabled until a separate test account is validated.');
     } catch (e) { setError(e instanceof Error ? e.message : 'Unable to save settings.'); }
     finally { setBusy(false); }
   }
@@ -94,7 +94,7 @@ export default function SupportBotPanel() {
           <h2 className="mt-1 text-lg font-semibold text-white/85">Support Bot</h2>
           <p className="mt-1 text-xs leading-5 text-white/45">Configure how a separate account supports Hev. This page does not modify the main Trashtalker bot.</p>
         </div>
-        <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-[9px] tracking-wider text-amber-200">ADAPTER NOT LIVE</span>
+        <span className="rounded-full border border-amber-300/20 bg-amber-300/10 px-2.5 py-1 text-[9px] tracking-wider text-amber-200">LIVE LOGIN UNVERIFIED</span>
       </div>
       <label className="mb-1 block text-[10px] uppercase tracking-wider text-white/45">Support service admin key</label>
       <div className="flex flex-col gap-2 sm:flex-row">
