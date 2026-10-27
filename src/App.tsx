@@ -32,6 +32,7 @@ import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
+import SupportBotPanel from '@/components/SupportBotPanel';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
 const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
@@ -593,7 +594,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
+  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'support'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -1058,7 +1059,10 @@ return (
             <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection('analytics'); }}>Modules</button>
             <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
+            <button className={workspace === 'support' ? 'is-active' : ''} onClick={() => setWorkspace('support')}>Support Bot</button>
           </nav>
+
+          {workspace === 'support' && <SupportBotPanel />}
 
           {workspace === 'modules' && (
             <nav className="deadpool-module-nav" aria-label="Bot modules">
