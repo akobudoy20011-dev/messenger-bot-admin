@@ -2275,3 +2275,16 @@ button {
   .deadpool-button:hover,
   .cookie-connect:hover { transform: none; }
 }
+
+
+/* Mobile: keep the fixed bottom workspace navigation from covering the last rows of content. */
+@media (max-width: 640px) {
+  .deadpool-dashboard {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px)) !important;
+    scroll-padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .deadpool-module-nav {
+    bottom: env(safe-area-inset-bottom, 0px) !important;
+  }
+}
