@@ -32,6 +32,7 @@ import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
+import SupportBotPanel from '@/components/SupportBotPanel';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
 const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
@@ -858,6 +859,7 @@ export default function App() {
 
   const navigateDashboardPage = (page: DashboardPage) => {
     setDashboardPage(page);
+    if (page === 'support') { setPanelOpen(false); setMobileNavOpen(false); return; }
     if (page === 'overview') { setWorkspace('overview'); setActiveSection('overview'); }
     else if (page === 'groups') { setWorkspace('operations'); setActiveSection('settings'); }
     else if (page === 'moderation') { setWorkspace('operations'); setActiveSection('moderation'); }
@@ -954,7 +956,9 @@ export default function App() {
 
 return (
     <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} onRefresh={() => void handleCommand("action:refresh")}>
-    <main className="eclipse-shell eclipse-deadpool relative min-h-screen overflow-hidden">
+    {dashboardPage === 'support' ? (
+      <div className="eclipse-shell min-h-screen p-4 md:p-6"><div className="mx-auto max-w-7xl"><SupportBotPanel /></div></div>
+    ) : <main className="eclipse-shell eclipse-deadpool relative min-h-screen overflow-hidden">
       <GalaxyCanvas focusId={activeSection} onSelect={selectSection} />
 
       <div className="deadpool-bg" aria-hidden="true" />
@@ -1196,7 +1200,7 @@ return (
           </div>
         </section>
       )}
-    </main>
+    </main>}
     </Dashboard>
   );
 
