@@ -7,7 +7,7 @@ type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   recordAudit: (message: string) => void;
 };
-const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60, content_mode: 'normal', emoji: '😂', suffix_names: ['ope'] };
+const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60, content_mode: 'normal', emoji: '😂', suffix_names: ['rishan', 'jam', 'aselm'] };
 
 export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const [settings, setSettings] = useState<Settings>(defaults);
