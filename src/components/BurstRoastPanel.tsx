@@ -74,16 +74,31 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const run = async (mode: 'burst' | 'roast') => {
     if (!selected.length) { setStatus('Select at least one group first.'); return; }
     setRunning(true);
-    setStatus('Saving the current mode, message count, delay, cooldown, emoji, and suffix names…');
+    setStatus('Starting with the current editor settings…');
     try {
-      // Persist the exact values visible in the editor before triggering the bot.
-      // Otherwise the UI can show "1" while the backend still uses a previously saved count of 5.
-      await request('/api/dashboard/burst-roast/settings', 'PUT', settings);
-      const payload = await request('/api/dashboard/burst-roast/run', 'POST', { mode, thread_ids: selected });
+      // Send an execution-only snapshot. The backend validates it and does not save it
+      // to the user's persistent preferences; only the explicit Save button persists settings.
+      const runSettings: Settings = {
+        messages_per_burst: settings.messages_per_burst,
+        delay_seconds: settings.delay_seconds,
+        cooldown_seconds: settings.cooldown_seconds,
+        content_mode: settings.content_mode,
+        emoji: settings.emoji,
+        suffix_names: [...settings.suffix_names],
+      };
+      const targetGroups = [...selected];
+      const payload = await request('/api/dashboard/burst-roast/run', 'POST', {
+        mode,
+        thread_ids: targetGroups,
+        settings: runSettings,
+      });
+      if (!payload?.ok || payload.started !== true) {
+        throw new Error(payload?.error || 'The bot did not confirm that the run started.');
+      }
       const appliedMode = payload.content_mode === 'dogmode' ? 'Dogmode Spam' : 'Normal Spam';
       const appliedCount = mode === 'burst' ? Number(payload.messages_per_burst) : 1;
-      setStatus((mode === 'burst' ? 'Burst started' : 'Roast started') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', ' + payload.delay_seconds + 's delay' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
-      recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + selected.length + ' group(s)');
+      setStatus((mode === 'burst' ? 'Burst accepted' : 'Roast accepted') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', ' + payload.delay_seconds + 's delay' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
+      recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + targetGroups.length + ' group(s)');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not start Burst & Roast.');
     } finally { setRunning(false); }
