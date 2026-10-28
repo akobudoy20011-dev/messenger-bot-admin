@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, Archive, Check, Clock3, Command,
-  Copy, Database, Download, GitBranch, Headset, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Smile, Square, Users
+  Copy, Database, Download, GitBranch, MapPin, Palette, Play, RotateCcw, Save, ShieldCheck, Smile, Square, Users
 } from 'lucide-react';
 import GroupManager from './GroupManager';
 import DashboardModerationActions from './DashboardModerationActions';
@@ -12,7 +12,6 @@ import RaidShieldCard from './RaidShieldCard';
 import DatabaseAiCenter from './DatabaseAiCenter';
 import AutoWelcomePanel from './AutoWelcomePanel';
 import BurstRoastPanel from './BurstRoastPanel';
-import SupportBotPanel from './SupportBotPanel';
 import './OperationsHubHealth.css';
 
 type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
@@ -97,7 +96,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'support' | 'burst-roast'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -902,7 +901,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System',support:'Support Bot','burst-roast':'Burst & Roast'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System','burst-roast':'Burst & Roast'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -910,7 +909,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast'], ['system', 'System'], ['support', 'Support Bot'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast'], ['system', 'System'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
@@ -933,7 +932,6 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'support' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}><header className="ops-panel-head"><div><p>SEPARATE SERVICE</p><h3>Support Bot</h3></div><Headset size={18}/></header><SupportBotPanel /></section>}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(225,29,72,.35)",borderRadius:12,background:"rgba(225,29,72,.06)"}}>
