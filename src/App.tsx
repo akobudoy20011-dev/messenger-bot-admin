@@ -32,7 +32,6 @@ import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
-import SharedGroupRegistryPanel from '@/components/SharedGroupRegistryPanel';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
 const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
@@ -981,8 +980,6 @@ return (
           </button>
         </div>
       </header>
-
-      {dashboardPage === 'groups' && <SharedGroupRegistryPanel />}
 
 
       {!dashboardKey ? (
