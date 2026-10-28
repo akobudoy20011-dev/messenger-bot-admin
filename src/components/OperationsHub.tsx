@@ -11,6 +11,7 @@ import AntiSpamCard from './AntiSpamCard';
 import RaidShieldCard from './RaidShieldCard';
 import DatabaseAiCenter from './DatabaseAiCenter';
 import AutoWelcomePanel from './AutoWelcomePanel';
+import BurstRoastPanel from './BurstRoastPanel';
 import SupportBotPanel from './SupportBotPanel';
 import './OperationsHubHealth.css';
 
@@ -96,7 +97,7 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'support'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'support' | 'burst-roast'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -901,7 +902,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System',support:'Support Bot'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System',support:'Support Bot','burst-roast':'Burst & Roast'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
       <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
     </div>
 
@@ -909,7 +910,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <nav className="ops-tabs" aria-label="Control center sections">
       {([
-        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['system', 'System'], ['support', 'Support Bot'],
+        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast'], ['system', 'System'], ['support', 'Support Bot'],
       ] as const).map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
@@ -917,6 +918,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
     <div className="ops-feature-grid">
       {activeTab === 'auto-welcome' && <AutoWelcomePanel selectedGroup={selectedGroup} groups={groups} onSelectGroup={setSelectedGroup} request={request} recordAudit={recordAudit} />}
+      {activeTab === 'burst-roast' && <BurstRoastPanel request={request} recordAudit={recordAudit} />}
       {activeTab === 'moderation' && <>
         <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
           <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
