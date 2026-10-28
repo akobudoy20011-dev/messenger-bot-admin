@@ -74,10 +74,15 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const run = async (mode: 'burst' | 'roast') => {
     if (!selected.length) { setStatus('Select at least one group first.'); return; }
     setRunning(true);
-    setStatus(mode === 'burst' ? 'Starting burst in selected groups…' : 'Starting roast in selected groups…');
+    setStatus('Saving the current mode, message count, delay, cooldown, emoji, and suffix names…');
     try {
+      // Persist the exact values visible in the editor before triggering the bot.
+      // Otherwise the UI can show "1" while the backend still uses a previously saved count of 5.
+      await request('/api/dashboard/burst-roast/settings', 'PUT', settings);
       const payload = await request('/api/dashboard/burst-roast/run', 'POST', { mode, thread_ids: selected });
-      setStatus((mode === 'burst' ? 'Burst started' : 'Roast started') + ' in ' + payload.groups + ' group(s). Cooldown applies per group.');
+      const appliedMode = payload.content_mode === 'dogmode' ? 'Dogmode Spam' : 'Normal Spam';
+      const appliedCount = mode === 'burst' ? Number(payload.messages_per_burst) : 1;
+      setStatus((mode === 'burst' ? 'Burst started' : 'Roast started') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', ' + payload.delay_seconds + 's delay' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
       recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + selected.length + ' group(s)');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not start Burst & Roast.');
