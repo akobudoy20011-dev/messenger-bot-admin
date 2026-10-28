@@ -1,0 +1,115 @@
+import { useEffect, useState } from 'react';
+import { Clock3, Save, Zap, Laugh, RefreshCw } from 'lucide-react';
+
+type Settings = { messages_per_burst: number; delay_seconds: number; cooldown_seconds: number };
+type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
+type Props = {
+  request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  recordAudit: (message: string) => void;
+};
+const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60 };
+
+export default function BurstRoastPanel({ request, recordAudit }: Props) {
+  const [settings, setSettings] = useState<Settings>(defaults);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [status, setStatus] = useState('Loading saved Burst & Roast settings…');
+  const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState(false);
+
+  const refresh = async () => {
+    try {
+      const payload = await request('/api/dashboard/groups');
+      const list = Array.isArray(payload.groups) ? payload.groups : [];
+      const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
+      setGroups(available);
+      setSelected(current => current.filter(id => available.some((group: Group) => group.thread_id === id)));
+      setStatus('Group list refreshed.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not load groups.');
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      request('/api/dashboard/burst-roast/settings'),
+      request('/api/dashboard/groups'),
+    ]).then(([settingsPayload, groupPayload]) => {
+      if (cancelled) return;
+      const value = settingsPayload.settings || {};
+      setSettings({
+        messages_per_burst: Number(value.messages_per_burst) || defaults.messages_per_burst,
+        delay_seconds: Number(value.delay_seconds) || defaults.delay_seconds,
+        cooldown_seconds: Number(value.cooldown_seconds) || defaults.cooldown_seconds,
+      });
+      const list = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
+      const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
+      setGroups(available);
+      setStatus('Settings loaded. Select one or more groups to use Burst or Roast.');
+    }).catch(error => {
+      if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load Burst & Roast.');
+    });
+    return () => { cancelled = true; };
+  }, [request]);
+
+  const save = async () => {
+    setBusy(true);
+    setStatus('Saving settings…');
+    try {
+      const payload = await request('/api/dashboard/burst-roast/settings', 'PUT', settings);
+      setSettings(payload.settings || settings);
+      setStatus('Saved to the bot database.');
+      recordAudit('Burst & Roast settings saved');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save settings.');
+    } finally { setBusy(false); }
+  };
+
+  const run = async (mode: 'burst' | 'roast') => {
+    if (!selected.length) { setStatus('Select at least one group first.'); return; }
+    setRunning(true);
+    setStatus(mode === 'burst' ? 'Starting burst in selected groups…' : 'Starting roast in selected groups…');
+    try {
+      const payload = await request('/api/dashboard/burst-roast/run', 'POST', { mode, thread_ids: selected });
+      setStatus((mode === 'burst' ? 'Burst started' : 'Roast started') + ' in ' + payload.groups + ' group(s). Cooldown applies per group.');
+      recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + selected.length + ' group(s)');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not start Burst & Roast.');
+    } finally { setRunning(false); }
+  };
+
+  return <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
+    <header className="ops-panel-head"><div><p>BURST & ROAST</p><h3>Burst settings</h3></div><Zap size={18}/></header>
+    <p className="ops-copy">Choose groups, then start a dashboard-only Burst or Roast. No Messenger command is sent. Burst sends randomized roast lines separately; typing indicator and auto-laugh are enabled.</p>
+    <div className="ops-button-row">
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={busy || running}><RefreshCw size={14}/> Refresh groups</button>
+      <span className="ops-footnote">{selected.length} selected · {groups.length} available</span>
+    </div>
+    <div className="ops-group-select" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', margin: '12px 0' }}>
+      {groups.map(group => <label className="ops-check" key={group.thread_id}>
+        <input type="checkbox" checked={selected.includes(group.thread_id)} onChange={e => setSelected(current => e.target.checked ? [...current, group.thread_id] : current.filter(id => id !== group.thread_id))}/>
+        {group.name || group.thread_id}
+      </label>)}
+      {!groups.length && <p className="ops-footnote">No groups loaded. Check the bot connection, then refresh.</p>}
+    </div>
+    <div className="ops-button-row">
+      <button type="button" className="ops-button" onClick={() => void run('burst')} disabled={busy || running || !selected.length}><Zap size={14}/>{running ? 'Starting…' : 'Start Burst'}</button>
+      <button type="button" className="ops-button" onClick={() => void run('roast')} disabled={busy || running || !selected.length}><Laugh size={14}/>{running ? 'Starting…' : 'Roast once'}</button>
+    </div>
+    <label className="ops-label">Messages per burst <strong>{settings.messages_per_burst}</strong>
+      <input type="range" min={1} max={20} step={1} value={settings.messages_per_burst} onChange={e => setSettings(s => ({...s, messages_per_burst: Number(e.target.value)}))}/>
+      <span className="ops-footnote">Choose 1–20 messages. Default: 5.</span>
+    </label>
+    <label className="ops-label">Delay between messages <strong>{settings.delay_seconds} second{settings.delay_seconds === 1 ? '' : 's'}</strong>
+      <input type="range" min={1} max={30} step={1} value={settings.delay_seconds} onChange={e => setSettings(s => ({...s, delay_seconds: Number(e.target.value)}))}/>
+      <span className="ops-footnote">Choose 1–30 seconds. Default: 3 seconds.</span>
+    </label>
+    <label className="ops-label">Cooldown <strong>{settings.cooldown_seconds} second{settings.cooldown_seconds === 1 ? '' : 's'}</strong>
+      <input type="range" min={5} max={3600} step={5} value={settings.cooldown_seconds} onChange={e => setSettings(s => ({...s, cooldown_seconds: Number(e.target.value)}))}/>
+      <span className="ops-footnote">Choose 5–3,600 seconds. Default: 60 seconds.</span>
+    </label>
+    <div className="ops-button-row"><button type="button" className="ops-button" onClick={() => void save()} disabled={busy || running}><Save size={14}/>{busy ? 'Saving…' : 'Save Burst settings'}</button><button type="button" className="ops-button ops-button-muted" onClick={() => setSettings(defaults)} disabled={busy || running}><Clock3 size={14}/> Reset editor to defaults</button></div>
+    <p className="ops-footnote" role="status">{status}</p>
+  </section>;
+}
