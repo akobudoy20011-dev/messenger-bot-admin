@@ -86,7 +86,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
 
   return <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
     <header className="ops-panel-head"><div><p>BURST & ROAST</p><h3>Burst settings</h3></div><Zap size={18}/></header>
-    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam sends “moka ka aso”; Dogmode Spam randomly chooses from the 200 supplied banat lines and adds a randomized -name on a separate line. Typing indicator and auto-laugh stay enabled.</p>
+    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 100 new banat lines; Dogmode Spam randomly chooses from the earlier 200 supplied banat lines and adds a randomized -name on a separate line. Typing indicator and auto-laugh stay enabled.</p>
     <div className="ops-button-row">
       <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={busy || running}><RefreshCw size={14}/> Refresh groups</button>
       <span className="ops-footnote">{selected.length} selected · {groups.length} available</span>
@@ -100,8 +100,8 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     </div>
     <label className="ops-label">Spam mode
       <select value={settings.content_mode} onChange={e => setSettings(current => ({ ...current, content_mode: e.target.value === 'dogmode' ? 'dogmode' : 'normal' }))}>
-        <option value="normal">Normal Spam — moka ka aso</option>
-        <option value="dogmode">Dogmode Spam — random banat lines</option>
+        <option value="normal">Normal Spam — random 100 banat lines</option>
+        <option value="dogmode">Dogmode Spam — random 200 banat lines</option>
       </select>
       <span className="ops-footnote">This selects the content used by both Start Burst and Roast once.</span>
     </label>
