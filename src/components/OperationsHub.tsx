@@ -164,7 +164,7 @@ function JaidenRecordsOverview({ request, enabled }: {
   const exportRecords = () => {
     const columns = ['target_name','target_user_id','result','reason','thread_name','thread_id','started_at','ended_at','duration_seconds'];
     const quote = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
-    const csv = [columns.join(','), ...filteredRecords.map(record => columns.map(column => quote((record as unknown as Record<string, unknown>)[column])).join(','))].join('\\r\\n');
+    const csv = [columns.join(','), ...filteredRecords.map(record => columns.map(column => quote((record as unknown as Record<string, unknown>)[column])).join(','))].join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const anchor = document.createElement('a');
     anchor.href = url;
