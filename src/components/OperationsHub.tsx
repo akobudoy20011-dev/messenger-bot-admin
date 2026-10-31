@@ -95,6 +95,92 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
   </section>;
 }
 
+
+type JaidenRecord = {
+  id: number; thread_id: string; thread_name: string; target_user_id: string;
+  target_name: string; result: 'WIN' | 'LOSE'; reason: string;
+  started_at: string | number; ended_at: string | number; duration_seconds: string | number;
+};
+type JaidenRecordStats = {
+  total?: number | string; wins?: number | string; losses?: number | string;
+  unique_targets?: number | string; total_duration_seconds?: number | string;
+  average_duration_seconds?: number | string; longest_duration_seconds?: number | string;
+};
+function formatEncounterDuration(value: number) {
+  const seconds = Math.max(0, Math.floor(value || 0));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  if (hours) return hours + 'h ' + minutes + 'm';
+  if (minutes) return minutes + 'm ' + remainder + 's';
+  return remainder + 's';
+}
+function JaidenRecordsOverview({ request, enabled }: {
+  request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  enabled: boolean;
+}) {
+  const [records, setRecords] = useState<JaidenRecord[]>([]);
+  const [stats, setStats] = useState<JaidenRecordStats>({});
+  const [status, setStatus] = useState('Connect the bot API to load saved encounter history.');
+  const [loading, setLoading] = useState(false);
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/records?limit=30');
+      setRecords(Array.isArray(payload.records) ? payload.records : []);
+      setStats(payload.stats || {});
+      setStatus('Live records · synced from the bot database');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not load encounter history.');
+    } finally { setLoading(false); }
+  }, [request]);
+  useEffect(() => { if (enabled) void refresh(); }, [enabled, refresh]);
+  const wins = Number(stats.wins || 0);
+  const losses = Number(stats.losses || 0);
+  const total = wins + losses;
+  const winRate = total ? Math.round((wins / total) * 100) : 0;
+  const statCard = (label: string, value: string | number, detail: string, icon: React.ElementType) => {
+    const Icon = icon;
+    return <div style={{minWidth:0,padding:16,border:'1px solid rgba(255,255,255,.08)',borderRadius:12,background:'rgba(255,255,255,.025)'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',color:'#8c929e',fontSize:10,fontWeight:800,letterSpacing:'.12em'}}><span>{label}</span><Icon size={16} color="#c75a6a"/></div>
+      <div style={{marginTop:12,font:'700 26px Manrope,sans-serif',color:'#f0f1f4'}}>{value}</div>
+      <div style={{marginTop:4,color:'#777e8b',fontSize:11}}>{detail}</div>
+    </div>;
+  };
+  return <section className="ops-panel" style={{gridColumn:'1 / -1'}}>
+    <header className="ops-panel-head"><div><p>JAIDEN TARGET / RECORDS</p><h3>Encounter overview</h3></div><button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={loading}><RotateCcw size={13}/>{loading ? ' Syncing…' : ' Refresh records'}</button></header>
+    <p className="ops-copy">Permanent Auto Target history. Each encounter is stored once using the Messenger target ID and actual start/end timestamps.</p>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:10,marginTop:16}}>
+      {statCard('TOTAL ENCOUNTERS',Number(stats.total || 0),'Saved target sessions',Activity)}
+      {statCard('WINS',wins,'Completed countdowns',Check)}
+      {statCard('LOSSES',losses,'Target returned before completion',AlertTriangle)}
+      {statCard('UNIQUE TARGETS',Number(stats.unique_targets || 0),'Distinct Messenger IDs',Users)}
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:10,marginTop:10}}>
+      {statCard('WIN RATE',winRate + '%',total + ' recorded encounters',Activity)}
+      {statCard('TOTAL DURATION',formatEncounterDuration(Number(stats.total_duration_seconds || 0)),'Combined encounter time',Clock3)}
+      {statCard('AVERAGE DURATION',formatEncounterDuration(Number(stats.average_duration_seconds || 0)),'Per encounter',Clock3)}
+      {statCard('LONGEST ENCOUNTER',formatEncounterDuration(Number(stats.longest_duration_seconds || 0)),'Personal record',Clock3)}
+    </div>
+    <div style={{marginTop:20}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:10}}><div><p className="ops-eyebrow">LATEST ACTIVITY</p><h3 style={{margin:0,font:'700 15px Manrope,sans-serif'}}>Recent encounters</h3></div><span className="ops-footnote">{records.length} shown · newest first</span></div>
+      {records.length ? <div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',borderCollapse:'collapse',minWidth:560,fontSize:12}}>
+          <thead><tr style={{color:'#858b98',textAlign:'left'}}>{['TARGET','RESULT','GROUP','DURATION','ENDED'].map(label=><th key={label} style={{padding:'10px 9px',borderBottom:'1px solid rgba(255,255,255,.09)',fontSize:9,letterSpacing:'.12em'}}>{label}</th>)}</tr></thead>
+          <tbody>{records.map(record=><tr key={record.id}>
+            <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)'}}><strong>{record.target_name || 'Unknown target'}</strong><div style={{color:'#707784',fontSize:10,marginTop:3}}>ID · {record.target_user_id}</div></td>
+            <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)'}}><span style={{color:record.result === 'WIN' ? '#8ccba6' : '#e49aa4',fontWeight:800,fontSize:10}}>{record.result}</span></td>
+            <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)',color:'#aeb3be'}}>{record.thread_name || record.thread_id}</td>
+            <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)',fontVariantNumeric:'tabular-nums'}}>{formatEncounterDuration(Number(record.duration_seconds || 0))}</td>
+            <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)',color:'#8d94a1'}}>{new Date(Number(record.ended_at)).toLocaleString()}</td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <div style={{padding:22,border:'1px dashed rgba(255,255,255,.12)',borderRadius:10,color:'#858b98',fontSize:12,textAlign:'center'}}>No saved encounters yet. New Auto Target runs will appear here.</div>}
+    </div>
+    <p className="ops-footnote" role="status" style={{marginTop:12}}>{status}</p>
+  </section>;
+}
+
 export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
   const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast'>('status');
   const [nickname, setNickname] = useState('akobudoy');
@@ -989,6 +1075,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
       </section>}
+      {activeTab === 'jaiden' && <JaidenRecordsOverview request={request} enabled={activeTab === 'jaiden'} />}
       <div style={{ display: activeTab === 'nicknames' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
         <header className="ops-panel-head"><div><p>NICKNAMES</p><h3>Nickname manager</h3><p className="ops-copy">Choose a mode to update one member or manage nicknames across this group.</p></div><Users size={18}/></header>
