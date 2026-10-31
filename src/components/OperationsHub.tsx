@@ -123,10 +123,13 @@ function JaidenRecordsOverview({ request, enabled }: {
   const [stats, setStats] = useState<JaidenRecordStats>({});
   const [status, setStatus] = useState('Connect the bot API to load saved encounter history.');
   const [loading, setLoading] = useState(false);
+  const [targetSearch, setTargetSearch] = useState('');
+  const [resultFilter, setResultFilter] = useState<'ALL' | 'WIN' | 'LOSE'>('ALL');
+  const [periodFilter, setPeriodFilter] = useState<'ALL' | '7' | '30' | '90'>('ALL');
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const payload = await request('/api/dashboard/jaiden-target-countdown/records?limit=30');
+      const payload = await request('/api/dashboard/jaiden-target-countdown/records?limit=100');
       setRecords(Array.isArray(payload.records) ? payload.records : []);
       setStats(payload.stats || {});
       setStatus('Live records · synced from the bot database');
@@ -139,6 +142,37 @@ function JaidenRecordsOverview({ request, enabled }: {
   const losses = Number(stats.losses || 0);
   const total = wins + losses;
   const winRate = total ? Math.round((wins / total) * 100) : 0;
+  const filteredRecords = records.filter(record => {
+    const query = targetSearch.trim().toLowerCase();
+    const matchesTarget = !query || [record.target_name, record.target_user_id, record.thread_name, record.thread_id]
+      .some(value => String(value || '').toLowerCase().includes(query));
+    const matchesResult = resultFilter === 'ALL' || record.result === resultFilter;
+    const age = Date.now() - new Date(Number(record.ended_at)).getTime();
+    const matchesPeriod = periodFilter === 'ALL' || (Number.isFinite(age) && age <= Number(periodFilter) * 86400000);
+    return matchesTarget && matchesResult && matchesPeriod;
+  });
+  const targetLeaderboard = Object.values(records.reduce<Record<string, { name: string; count: number; wins: number; losses: number; duration: number }>>((map, record) => {
+    const key = record.target_user_id || record.target_name || 'unknown';
+    const current = map[key] || { name: record.target_name || 'Unknown target', count: 0, wins: 0, losses: 0, duration: 0 };
+    current.count += 1;
+    current.wins += record.result === 'WIN' ? 1 : 0;
+    current.losses += record.result === 'LOSE' ? 1 : 0;
+    current.duration += Number(record.duration_seconds || 0);
+    map[key] = current;
+    return map;
+  }, {})).sort((a, b) => b.count - a.count || b.losses - a.losses).slice(0, 5);
+  const exportRecords = () => {
+    const columns = ['target_name','target_user_id','result','reason','thread_name','thread_id','started_at','ended_at','duration_seconds'];
+    const quote = (value: unknown) => '"' + String(value ?? '').replace(/"/g, '""') + '"';
+    const csv = [columns.join(','), ...filteredRecords.map(record => columns.map(column => quote((record as unknown as Record<string, unknown>)[column])).join(','))].join('\\r\\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'jaiden-target-encounters.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setStatus('Exported ' + filteredRecords.length + ' filtered encounter records.');
+  };
   const statCard = (label: string, value: string | number, detail: string, icon: React.ElementType) => {
     const Icon = icon;
     return <div style={{minWidth:0,padding:16,border:'1px solid rgba(255,255,255,.08)',borderRadius:12,background:'rgba(255,255,255,.025)'}}>
@@ -163,11 +197,16 @@ function JaidenRecordsOverview({ request, enabled }: {
       {statCard('LONGEST ENCOUNTER',formatEncounterDuration(Number(stats.longest_duration_seconds || 0)),'Personal record',Clock3)}
     </div>
     <div style={{marginTop:20}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:10}}><div><p className="ops-eyebrow">LATEST ACTIVITY</p><h3 style={{margin:0,font:'700 15px Manrope,sans-serif'}}>Recent encounters</h3></div><span className="ops-footnote">{records.length} shown · newest first</span></div>
-      {records.length ? <div style={{overflowX:'auto'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:10,flexWrap:'wrap'}}><div><p className="ops-eyebrow">LATEST ACTIVITY</p><h3 style={{margin:0,font:'700 15px Manrope,sans-serif'}}>Encounter history</h3></div><div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}><span className="ops-footnote">{filteredRecords.length} / {records.length} shown</span><button type="button" className="ops-button ops-button-muted" onClick={exportRecords} disabled={!filteredRecords.length}><Download size={13}/> Export CSV</button></div></div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:8,marginBottom:12}}>
+        <input aria-label="Search Jaiden encounters" value={targetSearch} onChange={event => setTargetSearch(event.target.value)} placeholder="Search target or group…" style={{minWidth:0,width:'100%',padding:'10px 11px',borderRadius:8,border:'1px solid rgba(255,255,255,.12)',background:'rgba(255,255,255,.035)',color:'#e8eaf0',fontSize:12}}/>
+        <select aria-label="Filter encounter result" value={resultFilter} onChange={event => setResultFilter(event.target.value as typeof resultFilter)} style={{padding:'10px',borderRadius:8,border:'1px solid rgba(255,255,255,.12)',background:'#11141b',color:'#e8eaf0',fontSize:12}}><option value="ALL">All results</option><option value="WIN">Wins only</option><option value="LOSE">Losses only</option></select>
+        <select aria-label="Filter encounter period" value={periodFilter} onChange={event => setPeriodFilter(event.target.value as typeof periodFilter)} style={{padding:'10px',borderRadius:8,border:'1px solid rgba(255,255,255,.12)',background:'#11141b',color:'#e8eaf0',fontSize:12}}><option value="ALL">All loaded dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+      </div>
+      {filteredRecords.length ? <div style={{overflowX:'auto'}}>
         <table style={{width:'100%',borderCollapse:'collapse',minWidth:560,fontSize:12}}>
           <thead><tr style={{color:'#858b98',textAlign:'left'}}>{['TARGET','RESULT','GROUP','DURATION','ENDED'].map(label=><th key={label} style={{padding:'10px 9px',borderBottom:'1px solid rgba(255,255,255,.09)',fontSize:9,letterSpacing:'.12em'}}>{label}</th>)}</tr></thead>
-          <tbody>{records.map(record=><tr key={record.id}>
+          <tbody>{filteredRecords.map(record=><tr key={record.id}>
             <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)'}}><strong>{record.target_name || 'Unknown target'}</strong><div style={{color:'#707784',fontSize:10,marginTop:3}}>ID · {record.target_user_id}</div></td>
             <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)'}}><span style={{color:record.result === 'WIN' ? '#8ccba6' : '#e49aa4',fontWeight:800,fontSize:10}}>{record.result}</span></td>
             <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)',color:'#aeb3be'}}>{record.thread_name || record.thread_id}</td>
@@ -175,7 +214,20 @@ function JaidenRecordsOverview({ request, enabled }: {
             <td style={{padding:'12px 9px',borderBottom:'1px solid rgba(255,255,255,.055)',color:'#8d94a1'}}>{new Date(Number(record.ended_at)).toLocaleString()}</td>
           </tr>)}</tbody>
         </table>
-      </div> : <div style={{padding:22,border:'1px dashed rgba(255,255,255,.12)',borderRadius:10,color:'#858b98',fontSize:12,textAlign:'center'}}>No saved encounters yet. New Auto Target runs will appear here.</div>}
+      </div> : <div style={{padding:22,border:'1px dashed rgba(255,255,255,.12)',borderRadius:10,color:'#858b98',fontSize:12,textAlign:'center'}}>No encounters match these filters. Clear the search or widen the date range.</div>}
+    </div>
+    <div style={{marginTop:18,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10}}>
+      <div style={{padding:14,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.02)'}}>
+        <p className="ops-eyebrow">TARGET INTELLIGENCE</p><h4 style={{margin:'4px 0 10px',font:'700 13px Manrope,sans-serif'}}>Most encountered targets</h4>
+        {targetLeaderboard.length ? targetLeaderboard.map((target,index)=><div key={target.name + index} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'7px 0',borderTop:'1px solid rgba(255,255,255,.055)',fontSize:11}}><span style={{color:'#c5c9d2'}}>{index + 1}. {target.name}<small style={{display:'block',color:'#737b89',marginTop:2}}>{target.wins} wins · {target.losses} losses</small></span><strong>{target.count} runs</strong></div>) : <p className="ops-footnote">Leaderboard appears after encounters are recorded.</p>}
+      </div>
+      <div style={{padding:14,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.02)'}}>
+        <p className="ops-eyebrow">DATA COVERAGE</p><h4 style={{margin:'4px 0 10px',font:'700 13px Manrope,sans-serif'}}>History snapshot</h4>
+        <div className="ops-status-row"><span>Loaded records</span><b>{records.length}</b></div>
+        <div className="ops-status-row"><span>Targets in snapshot</span><b>{new Set(records.map(record => record.target_user_id)).size}</b></div>
+        <div className="ops-status-row"><span>Oldest loaded encounter</span><b>{records.length ? new Date(Math.min(...records.map(record => Number(record.ended_at)))).toLocaleDateString() : '—'}</b></div>
+        <p className="ops-footnote">The overview totals are lifetime database aggregates; filters apply to the latest 100 loaded records.</p>
+      </div>
     </div>
     <p className="ops-footnote" role="status" style={{marginTop:12}}>{status}</p>
   </section>;
