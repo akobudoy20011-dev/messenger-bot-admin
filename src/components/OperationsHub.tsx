@@ -123,6 +123,7 @@ function JaidenRecordsOverview({ request, enabled }: {
   const [stats, setStats] = useState<JaidenRecordStats>({});
   const [status, setStatus] = useState('Connect the bot API to load saved encounter history.');
   const [loading, setLoading] = useState(false);
+  const [clearingLosses, setClearingLosses] = useState(false);
   const [targetSearch, setTargetSearch] = useState('');
   const [resultFilter, setResultFilter] = useState<'ALL' | 'WIN' | 'LOSE'>('ALL');
   const [periodFilter, setPeriodFilter] = useState<'ALL' | '7' | '30' | '90'>('ALL');
@@ -137,6 +138,21 @@ function JaidenRecordsOverview({ request, enabled }: {
       setStatus(error instanceof Error ? error.message : 'Could not load encounter history.');
     } finally { setLoading(false); }
   }, [request]);
+  const clearLossHistory = useCallback(async () => {
+    const currentLosses = Number(stats.losses || 0);
+    if (!currentLosses || clearingLosses) return;
+    const confirmed = window.confirm('Permanently delete all ' + currentLosses + ' LOSE records? This cannot be undone. WIN records will be kept.');
+    if (!confirmed) return;
+    setClearingLosses(true);
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/records/losses', 'DELETE');
+      if (!payload?.ok) throw new Error(payload?.error || 'Could not clear loss history.');
+      await refresh();
+      setStatus('Permanently deleted ' + Number(payload.deleted || 0) + ' loss record(s). WIN history was preserved.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not clear loss history.');
+    } finally { setClearingLosses(false); }
+  }, [request, refresh, stats.losses, clearingLosses]);
   useEffect(() => { if (enabled) void refresh(); }, [enabled, refresh]);
   const wins = Number(stats.wins || 0);
   const losses = Number(stats.losses || 0);
@@ -182,7 +198,7 @@ function JaidenRecordsOverview({ request, enabled }: {
     </div>;
   };
   return <section className="ops-panel" style={{gridColumn:'1 / -1'}}>
-    <header className="ops-panel-head"><div><p>JAIDEN TARGET / RECORDS</p><h3>Encounter overview</h3></div><button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={loading}><RotateCcw size={13}/>{loading ? ' Syncing…' : ' Refresh records'}</button></header>
+    <header className="ops-panel-head"><div><p>JAIDEN TARGET / RECORDS</p><h3>Encounter overview</h3></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={loading || clearingLosses}><RotateCcw size={13}/>{loading ? ' Syncing…' : ' Refresh records'}</button><button type="button" className="ops-button ops-button-muted" onClick={() => void clearLossHistory()} disabled={loading || clearingLosses || losses === 0} style={{borderColor:"rgba(228,154,164,.35)",color:"#e49aa4"}}><AlertTriangle size={13}/>{clearingLosses ? ' Clearing…' : ' Clear total losses'}</button></div></header>
     <p className="ops-copy">Permanent Auto Target history. Each encounter is stored once using the Messenger target ID and actual start/end timestamps.</p>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:10,marginTop:16}}>
       {statCard('TOTAL ENCOUNTERS',Number(stats.total || 0),'Saved target sessions',Activity)}
