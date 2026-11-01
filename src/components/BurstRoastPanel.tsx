@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Clock3, Save, Zap, Laugh, RefreshCw } from 'lucide-react';
 
-type Settings = { messages_per_burst: number; delay_seconds: number; cooldown_seconds: number; content_mode: 'normal' | 'dogmode'; emoji: string; suffix_names: string[] };
+type Settings = { messages_per_burst: number; delay_seconds: number; cooldown_seconds: number; content_mode: 'normal' | 'dogmode' | 'custom'; custom_message: string; emoji: string; suffix_names: string[] };
 type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
 type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   recordAudit: (message: string) => void;
 };
-const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60, content_mode: 'normal', emoji: '😂', suffix_names: ['rishan', 'jam', 'aselm'] };
+const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60, content_mode: 'normal', custom_message: 'moka ka aso', emoji: '😂', suffix_names: ['rishan', 'jam', 'aselm'] };
 
 export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -42,7 +42,8 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
         messages_per_burst: Number(value.messages_per_burst) || defaults.messages_per_burst,
         delay_seconds: Number(value.delay_seconds) || defaults.delay_seconds,
         cooldown_seconds: Number(value.cooldown_seconds) || defaults.cooldown_seconds,
-        content_mode: value.content_mode === 'dogmode' ? 'dogmode' : 'normal',
+        content_mode: ['normal', 'dogmode', 'custom'].includes(value.content_mode) ? value.content_mode : 'normal',
+        custom_message: typeof value.custom_message === 'string' && value.custom_message.trim() ? value.custom_message : defaults.custom_message,
         emoji: typeof value.emoji === 'string' && value.emoji ? value.emoji : defaults.emoji,
         suffix_names: Array.isArray(value.suffix_names) && value.suffix_names.length
           ? value.suffix_names.map((name: unknown) => String(name))
@@ -51,7 +52,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       const list = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
       const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
       setGroups(available);
-      setStatus('Settings loaded. Choose Normal Spam or Dogmode Spam, then select groups.');
+      setStatus('Settings loaded. Choose a spam mode, then select groups.');
     }).catch(error => {
       if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load Burst & Roast.');
     });
@@ -83,6 +84,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
         delay_seconds: settings.delay_seconds,
         cooldown_seconds: settings.cooldown_seconds,
         content_mode: settings.content_mode,
+        custom_message: settings.custom_message,
         emoji: settings.emoji,
         suffix_names: [...settings.suffix_names],
       };
@@ -95,7 +97,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       if (!payload?.ok || payload.started !== true) {
         throw new Error(payload?.error || 'The bot did not confirm that the run started.');
       }
-      const appliedMode = payload.content_mode === 'dogmode' ? 'Dogmode Spam' : 'Normal Spam';
+      const appliedMode = payload.content_mode === 'dogmode' ? 'Dogmode Spam' : payload.content_mode === 'custom' ? 'Custom Text' : 'Normal Spam';
       const appliedCount = mode === 'burst' ? Number(payload.messages_per_burst) : 1;
       setStatus((mode === 'burst' ? 'Burst accepted' : 'Roast accepted') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', ' + payload.delay_seconds + 's delay' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
       recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + targetGroups.length + ' group(s)');
@@ -106,7 +108,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
 
   return <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
     <header className="ops-panel-head"><div><p>BURST & ROAST</p><h3>Burst settings</h3></div><Zap size={18}/></header>
-    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 100 new banat lines; Dogmode Spam randomly chooses from the earlier 200 supplied banat lines and adds a randomized -name on a separate line. Typing indicator and auto-laugh stay enabled.</p>
+    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 100 banat lines; Dogmode Spam randomly chooses from the earlier 200 lines and adds a randomized -name. Custom Text sends your exact text without adding an emoji or suffix. Typing indicator and auto-laugh stay enabled.</p>
     <div className="ops-button-row">
       <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={busy || running}><RefreshCw size={14}/> Refresh groups</button>
       <span className="ops-footnote">{selected.length} selected · {groups.length} available</span>
@@ -122,9 +124,14 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       <select value={settings.content_mode} onChange={e => setSettings(current => ({ ...current, content_mode: e.target.value === 'dogmode' ? 'dogmode' : 'normal' }))}>
         <option value="normal">Normal Spam — random 100 banat lines</option>
         <option value="dogmode">Dogmode Spam — random 200 banat lines</option>
+        <option value="custom">Custom Text — exact message</option>
       </select>
       <span className="ops-footnote">This selects the content used by both Start Burst and Roast once.</span>
     </label>
+    {settings.content_mode === 'custom' && <label className="ops-label">Custom message
+      <textarea rows={4} maxLength={2000} value={settings.custom_message} onChange={e => setSettings(current => ({ ...current, custom_message: e.target.value }))} placeholder="Enter the exact message to send" />
+      <span className="ops-footnote">Sent exactly as entered (up to 2,000 characters). No automatic emoji or suffix is added.</span>
+    </label>}
     <label className="ops-label">Message emoji
       <input type="text" maxLength={16} value={settings.emoji} onChange={e => setSettings(current => ({ ...current, emoji: e.target.value }))} placeholder="😂" />
       <span className="ops-footnote">Used by both Normal Spam and Dogmode Spam.</span>
