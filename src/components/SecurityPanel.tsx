@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, Clock3, Github, KeyRound, RefreshCw, Shield, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, Clock3, Github, KeyRound, RefreshCw, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 type Installation = {
   installation_id: string;
@@ -123,15 +123,15 @@ export default function SecurityPanel() {
   };
 
   const installations = snapshot?.installations || [];
+  const approved = installations.filter(item => item.status === 'approved').length;
+  const pending = installations.filter(item => item.status === 'pending').length;
+  const revoked = installations.filter(item => item.status === 'revoked').length;
   const metricCards: Array<[string, string, typeof Shield]> = [
     ['AUTHORIZED', String(approved), ShieldCheck],
     ['PENDING', String(pending), Clock3],
     ['REVOKED', String(revoked), ShieldAlert],
     ['PUBLIC FORKS', String(snapshot?.forks?.length ?? '—'), Github],
   ];
-  const approved = installations.filter(item => item.status === 'approved').length;
-  const pending = installations.filter(item => item.status === 'pending').length;
-  const revoked = installations.filter(item => item.status === 'revoked').length;
 
   return (
     <section className="space-y-5">
