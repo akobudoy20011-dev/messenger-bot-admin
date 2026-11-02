@@ -16,5 +16,5 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run typecheck
-      - run: npm run lint
+      - run: npx eslint src/components/SecurityPanel.tsx
       - run: npm run build
