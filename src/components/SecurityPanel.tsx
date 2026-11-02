@@ -1,0 +1,204 @@
+import { useCallback, useState } from 'react';
+import { Activity, AlertTriangle, CheckCircle2, Clock3, Github, KeyRound, RefreshCw, Shield, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
+
+type Installation = {
+  installation_id: string;
+  repository?: string;
+  reported_fork?: string;
+  version?: string;
+  status: 'approved' | 'pending' | 'revoked';
+  first_seen_at?: string;
+  last_seen_at?: string;
+};
+
+type Fork = {
+  full_name: string;
+  html_url: string;
+  created_at: string;
+  updated_at: string;
+  default_branch: string;
+  private: boolean;
+  owner?: string;
+};
+
+type SecuritySnapshot = {
+  license?: {
+    mode?: string;
+    installation_id?: string;
+    authorized?: boolean;
+    status?: string;
+    last_check_at?: string | null;
+    last_error?: string | null;
+  } | null;
+  installations?: Installation[];
+  forks?: Fork[];
+  events?: Array<{ at: string; type: string; installation_id?: string }>;
+};
+
+const URL_STORAGE = 'eclipse_test_bot_security_url';
+const KEY_STORAGE = 'eclipse_test_bot_security_key';
+
+function formatDate(value?: string | null) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+function StatusPill({ status }: { status: string }) {
+  const style = status === 'approved'
+    ? 'border-emerald-400/20 bg-emerald-400/10 text-emerald-200'
+    : status === 'revoked'
+      ? 'border-rose-400/20 bg-rose-400/10 text-rose-200'
+      : 'border-amber-300/20 bg-amber-300/10 text-amber-100';
+  return <span className={'rounded-full border px-2.5 py-1 text-[10px] uppercase tracking-[.12em] ' + style}>{status}</span>;
+}
+
+export default function SecurityPanel() {
+  const [apiUrl, setApiUrl] = useState(() => sessionStorage.getItem(URL_STORAGE) || import.meta.env.VITE_TEST_BOT_SECURITY_API_URL || '');
+  const [apiKey, setApiKey] = useState(() => sessionStorage.getItem(KEY_STORAGE) || '');
+  const [snapshot, setSnapshot] = useState<SecuritySnapshot | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const request = useCallback(async (path: string, method = 'GET') => {
+    const base = apiUrl.trim().replace(/\/+$/, '');
+    if (!base) throw new Error('Enter the original Test Bot service URL first.');
+    if (!apiKey.trim()) throw new Error('Enter the Test Bot dashboard API key first.');
+    const response = await fetch(base + path, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-ECLIPSE-DASHBOARD-KEY': apiKey.trim(),
+      },
+      body: method === 'POST' ? '{}' : undefined,
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload.error || 'Security API returned HTTP ' + response.status));
+    return payload;
+  }, [apiUrl, apiKey]);
+
+  const refresh = useCallback(async () => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
+      sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
+      const [status, installations, forks, events] = await Promise.all([
+        request('/api/dashboard/security/status'),
+        request('/api/dashboard/security/installations'),
+        request('/api/dashboard/security/forks'),
+        request('/api/dashboard/security/events'),
+      ]);
+      setSnapshot({
+        license: status.license,
+        installations: installations.installations || [],
+        forks: forks.forks || [],
+        events: events.events || [],
+      });
+      setNotice('Connected to the original Test Bot license authority.');
+    } catch (value) {
+      setSnapshot(null);
+      setError(value instanceof Error ? value.message : 'Could not load ECLIPSE security data.');
+    } finally {
+      setBusy(false);
+    }
+  }, [apiUrl, apiKey, request]);
+
+  const setInstallationStatus = async (id: string, action: 'approve' | 'revoke') => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await request('/api/dashboard/security/installations/' + encodeURIComponent(id) + '/' + action, 'POST');
+      setNotice('Installation ' + (action === 'approve' ? 'approved' : 'revoked') + '.');
+      await refresh();
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Could not update installation.');
+      setBusy(false);
+    }
+  };
+
+  const installations = snapshot?.installations || [];
+  const approved = installations.filter(item => item.status === 'approved').length;
+  const pending = installations.filter(item => item.status === 'pending').length;
+  const revoked = installations.filter(item => item.status === 'revoked').length;
+
+  return (
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[9px] uppercase tracking-[.24em] text-cyan-200/50">ECLIPSE / ownership layer</p>
+          <h2 className="mt-1 text-2xl font-semibold text-white/90">License & Anti-Fork Security</h2>
+          <p className="mt-1 max-w-2xl text-xs leading-6 text-white/45">Manage Test Bot 2.0 installation approvals, revocations, and public GitHub fork discovery. This panel talks directly to the original Test Bot license authority, not the main Hev Abi runtime.</p>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/15 bg-cyan-300/5 px-3 py-2 text-[10px] uppercase tracking-[.13em] text-cyan-100/70"><Shield size={14}/> Test Bot only</span>
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+        <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/75"><KeyRound size={15}/> License authority connection</div>
+        <div className="grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
+          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">Original Test Bot service URL
+            <input value={apiUrl} onChange={event => setApiUrl(event.target.value)} placeholder="https://your-test-bot.onrender.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
+          </label>
+          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">Test Bot dashboard API key
+            <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Paste the private API key" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
+          </label>
+          <button type="button" disabled={busy} onClick={() => void refresh()} className="self-end rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-4 py-2.5 text-xs font-semibold text-cyan-100 disabled:opacity-40"><span className="inline-flex items-center gap-2"><RefreshCw size={14} className={busy ? 'animate-spin' : ''}/> Connect</span></button>
+        </div>
+        <p className="mt-3 text-[10px] leading-5 text-white/35">The URL and key are stored in this browser tab's session storage. Do not put the signing private key here; only the dashboard API key belongs in this connection.</p>
+      </div>
+
+      {error && <div className="flex items-start gap-2 rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-xs text-rose-100/80"><AlertTriangle size={15} className="mt-0.5 shrink-0"/>{error}</div>}
+      {notice && <div className="flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-300/5 p-3 text-xs text-emerald-100/75"><CheckCircle2 size={15}/>{notice}</div>}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          ['AUTHORIZED', String(approved), ShieldCheck],
+          ['PENDING', String(pending), Clock3],
+          ['REVOKED', String(revoked), ShieldAlert],
+          ['PUBLIC FORKS', String(snapshot?.forks?.length ?? '—'), Github],
+        ].map(([label, value, Icon]) => {
+          const Glyph = Icon as typeof Shield;
+          return <div key={String(label)} className="rounded-2xl border border-white/8 bg-white/[.025] p-4"><div className="flex items-center justify-between text-white/35"><span className="text-[9px] uppercase tracking-[.16em]">{String(label)}</span><Glyph size={15}/></div><p className="mt-3 text-2xl font-semibold text-white/85">{String(value)}</p></div>;
+        })}
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
+        <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+          <div className="mb-3 flex items-center justify-between gap-2"><div><p className="text-[9px] uppercase tracking-[.18em] text-white/30">deployment registry</p><h3 className="mt-1 text-sm font-semibold text-white/80">Installations</h3></div><span className="text-[10px] text-white/30">{installations.length} recorded</span></div>
+          <div className="space-y-2">
+            {installations.length ? installations.map(item => <div key={item.installation_id} className="rounded-xl border border-white/8 bg-white/[.025] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><p className="break-all font-mono text-[10px] text-white/70">{item.installation_id}</p><p className="mt-1 text-[10px] text-white/35">{item.repository || 'Repository not reported'} {item.reported_fork ? '· ' + item.reported_fork : ''}</p></div><StatusPill status={item.status}/></div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2"><span className="text-[9px] text-white/30">Last seen {formatDate(item.last_seen_at)}</span><div className="flex gap-2">{item.status !== 'approved' && <button disabled={busy} onClick={() => void setInstallationStatus(item.installation_id, 'approve')} className="rounded-lg border border-emerald-300/20 px-2.5 py-1.5 text-[9px] text-emerald-100/80 disabled:opacity-40">Approve</button>}{item.status !== 'revoked' && item.installation_id !== snapshot?.license?.installation_id && <button disabled={busy} onClick={() => void setInstallationStatus(item.installation_id, 'revoke')} className="rounded-lg border border-rose-300/20 px-2.5 py-1.5 text-[9px] text-rose-100/80 disabled:opacity-40">Revoke</button>}</div></div>
+            </div>) : <p className="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-white/30">Connect to load registered installations.</p>}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+            <div className="mb-3 flex items-center gap-2"><Github size={15} className="text-white/50"/><h3 className="text-sm font-semibold text-white/80">GitHub fork discovery</h3></div>
+            <div className="max-h-72 space-y-2 overflow-auto">
+              {(snapshot?.forks || []).length ? snapshot!.forks!.map(fork => <a key={fork.full_name} href={fork.html_url} target="_blank" rel="noreferrer" className="block rounded-xl border border-white/8 bg-white/[.025] p-3 hover:border-cyan-300/20"><div className="flex items-center justify-between gap-2"><span className="truncate text-xs text-white/75">{fork.full_name}</span><span className="text-[9px] text-white/30">{fork.private ? 'Private' : 'Public'}</span></div><p className="mt-1 text-[9px] text-white/35">Created {formatDate(fork.created_at)}</p></a>) : <p className="text-xs text-white/30">No fork data loaded. Connect to refresh GitHub.</p>}
+            </div>
+            <p className="mt-3 text-[9px] leading-5 text-white/30">GitHub fork discovery is not proof that a fork is running a deployment. Installation IDs are the enforcement identity.</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+            <div className="mb-3 flex items-center gap-2"><Activity size={15} className="text-white/50"/><h3 className="text-sm font-semibold text-white/80">Security events</h3></div>
+            <div className="max-h-48 space-y-2 overflow-auto">
+              {(snapshot?.events || []).slice(0, 30).map((event, index) => <div key={event.at + ':' + index} className="border-b border-white/5 pb-2 last:border-0"><p className="text-[10px] text-white/65">{event.type}</p><p className="mt-1 text-[9px] text-white/30">{formatDate(event.at)} {event.installation_id ? '· ' + event.installation_id : ''}</p></div>)}
+              {!snapshot?.events?.length && <p className="text-xs text-white/30">No security events loaded.</p>}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-amber-300/15 bg-amber-300/[.035] p-4">
+        <div className="flex items-start gap-2"><AlertTriangle size={15} className="mt-0.5 shrink-0 text-amber-200/70"/><div><p className="text-xs font-semibold text-amber-100/80">Existing fork compatibility</p><p className="mt-1 text-[10px] leading-5 text-white/45">Existing forks still running the old code are unaffected. If an existing fork updates to this protected version, its installation must be approved. Public GitHub forks are listed separately and are not automatically disabled.</p></div></div>
+      </div>
+    </section>
+  );
+}
