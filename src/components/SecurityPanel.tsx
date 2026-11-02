@@ -87,16 +87,22 @@ export default function SecurityPanel() {
     try {
       sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
       sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
-      const [status, installations, forks, events] = await Promise.all([
+      const [status, installations, events] = await Promise.all([
         request('/api/dashboard/security/status'),
         request('/api/dashboard/security/installations'),
-        request('/api/dashboard/security/forks'),
         request('/api/dashboard/security/events'),
       ]);
+      let forks: Fork[] = [];
+      try {
+        const forkResult = await request('/api/dashboard/security/forks');
+        forks = forkResult.forks || [];
+      } catch (forkError) {
+        setError('Installation controls are available, but GitHub fork discovery failed: ' + (forkError instanceof Error ? forkError.message : 'unknown error'));
+      }
       setSnapshot({
         license: status.license,
         installations: installations.installations || [],
-        forks: forks.forks || [],
+        forks,
         events: events.events || [],
       });
       setNotice('Connected to the original Test Bot license authority.');
