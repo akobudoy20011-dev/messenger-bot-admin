@@ -30,6 +30,7 @@ import LogsPanel from '@/components/LogsPanel';
 import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
+import SecurityPanel from '@/components/SecurityPanel';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
@@ -863,6 +864,7 @@ export default function App() {
     else if (page === 'moderation') { setWorkspace('operations'); setActiveSection('moderation'); }
     else if (page === 'analytics') { setWorkspace('modules'); setActiveSection('analytics'); }
     else if (page === 'session') { setWorkspace('messenger'); setActiveSection('messenger'); }
+    else if (page === 'security') { setWorkspace('operations'); setActiveSection('settings'); }
     else { setWorkspace('modules'); setActiveSection('games'); }
     setPanelOpen(true);
     setMobileNavOpen(false);
@@ -1024,6 +1026,7 @@ return (
         </section>
       ) : (
         <section className="deadpool-dashboard">
+          {dashboardPage === 'security' ? <SecurityPanel /> : <>
           {apiError && (
             <div className="deadpool-alert">
               <strong>Dashboard error</strong>
@@ -1195,6 +1198,7 @@ return (
           <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
             <OperationsHub dashboardKey={dashboardKey} events={events} />
           </div>
+          </>}
         </section>
       )}
     </main>
