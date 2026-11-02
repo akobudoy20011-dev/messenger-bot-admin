@@ -123,6 +123,12 @@ export default function SecurityPanel() {
   };
 
   const installations = snapshot?.installations || [];
+  const metricCards: Array<[string, string, typeof Shield]> = [
+    ['AUTHORIZED', String(approved), ShieldCheck],
+    ['PENDING', String(pending), Clock3],
+    ['REVOKED', String(revoked), ShieldAlert],
+    ['PUBLIC FORKS', String(snapshot?.forks?.length ?? '—'), Github],
+  ];
   const approved = installations.filter(item => item.status === 'approved').length;
   const pending = installations.filter(item => item.status === 'pending').length;
   const revoked = installations.filter(item => item.status === 'revoked').length;
@@ -156,15 +162,7 @@ export default function SecurityPanel() {
       {notice && <div className="flex items-center gap-2 rounded-xl border border-emerald-300/15 bg-emerald-300/5 p-3 text-xs text-emerald-100/75"><CheckCircle2 size={15}/>{notice}</div>}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          ['AUTHORIZED', String(approved), ShieldCheck],
-          ['PENDING', String(pending), Clock3],
-          ['REVOKED', String(revoked), ShieldAlert],
-          ['PUBLIC FORKS', String(snapshot?.forks?.length ?? '—'), Github],
-        ].map(([label, value, Icon]) => {
-          const Glyph = Icon as typeof Shield;
-          return <div key={String(label)} className="rounded-2xl border border-white/8 bg-white/[.025] p-4"><div className="flex items-center justify-between text-white/35"><span className="text-[9px] uppercase tracking-[.16em]">{String(label)}</span><Glyph size={15}/></div><p className="mt-3 text-2xl font-semibold text-white/85">{String(value)}</p></div>;
-        })}
+        {metricCards.map(([label, value, Glyph]) => <div key={label} className="rounded-2xl border border-white/8 bg-white/[.025] p-4"><div className="flex items-center justify-between text-white/35"><span className="text-[9px] uppercase tracking-[.16em]">{label}</span><Glyph size={15}/></div><p className="mt-3 text-2xl font-semibold text-white/85">{value}</p></div>)}
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
