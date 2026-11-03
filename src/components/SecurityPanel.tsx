@@ -89,7 +89,7 @@ export default function SecurityPanel() {
     try {
       sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
       sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
-      const [status, installations, events] = await Promise.all([
+      const [status, installations, events, settings] = await Promise.all([
         request('/api/dashboard/security/status'),
         request('/api/dashboard/security/installations'),
         request('/api/dashboard/security/events'),
