@@ -33,6 +33,7 @@ type SecuritySnapshot = {
   installations?: Installation[];
   forks?: Fork[];
   events?: Array<{ at: string; type: string; installation_id?: string }>;
+  settings?: { max_approved_installations?: number };
 };
 
 const URL_STORAGE = 'eclipse_test_bot_security_url';
@@ -60,8 +61,9 @@ export default function SecurityPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [maxInstallations, setMaxInstallations] = useState('0');
 
-  const request = useCallback(async (path: string, method = 'GET') => {
+  const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     const base = apiUrl.trim().replace(/\/+$/, '');
     if (!base) throw new Error('Enter the original Test Bot service URL first.');
     if (!apiKey.trim()) throw new Error('Enter the Test Bot dashboard API key first.');
@@ -72,7 +74,7 @@ export default function SecurityPanel() {
         'Content-Type': 'application/json',
         'X-ECLIPSE-DASHBOARD-KEY': apiKey.trim(),
       },
-      body: method === 'POST' ? '{}' : undefined,
+      body: body === undefined ? (method === 'POST' ? '{}' : undefined) : JSON.stringify(body),
       cache: 'no-store',
     });
     const payload = await response.json().catch(() => ({}));
@@ -87,10 +89,11 @@ export default function SecurityPanel() {
     try {
       sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
       sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
-      const [status, installations, events] = await Promise.all([
+      const [status, installations, events, settings] = await Promise.all([
         request('/api/dashboard/security/status'),
         request('/api/dashboard/security/installations'),
         request('/api/dashboard/security/events'),
+        request('/api/dashboard/security/license-settings'),
       ]);
       let forks: Fork[] = [];
       try {
@@ -104,7 +107,9 @@ export default function SecurityPanel() {
         installations: installations.installations || [],
         forks,
         events: events.events || [],
+        settings: settings.settings || { max_approved_installations: 0 },
       });
+      setMaxInstallations(String(settings.settings?.max_approved_installations ?? 0));
       setNotice('Connected to the original Test Bot license authority.');
     } catch (value) {
       setSnapshot(null);
@@ -124,6 +129,28 @@ export default function SecurityPanel() {
       await refresh();
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Could not update installation.');
+      setBusy(false);
+    }
+  };
+
+  const saveLicenseSettings = async () => {
+    const value = Number(maxInstallations);
+    if (!Number.isInteger(value) || value < 0 || value > 10000) {
+      setError('Enter a whole-number installation limit from 0 to 10000. Use 0 for unlimited.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await request('/api/dashboard/security/license-settings', 'POST', {
+        max_approved_installations: value,
+      });
+      setSnapshot(current => current ? { ...current, settings: result.settings } : current);
+      setNotice(value === 0 ? 'Installation limit disabled (unlimited).' : 'Installation limit saved.');
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Could not save installation limit.');
+    } finally {
       setBusy(false);
     }
   };
@@ -169,6 +196,17 @@ export default function SecurityPanel() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metricCards.map(([label, value, Glyph]) => <div key={label} className="rounded-2xl border border-white/8 bg-white/[.025] p-4"><div className="flex items-center justify-between text-white/35"><span className="text-[9px] uppercase tracking-[.16em]">{label}</span><Glyph size={15}/></div><p className="mt-3 text-2xl font-semibold text-white/85">{value}</p></div>)}
+      </div>
+
+      <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+        <div className="mb-3"><p className="text-[9px] uppercase tracking-[.18em] text-white/30">license policy</p><h3 className="mt-1 text-sm font-semibold text-white/80">Approved installation limit</h3></div>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="block min-w-0 flex-1 text-[10px] uppercase tracking-[.12em] text-white/35">Maximum approved installations
+            <input type="number" min="0" max="10000" step="1" value={maxInstallations} onChange={event => setMaxInstallations(event.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
+          </label>
+          <button type="button" disabled={busy} onClick={() => void saveLicenseSettings()} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-4 py-2.5 text-xs font-semibold text-cyan-100 disabled:opacity-40">Save limit</button>
+        </div>
+        <p className="mt-2 text-[10px] leading-5 text-white/35">Set 0 for unlimited. The owner installation is excluded. New approvals are blocked when the limit is reached; existing approvals are not automatically revoked if you lower the limit.</p>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">

@@ -19,7 +19,6 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'session', label: 'Session', icon: MessageSquare },
   { id: 'modules', label: 'Modules', icon: Layers3 },
-  { id: 'security', label: 'Security', icon: ShieldCheck },
 ];
 
 export default function Dashboard({ page, onNavigate, apiReady, onRefresh, children }: Props) {
@@ -50,7 +49,7 @@ export default function Dashboard({ page, onNavigate, apiReady, onRefresh, child
       </header>
       <main className="ec-content">{children}</main>
       <nav className="ec-mobile-nav" aria-label="Mobile navigation">
-        {NAV.filter(item => ['overview','groups','moderation','analytics','session','security'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+        {NAV.filter(item => ['overview','groups','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
       </nav>
     </div>
   </div>;
