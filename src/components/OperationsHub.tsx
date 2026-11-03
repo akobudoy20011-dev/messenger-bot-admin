@@ -312,6 +312,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const [countdownReason, setCountdownReason] = useState('DI TUMAGOS SA HEV CHALLENGE, NA-OUTPLAY SA COUNTDOWN 😭');
   const [countdownCustomNickname, setCountdownCustomNickname] = useState('');
   const [countdownTargetName, setCountdownTargetName] = useState('');
+  const [personalityEnabled, setPersonalityEnabled] = useState(true);
+  const [openingTauntEnabled, setOpeningTauntEnabled] = useState(true);
+  const [interleavedTauntsEnabled, setInterleavedTauntsEnabled] = useState(true);
   const [countdownSettingsStatus, setCountdownSettingsStatus] = useState('Open this panel to load the saved message.');
   const [countdownSettingsBusy, setCountdownSettingsBusy] = useState(false);
 
@@ -342,6 +345,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       if (typeof settings.reason === 'string') setCountdownReason(settings.reason);
       if (typeof settings.customNickname === 'string') setCountdownCustomNickname(settings.customNickname);
       if (typeof settings.targetName === 'string') setCountdownTargetName(settings.targetName);
+      if (typeof settings.personalityEnabled === 'boolean') setPersonalityEnabled(settings.personalityEnabled);
+      if (typeof settings.openingTauntEnabled === 'boolean') setOpeningTauntEnabled(settings.openingTauntEnabled);
+      if (typeof settings.interleavedTauntsEnabled === 'boolean') setInterleavedTauntsEnabled(settings.interleavedTauntsEnabled);
       setCountdownSettingsStatus('Saved settings loaded from the bot database.');
     }).catch(error => {
       if (!cancelled) setCountdownSettingsStatus(error instanceof Error ? error.message : 'Could not load countdown settings.');
@@ -394,11 +400,17 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         reason: countdownReason,
         customNickname: countdownCustomNickname,
         targetName: countdownTargetName,
+        personalityEnabled,
+        openingTauntEnabled,
+        interleavedTauntsEnabled,
       });
       if (typeof payload.settings?.template === 'string') setCountdownTemplate(payload.settings.template);
       if (typeof payload.settings?.reason === 'string') setCountdownReason(payload.settings.reason);
       if (typeof payload.settings?.customNickname === 'string') setCountdownCustomNickname(payload.settings.customNickname);
       if (typeof payload.settings?.targetName === 'string') setCountdownTargetName(payload.settings.targetName);
+      if (typeof payload.settings?.personalityEnabled === 'boolean') setPersonalityEnabled(payload.settings.personalityEnabled);
+      if (typeof payload.settings?.openingTauntEnabled === 'boolean') setOpeningTauntEnabled(payload.settings.openingTauntEnabled);
+      if (typeof payload.settings?.interleavedTauntsEnabled === 'boolean') setInterleavedTauntsEnabled(payload.settings.interleavedTauntsEnabled);
       setCountdownSettingsStatus('Saved to the bot database. The next completed countdown will use this message.');
       setApiError('');
     } catch (error) {
@@ -1099,6 +1111,22 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </label>
           <p className="ops-footnote">Example: <code>{"{{NAME}} moka ka tanga"}</code> becomes <code>{(countdownTargetName.trim() || "Selected Target") + " moka ka tanga"}</code>.</p>
           <button type="button" className="ops-button" style={{marginTop:10}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/>{countdownSettingsBusy ? " Saving…" : " Save target name"}</button>
+        </div>
+        <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(34,211,238,.24)",borderRadius:12,background:"rgba(34,211,238,.045)"}}>
+          <header className="ops-panel-head" style={{marginBottom:8}}><div><p>PERSONALITY ENGINE</p><h3>Auto Target taunts</h3></div><Activity size={18}/></header>
+          <p className="ops-copy">Controls only Jaiden Auto Target countdown messages. Ordinary Banat profiles and other commands are unaffected.</p>
+          {([
+            ["personality", "Enable personality messages", personalityEnabled, setPersonalityEnabled],
+            ["opening", "Opening taunt when countdown starts", openingTauntEnabled, setOpeningTauntEnabled],
+            ["interleaved", "Occasional taunts after 20, 40, 60 and 80", interleavedTauntsEnabled, setInterleavedTauntsEnabled],
+          ] as const).map(([id,label,value,setter]) => (
+            <label key={id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.07)",fontSize:12,color:"rgba(255,255,255,.82)"}}>
+              <span>{label}</span>
+              <input type="checkbox" checked={value} disabled={!personalityEnabled && id !== "personality"} onChange={event => setter(event.target.checked)} />
+            </label>
+          ))}
+          <p className="ops-footnote">The 1–100 sequence keeps its existing timing. Turning personality messages off does not disable Auto Target itself.</p>
+          <button type="button" className="ops-button" style={{marginTop:8}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/> Save personality controls</button>
         </div>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
