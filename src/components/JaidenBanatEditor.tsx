@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Plus, RotateCcw, Save, Trash2, WandSparkles } from 'lucide-react';
+import { Plus, RotateCcw, Save, Sparkles, Trash2 } from 'lucide-react';
 
 type Category = 'general' | 'insult' | 'laugh' | 'command' | 'boast' | 'slow';
 type Settings = {
@@ -163,7 +163,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
   return <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
     <header className="ops-panel-head">
       <div><p>JAIDEN AUTO TARGET / PERSONALITY</p><h3>Banat line editor</h3></div>
-      <WandSparkles size={18}/>
+      <Sparkles size={18}/>
     </header>
     <p className="ops-copy">Edit the exact line pools used by Auto Target. Saved changes are stored in the bot database and take effect immediately without changing countdown timing or target selection.</p>
 
@@ -210,7 +210,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
           <button type="button" className="ops-button ops-button-muted" aria-label={'Delete line ' + (index + 1)} title="Delete line" onClick={() => deleteLine(index)}
             style={{padding:'9px 10px',color:'#e49aa4'}}><Trash2 size={14}/></button>
         </div>)}
-        {!visibleLines.length && <div className="ops-empty-state"><WandSparkles size={20}/><strong>No matching lines</strong><span>Try another search or add a new line below.</span></div>}
+        {!visibleLines.length && <div className="ops-empty-state"><Sparkles size={20}/><strong>No matching lines</strong><span>Try another search or add a new line below.</span></div>}
       </div>
 
       <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,marginTop:12}}>
