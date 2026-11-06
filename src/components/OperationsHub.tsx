@@ -12,6 +12,7 @@ import RaidShieldCard from './RaidShieldCard';
 import DatabaseAiCenter from './DatabaseAiCenter';
 import AutoWelcomePanel from './AutoWelcomePanel';
 import BurstRoastPanel from './BurstRoastPanel';
+import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import './OperationsHubHealth.css';
 
@@ -1173,6 +1174,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         <p className="ops-footnote" role="status">{countdownSettingsStatus}</p>
         <p className="ops-footnote">WIN is always HEV. LOSE is filled with the selected target's name in uppercase. START and END use Philippines time. A cancelled countdown never posts this result.</p>
       </section>}
+      {activeTab === 'jaiden' && <JaidenBanatEditor request={request} enabled={activeTab === 'jaiden'} />}
       {activeTab === 'jaiden' && <JaidenRecordsOverview request={request} enabled={activeTab === 'jaiden'} />}
       <div style={{ display: activeTab === 'nicknames' ? 'contents' : 'none' }}>
       <section className="ops-panel ops-setnn-shell">
