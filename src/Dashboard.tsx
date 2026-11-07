@@ -26,7 +26,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
   const visibleNav = role === 'owner'
     ? NAV
     : role === 'operator'
-      ? NAV.filter((item) => ['overview', 'groups', 'analytics', 'modules'].includes(item.id))
+      ? NAV.filter((item) => ['overview', 'analytics', 'modules'].includes(item.id))
       : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   return <div className="ec-dashboard">
     <aside className="ec-sidebar">
