@@ -44,6 +44,8 @@ type AccessAccount = {
   email: string;
   role: 'owner' | 'operator' | 'viewer';
   status: 'active' | 'disabled';
+  created_at?: string;
+  updated_at?: string;
 };
 
 function readCookie(name: string) {
@@ -631,6 +633,11 @@ export default function App() {
   const [accessNotice, setAccessNotice] = useState('');
   const [inviteRole, setInviteRole] = useState<'operator' | 'viewer'>('viewer');
   const [generatedInvite, setGeneratedInvite] = useState('');
+  const [friendAccounts, setFriendAccounts] = useState<AccessAccount[]>([]);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountActionId, setAccountActionId] = useState<string | null>(null);
+  const [accountsError, setAccountsError] = useState('');
   const [apiReady, setApiReady] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
@@ -746,6 +753,35 @@ export default function App() {
       setAccessError(error instanceof Error ? error.message : 'Could not create invitation.');
     } finally {
       setAccessBusy(false);
+    }
+  };
+
+  const loadFriendAccounts = async () => {
+    setAccountsLoading(true);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi('/api/access/accounts');
+      setFriendAccounts(Array.isArray(data.accounts) ? data.accounts as AccessAccount[] : []);
+      setAccountsLoaded(true);
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not load friend accounts.');
+    } finally {
+      setAccountsLoading(false);
+    }
+  };
+
+  const updateFriendAccount = async (account: AccessAccount, changes: { role?: 'operator' | 'viewer'; status?: 'active' | 'disabled' }) => {
+    const id = String(account.id);
+    setAccountActionId(id);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi(\`/api/access/accounts/\${encodeURIComponent(id)}\`, 'PATCH', changes);
+      const updated = data.account as AccessAccount;
+      setFriendAccounts(current => current.map(item => String(item.id) === id ? updated : item));
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not update this account.');
+    } finally {
+      setAccountActionId(null);
     }
   };
 
@@ -1305,7 +1341,42 @@ return (
                     <button className="deadpool-button w-full justify-center" disabled={accessBusy} onClick={() => void createFriendInvitation()}>
                       {accessBusy ? 'PLEASE WAIT…' : 'CREATE 24H INVITE'}
                     </button>
-                    {generatedInvite && <div className="rounded-lg border border-white/10 bg-black/30 p-2"><p className="mb-1 text-[9px] text-white/40">ONE-TIME TOKEN · COPY AND SHARE PRIVATELY</p><code className="break-all text-[10px] text-white/75">{generatedInvite}</code></div>}
+                    {generatedInvite && <div className="rounded-lg border border-white/10 bg-black/30 p-2"><p className="mb-1 text-[9px] text-white/40">ONE-TIME TOKEN · COPY AND SHARE PRIVATELY</p><code className="break-all text-[10px] text-white/75">{generatedInvite}</code><button type="button" className="deadpool-button mt-2 w-full justify-center" onClick={() => { void navigator.clipboard.writeText(generatedInvite).then(() => setAccessNotice('Invitation token copied.')).catch(() => setAccessNotice('Clipboard unavailable. Copy the token manually.')); }}>COPY INVITATION</button></div>}
+                    <div className="mt-4 border-t border-white/10 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div><p className="text-[9px] uppercase tracking-[.15em] text-white/35">Access management</p><p className="mt-1 text-[10px] text-white/45">Review friends and control their access.</p></div>
+                        <button type="button" className="deadpool-button" disabled={accountsLoading} onClick={() => void loadFriendAccounts()}>{accountsLoading ? 'LOADING…' : accountsLoaded ? 'REFRESH' : 'LOAD FRIENDS'}</button>
+                      </div>
+                      {accountsError && <p role="alert" className="mt-2 text-[10px] text-rose-300">{accountsError}</p>}
+                      {accountsLoaded && (
+                        <div className="mt-3 space-y-2">
+                          {friendAccounts.length === 0 && <p className="text-[10px] text-white/35">No accounts found.</p>}
+                          {friendAccounts.map(account => {
+                            const isOwner = account.role === 'owner';
+                            const busy = accountActionId === String(account.id);
+                            return (
+                              <div key={String(account.id)} className="rounded-lg border border-white/10 bg-black/20 p-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0"><p className="break-all text-[11px] text-white/75">{account.email}</p><p className="mt-1 text-[9px] text-white/35">{account.role.toUpperCase()} · {account.status.toUpperCase()}</p></div>
+                                  <span className="shrink-0 text-[8px] text-white/30">{isOwner ? 'OWNER' : 'FRIEND'}</span>
+                                </div>
+                                {!isOwner && (
+                                  <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+                                    <select aria-label={\`Role for \${account.email}\`} className="deadpool-input min-w-0" value={account.role} disabled={busy || account.status === 'disabled'} onChange={event => void updateFriendAccount(account, { role: event.target.value as 'operator' | 'viewer' })}>
+                                      <option value="viewer">Viewer · read only</option>
+                                      <option value="operator">Operator · approved controls</option>
+                                    </select>
+                                    <button type="button" className="deadpool-button" disabled={busy} onClick={() => void updateFriendAccount(account, { status: account.status === 'active' ? 'disabled' : 'active' })}>{busy ? '…' : account.status === 'active' ? 'DISABLE' : 'RE-ENABLE'}</button>
+                                  </div>
+                                )}
+                                {account.status === 'disabled' && !isOwner && <p className="mt-2 text-[9px] text-amber-200/70">Sessions revoked. Re-enabling does not restore old sessions.</p>}
+                                {account.created_at && <p className="mt-2 text-[8px] text-white/25">Added {formatDate(account.created_at)}</p>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                     {accessError && <p role="alert" className="text-[10px] text-rose-300">{accessError}</p>}
                     {accessNotice && <p role="status" className="text-[10px] text-emerald-300">{accessNotice}</p>}
                   </div>
