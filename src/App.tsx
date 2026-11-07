@@ -35,8 +35,6 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
-// Route API calls through this dashboard's origin so Safari treats session cookies as first-party.
-const ECLIPSE_API_URL = '';
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
