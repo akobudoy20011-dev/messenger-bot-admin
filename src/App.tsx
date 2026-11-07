@@ -738,11 +738,10 @@ export default function App() {
         setAccessNotice('Invitation accepted. Copy your Secret Code now; it is shown only once.');
       } else if (accessMode === 'bootstrap') {
         const initialized = await eclipseAccessApi('/api/access/bootstrap', 'POST', { passkey: accessPasskey, secretCode: accessSecretCode });
-        setGeneratedSecretCode(String(initialized.account?.secretCode || ''));
         setAccessMode('login');
         setAccessPasskey('');
-        setLegacyKeyInput('');
-        setAccessNotice('Owner access configured. Copy your Secret Code now; it is shown only once.');
+        setAccessSecretCode('');
+        setAccessNotice('Owner access configured. Keep your Secret Code somewhere safe.');
       } else {
         throw new Error('Choose an access action to continue.');
       }
