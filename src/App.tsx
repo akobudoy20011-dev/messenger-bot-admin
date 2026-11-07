@@ -101,7 +101,18 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && !key) window.dispatchEvent(new Event('eclipse-access-expired'));
+    if (response.status === 401 && !key) {
+      try {
+        const sessionResponse = await fetch(`${ECLIPSE_API_URL}/api/access/me`, {
+          method: 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (sessionResponse.status === 401) window.dispatchEvent(new Event('eclipse-access-expired'));
+      } catch {
+        // A transient network failure is not proof that the session was revoked.
+      }
+    }
     if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
@@ -722,7 +733,15 @@ export default function App() {
     try {
       if (accessMode === 'login') {
         const data = await eclipseAccessApi('/api/access/login', 'POST', { passkey: accessPasskey });
-        setAccessAccount(data.account as AccessAccount);
+        let verifiedAccount = data.account as AccessAccount;
+        try {
+          const session = await eclipseAccessApi('/api/access/me');
+          if (!session.account || session.account.status !== 'active') throw new Error('The sign-in response was received, but the owner session could not be verified.');
+          verifiedAccount = session.account as AccessAccount;
+        } catch {
+          throw new Error('Passkey accepted, but the browser did not retain a valid ECLIPSE session. Check cross-site cookie settings and try again.');
+        }
+        setAccessAccount(verifiedAccount);
         setDashboardKey('');
         sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
         setAccessPasskey('');
