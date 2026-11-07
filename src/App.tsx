@@ -1340,7 +1340,7 @@ return (
           </div>
 
           <div style={{ display: workspace === 'operations' && (!accessAccount || accessAccount.role === 'owner') ? 'block' : 'none' }}>
-            <OperationsHub dashboardKey={dashboardKey} events={events} />
+            <OperationsHub dashboardKey={dashboardKey} authenticated={Boolean(accessAccount || dashboardKey)} events={events} />
           </div>
           </>}
         </section>
