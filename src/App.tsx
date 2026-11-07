@@ -1226,8 +1226,8 @@ return (
         <section className="deadpool-login">
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
-            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : accessMode === 'legacy' ? 'Legacy connection.' : 'Welcome back.'}</h1>
-            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the Secret Code you configured for this one-time owner setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
+            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : 'Welcome back.'}</h1>
+            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the Secret Code you configured for this one-time owner setup.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
             {accessMode === 'redeem' && <input className="deadpool-input mt-3" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
             {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (20+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
             {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Secret Code (12+ characters)" value={accessSecretCode} onChange={(event) => setAccessSecretCode(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
@@ -1235,7 +1235,7 @@ return (
             {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
             {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
             <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
-              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : accessMode === 'legacy' ? 'CONNECT' : 'SIGN IN'} <ChevronRight size={16} />
+              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : 'SIGN IN'} <ChevronRight size={16} />
             </button>
             <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] text-white/45">
               {accessMode !== 'login' && <button onClick={() => { setAccessMode('login'); setAccessError(''); }}>Sign in</button>}
