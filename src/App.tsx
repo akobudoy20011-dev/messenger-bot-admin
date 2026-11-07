@@ -774,7 +774,7 @@ export default function App() {
     setApiReady(true);
     setApiError(data.login_error ? String(data.login_error) : null);
     return data;
-  }, [dashboardKey]);
+  }, [dashboardKey, accessAccount]);
   
   const syncDashboardSnapshot = useCallback(async () => {
     if (!dashboardKey && !accessAccount) {
