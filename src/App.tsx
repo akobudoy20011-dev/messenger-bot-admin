@@ -39,6 +39,16 @@ const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').repla
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
+type AccessInvitation = {
+  id: number | string;
+  role: 'operator' | 'viewer';
+  status: 'pending' | 'redeemed' | 'expired' | 'revoked';
+  created_at?: string;
+  expires_at: string;
+  redeemed_at?: string | null;
+  revoked_at?: string | null;
+};
+
 type AccessAccount = {
   id: number | string;
   email: string;
@@ -638,6 +648,10 @@ export default function App() {
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [accountActionId, setAccountActionId] = useState<string | null>(null);
   const [accountsError, setAccountsError] = useState('');
+  const [friendInvitations, setFriendInvitations] = useState<AccessInvitation[]>([]);
+  const [invitationsLoaded, setInvitationsLoaded] = useState(false);
+  const [invitationsLoading, setInvitationsLoading] = useState(false);
+  const [invitationActionId, setInvitationActionId] = useState<string | null>(null);
   const [apiReady, setApiReady] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
@@ -740,6 +754,20 @@ export default function App() {
     }
   };
 
+  const loadFriendInvitations = async () => {
+    setInvitationsLoading(true);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi('/api/access/invitations');
+      setFriendInvitations(Array.isArray(data.invitations) ? data.invitations as AccessInvitation[] : []);
+      setInvitationsLoaded(true);
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not load invitations.');
+    } finally {
+      setInvitationsLoading(false);
+    }
+  };
+
   const createFriendInvitation = async () => {
     setAccessBusy(true);
     setAccessError('');
@@ -749,10 +777,27 @@ export default function App() {
       const data = await eclipseAccessApi('/api/access/invitations', 'POST', { role: inviteRole, ttlMs: 24 * 60 * 60 * 1000 });
       setGeneratedInvite(String(data.invitation?.token || ''));
       setAccessNotice('One-time invitation created. Share it privately with the intended friend.');
+      await loadFriendInvitations();
     } catch (error) {
       setAccessError(error instanceof Error ? error.message : 'Could not create invitation.');
     } finally {
       setAccessBusy(false);
+    }
+  };
+
+  const revokeFriendInvitation = async (invitation: AccessInvitation) => {
+    const id = String(invitation.id);
+    if (!window.confirm('Revoke this unused invitation? Anyone holding its token will no longer be able to redeem it.')) return;
+    setInvitationActionId(id);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi(`/api/access/invitations/${encodeURIComponent(id)}`, 'DELETE');
+      const updated = data.invitation as AccessInvitation;
+      setFriendInvitations(current => current.map(item => String(item.id) === id ? updated : item));
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not revoke this invitation.');
+    } finally {
+      setInvitationActionId(null);
     }
   };
 
@@ -1342,6 +1387,33 @@ return (
                       {accessBusy ? 'PLEASE WAIT…' : 'CREATE 24H INVITE'}
                     </button>
                     {generatedInvite && <div className="rounded-lg border border-white/10 bg-black/30 p-2"><p className="mb-1 text-[9px] text-white/40">ONE-TIME TOKEN · COPY AND SHARE PRIVATELY</p><code className="break-all text-[10px] text-white/75">{generatedInvite}</code><button type="button" className="deadpool-button mt-2 w-full justify-center" onClick={() => { void navigator.clipboard.writeText(generatedInvite).then(() => setAccessNotice('Invitation token copied.')).catch(() => setAccessNotice('Clipboard unavailable. Copy the token manually.')); }}>COPY INVITATION</button></div>}
+                    <div className="mt-4 border-t border-white/10 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div><p className="text-[9px] uppercase tracking-[.15em] text-white/35">Invitations</p><p className="mt-1 text-[10px] text-white/45">Track expiry and revoke unused links.</p></div>
+                        <button type="button" className="deadpool-button" disabled={invitationsLoading} onClick={() => void loadFriendInvitations()}>{invitationsLoading ? 'LOADING…' : invitationsLoaded ? 'REFRESH' : 'LOAD INVITES'}</button>
+                      </div>
+                      {invitationsLoaded && (
+                        <div className="mt-3 space-y-2">
+                          {friendInvitations.length === 0 && <p className="text-[10px] text-white/35">No invitations found.</p>}
+                          {friendInvitations.map(invitation => {
+                            const id = String(invitation.id);
+                            const busy = invitationActionId === id;
+                            const canRevoke = invitation.status === 'pending' || invitation.status === 'expired';
+                            return (
+                              <div key={id} className="rounded-lg border border-white/10 bg-black/20 p-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[10px] text-white/70">{invitation.role.toUpperCase()} INVITE</p>
+                                  <span className={invitation.status === 'pending' ? 'text-[9px] text-emerald-300' : 'text-[9px] text-white/35'}>{invitation.status.toUpperCase()}</span>
+                                </div>
+                                <p className="mt-1 text-[9px] text-white/35">Expires {new Date(invitation.expires_at).toLocaleString()}</p>
+                                {invitation.created_at && <p className="mt-1 text-[8px] text-white/25">Created {formatDate(invitation.created_at)}</p>}
+                                {canRevoke && <button type="button" className="deadpool-button mt-2 w-full justify-center" disabled={busy} onClick={() => void revokeFriendInvitation(invitation)}>{busy ? 'REVOKING…' : 'REVOKE INVITE'}</button>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                     <div className="mt-4 border-t border-white/10 pt-3">
                       <div className="flex items-center justify-between gap-2">
                         <div><p className="text-[9px] uppercase tracking-[.15em] text-white/35">Access management</p><p className="mt-1 text-[10px] text-white/45">Review friends and control their access.</p></div>
