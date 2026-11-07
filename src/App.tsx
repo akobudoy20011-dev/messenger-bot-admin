@@ -862,6 +862,8 @@ export default function App() {
     if (accessAccount) {
       try { await eclipseAccessApi('/api/access/logout', 'POST', {}); } catch { /* Local lock still clears the view. */ }
     }
+    eclipseSessionToken = '';
+    eclipseCsrfToken = '';
     sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
     setDashboardKey('');
     setAccessAccount(null);
