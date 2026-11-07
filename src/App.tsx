@@ -998,7 +998,8 @@ export default function App() {
 
   const navigateDashboardPage = (page: DashboardPage) => {
     if (accessAccount?.role === 'viewer' && !['overview', 'analytics'].includes(page)) return;
-    if (accessAccount?.role === 'operator' && ['moderation', 'session', 'security'].includes(page)) return;
+    if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security'].includes(page)) return;
+    if (accessAccount?.role === 'viewer' && page === 'modules') return;
     setDashboardPage(page);
     if (page === 'overview') { setWorkspace('overview'); setActiveSection('overview'); }
     else if (page === 'groups') { setWorkspace('operations'); setActiveSection('settings'); }
@@ -1006,7 +1007,7 @@ export default function App() {
     else if (page === 'analytics') { setWorkspace('modules'); setActiveSection('analytics'); }
     else if (page === 'session') { setWorkspace('messenger'); setActiveSection('messenger'); }
     else if (page === 'security') { setWorkspace('operations'); setActiveSection('settings'); }
-    else { setWorkspace('modules'); setActiveSection('games'); }
+    else { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'games'); }
     setPanelOpen(true);
     setMobileNavOpen(false);
   };
@@ -1019,7 +1020,11 @@ export default function App() {
     { id: 'action:music-resume', label: 'Resume music queue', hint: 'Allow queued music jobs to continue', keywords: 'music queue' },
     { id: 'action:refresh', label: 'Refresh command center', hint: 'Pull the latest runtime, snapshot and analytics data', keywords: 'refresh reload sync' },
     { id: 'action:inspect', label: 'Inspect a user', hint: 'Open the deep Messenger + RPG user inspector', keywords: 'user player profile' },
-  ], []);
+  ].filter((item) => {
+    if (!accessAccount || accessAccount.role === 'owner') return true;
+    if (accessAccount.role === 'viewer') return item.id.startsWith('nav:') || item.id === 'action:refresh';
+    return !['action:reconnect', 'action:inspect'].includes(item.id);
+  }), [visibleNav, accessAccount]);
 
   const handleCommand = async (id: string) => {
     if (id.startsWith('nav:')) return selectSection(id.slice(4) as GalaxyNodeId);
@@ -1188,9 +1193,9 @@ return (
 
           <nav className="deadpool-workspace-tabs" aria-label="Dashboard sections">
             <button className={workspace === 'overview' ? 'is-active' : ''} onClick={() => { setWorkspace('overview'); setActiveSection('overview'); }}>Overview</button>
-            <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>
-            <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection('analytics'); }}>Modules</button>
-            <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>}
+            {accessAccount?.role !== 'viewer' && <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'analytics'); }}>Modules</button>}
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>}
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
           </nav>
 
@@ -1225,7 +1230,7 @@ return (
             </nav>
           )}
 
-          <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
+          <div className="deadpool-grid" style={{ display: workspace === 'messenger' && (!accessAccount || accessAccount.role === 'owner') ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
               <ConnectionCard
                 state={state}
@@ -1334,7 +1339,7 @@ return (
             <LiveEventFeed events={events.slice(0, 8)} />
           </div>
 
-          <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
+          <div style={{ display: workspace === 'operations' && (!accessAccount || accessAccount.role === 'owner') ? 'block' : 'none' }}>
             <OperationsHub dashboardKey={dashboardKey} events={events} />
           </div>
           </>}
