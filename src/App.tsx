@@ -820,7 +820,7 @@ export default function App() {
     setAccountActionId(id);
     setAccountsError('');
     try {
-      const data = await eclipseAccessApi(\`/api/access/accounts/\${encodeURIComponent(id)}\`, 'PATCH', changes);
+      const data = await eclipseAccessApi(`/api/access/accounts/${encodeURIComponent(id)}`, 'PATCH', changes);
       const updated = data.account as AccessAccount;
       setFriendAccounts(current => current.map(item => String(item.id) === id ? updated : item));
     } catch (error) {
@@ -1434,7 +1434,7 @@ return (
                                 </div>
                                 {!isOwner && (
                                   <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
-                                    <select aria-label={\`Role for \${account.email}\`} className="deadpool-input min-w-0" value={account.role} disabled={busy || account.status === 'disabled'} onChange={event => void updateFriendAccount(account, { role: event.target.value as 'operator' | 'viewer' })}>
+                                    <select aria-label={`Role for ${account.email}`} className="deadpool-input min-w-0" value={account.role} disabled={busy || account.status === 'disabled'} onChange={event => void updateFriendAccount(account, { role: event.target.value as 'operator' | 'viewer' })}>
                                       <option value="viewer">Viewer · read only</option>
                                       <option value="operator">Operator · approved controls</option>
                                     </select>
