@@ -64,10 +64,10 @@ function readCookie(name: string) {
   try { return decodeURIComponent(item.slice(name.length + 1)); } catch { return ''; }
 }
 
-async function eclipseAccessApi(path: string, method = 'GET', body?: unknown) {
+async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, extraHeaders: Record<string, string> = {}) {
   if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
   const csrf = readCookie('eclipse_dashboard_csrf');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
     method,
@@ -101,7 +101,18 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && !key) window.dispatchEvent(new Event('eclipse-access-expired'));
+    if (response.status === 401 && !key) {
+      try {
+        const sessionResponse = await fetch(`${ECLIPSE_API_URL}/api/access/me`, {
+          method: 'GET',
+          credentials: 'include',
+          cache: 'no-store',
+        });
+        if (sessionResponse.status === 401) window.dispatchEvent(new Event('eclipse-access-expired'));
+      } catch {
+        // A transient network failure is not proof that the session was revoked.
+      }
+    }
     if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
@@ -636,8 +647,7 @@ export default function App() {
   const [accessEmail, setAccessEmail] = useState('');
   const [accessPassword, setAccessPassword] = useState('');
   const [accessPasskey, setAccessPasskey] = useState('');
-  const [accessSecretCode, setAccessSecretCode] = useState('');
-  const [generatedSecretCode, setGeneratedSecretCode] = useState('');
+  const [bootstrapDashboardKey, setBootstrapDashboardKey] = useState('');
   const [inviteToken, setInviteToken] = useState('');
   const [accessBusy, setAccessBusy] = useState(false);
   const [accessError, setAccessError] = useState('');
@@ -722,26 +732,32 @@ export default function App() {
     setAccessNotice('');
     try {
       if (accessMode === 'login') {
-        const data = await eclipseAccessApi('/api/access/login', 'POST', { passkey: accessPasskey, secretCode: accessSecretCode });
-        setAccessAccount(data.account as AccessAccount);
+        const data = await eclipseAccessApi('/api/access/login', 'POST', { passkey: accessPasskey });
+        let verifiedAccount = data.account as AccessAccount;
+        try {
+          const session = await eclipseAccessApi('/api/access/me');
+          if (!session.account || session.account.status !== 'active') throw new Error('The sign-in response was received, but the owner session could not be verified.');
+          verifiedAccount = session.account as AccessAccount;
+        } catch {
+          throw new Error('Passkey accepted, but the browser did not retain a valid ECLIPSE session. Check cross-site cookie settings and try again.');
+        }
+        setAccessAccount(verifiedAccount);
         setDashboardKey('');
         sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
         setAccessPasskey('');
-        setAccessSecretCode('');
         setLoading(true);
       } else if (accessMode === 'redeem') {
         const redeemed = await eclipseAccessApi('/api/access/invitations/redeem', 'POST', { token: inviteToken.trim(), passkey: accessPasskey });
-        setGeneratedSecretCode(String(redeemed.account?.secretCode || ''));
         setAccessMode('login');
         setAccessPasskey('');
         setInviteToken('');
-        setAccessNotice('Invitation accepted. Copy your Secret Code now; it is shown only once.');
+        setAccessNotice('Invitation accepted. You can now sign in using your Passkey.');
       } else if (accessMode === 'bootstrap') {
-        const initialized = await eclipseAccessApi('/api/access/bootstrap', 'POST', { passkey: accessPasskey, secretCode: accessSecretCode });
+        await eclipseAccessApi('/api/access/bootstrap', 'POST', { passkey: accessPasskey }, { 'X-ECLIPSE-DASHBOARD-KEY': bootstrapDashboardKey });
         setAccessMode('login');
         setAccessPasskey('');
-        setAccessSecretCode('');
-        setAccessNotice('Owner access configured. Keep your Secret Code somewhere safe.');
+        setBootstrapDashboardKey('');
+        setAccessNotice('Owner access configured. Sign in using your Passkey.');
       } else {
         throw new Error('Choose an access action to continue.');
       }
@@ -1226,11 +1242,10 @@ return (
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
             <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : 'Welcome back.'}</h1>
-            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the Secret Code you configured for this one-time owner setup.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
+            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the existing Dashboard API Key to initialize owner access.' : 'Sign in using your Passkey.'}</p>
             {accessMode === 'redeem' && <input className="deadpool-input mt-3" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
-            {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (20+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
-            {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Secret Code (16+ characters)" value={accessSecretCode} onChange={(event) => setAccessSecretCode(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
-            {generatedSecretCode && <div className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3"><p className="text-[10px] text-amber-100">YOUR SECRET CODE · SAVE IT NOW · SHOWN ONCE</p><code className="mt-2 block break-all text-xs text-white">{generatedSecretCode}</code><button type="button" className="deadpool-button mt-2 w-full justify-center" onClick={() => { void navigator.clipboard.writeText(generatedSecretCode); }}>COPY SECRET CODE</button></div>}
+            {(accessMode === 'login' || accessMode === 'bootstrap' || accessMode === 'redeem') && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (9+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
+            {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Dashboard API Key" value={bootstrapDashboardKey} onChange={(event) => setBootstrapDashboardKey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
             {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
             {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
             <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
