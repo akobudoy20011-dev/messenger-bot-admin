@@ -35,7 +35,6 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
-const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
@@ -65,11 +64,10 @@ function readCookie(name: string) {
 }
 
 async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, extraHeaders: Record<string, string> = {}) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
   const csrf = readCookie('eclipse_dashboard_csrf');
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
-  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+  const response = await fetch(`${path}`, {
     method,
     headers,
     credentials: 'include',
@@ -85,13 +83,12 @@ async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, ex
 }
 
 async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
   const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (key) headers['X-ECLIPSE-DASHBOARD-KEY'] = key;
   const csrf = readCookie('eclipse_dashboard_csrf');
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
-  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+  const response = await fetch(`${path}`, {
     method,
     headers,
     credentials: 'include',
@@ -103,7 +100,7 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
   if (!response.ok) {
     if (response.status === 401 && !key) {
       try {
-        const sessionResponse = await fetch(`${ECLIPSE_API_URL}/api/access/me`, {
+        const sessionResponse = await fetch('/api/access/me', {
           method: 'GET',
           credentials: 'include',
           cache: 'no-store',
@@ -113,7 +110,7 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
         // A transient network failure is not proof that the session was revoked.
       }
     }
-    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
+    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Check that the backend access feature is deployed.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
   return payload;
