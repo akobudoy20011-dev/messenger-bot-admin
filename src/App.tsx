@@ -1366,7 +1366,7 @@ return (
                                       <option value="viewer">Viewer · read only</option>
                                       <option value="operator">Operator · approved controls</option>
                                     </select>
-                                    <button type="button" className="deadpool-button" disabled={busy} onClick={() => void updateFriendAccount(account, { status: account.status === 'active' ? 'disabled' : 'active' })}>{busy ? '…' : account.status === 'active' ? 'DISABLE' : 'RE-ENABLE'}</button>
+                                    <button type="button" className="deadpool-button" disabled={busy} onClick={() => { if (account.status === 'active' && !window.confirm(`Disable access for ${account.email}? Their active sessions will be revoked.`)) return; void updateFriendAccount(account, { status: account.status === 'active' ? 'disabled' : 'active' }); }}>{busy ? '…' : account.status === 'active' ? 'DISABLE' : 'RE-ENABLE'}</button>
                                   </div>
                                 )}
                                 {account.status === 'disabled' && !isOwner && <p className="mt-2 text-[9px] text-amber-200/70">Sessions revoked. Re-enabling does not restore old sessions.</p>}
