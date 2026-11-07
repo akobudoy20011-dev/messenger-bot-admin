@@ -321,10 +321,17 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
-    if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
+    const csrfCookie = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith('eclipse_dashboard_csrf='));
+    let csrf = '';
+    try { csrf = csrfCookie ? decodeURIComponent(csrfCookie.slice('eclipse_dashboard_csrf='.length)) : ''; } catch { csrf = ''; }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (dashboardKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = dashboardKey;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
     const response = await fetch(API_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const payload = await response.json().catch(() => ({}));
@@ -336,7 +343,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey]);
 
   useEffect(() => {
-    if (activeTab !== 'jaiden' || !dashboardKey || !API_URL) return;
+    if (activeTab !== 'jaiden' || !API_URL) return;
     let cancelled = false;
     setCountdownSettingsStatus('Loading saved countdown message…');
     void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
