@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { registerEclipseServiceWorker } from './registerSW';
 import './index.css';
 import './eclipse-foundation.css';
 import './deadpool-background.css';
@@ -46,6 +47,8 @@ const root = document.getElementById('root');
 if (!root) {
   throw new Error('ECLIPSE root element is missing.');
 }
+
+registerEclipseServiceWorker();
 
 createRoot(root).render(
   <StrictMode>
