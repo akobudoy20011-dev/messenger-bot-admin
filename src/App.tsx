@@ -1137,7 +1137,7 @@ return (
             <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : accessMode === 'legacy' ? 'Legacy connection.' : 'Welcome back.'}</h1>
             <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Create the first owner account. Your dashboard key is used only for this one-time setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in with your individual ECLIPSE account.'}</p>
             {accessMode !== 'legacy' && (
-              <input className="deadpool-input" type="email" autoComplete="username" placeholder="Email address" value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} />
+              <input className="deadpool-input mt-3" type="email" autoComplete="username" placeholder="Email address" value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} />
             )}
             {accessMode === 'redeem' && <input className="deadpool-input" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
             {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" placeholder="Owner dashboard key" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
