@@ -38,6 +38,11 @@ import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRun
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
+// Session bearer fallback is deliberately memory-only: it is never written to
+// localStorage/sessionStorage and disappears when this page is closed.
+let eclipseSessionToken = '';
+let eclipseCsrfToken = '';
+
 type AccessInvitation = {
   id: number | string;
   role: 'operator' | 'viewer';
@@ -64,8 +69,9 @@ function readCookie(name: string) {
 }
 
 async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, extraHeaders: Record<string, string> = {}) {
-  const csrf = readCookie('eclipse_dashboard_csrf');
+  const csrf = readCookie('eclipse_dashboard_csrf') || eclipseCsrfToken;
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders };
+  if (eclipseSessionToken && !headers.Authorization) headers.Authorization = `Bearer ${eclipseSessionToken}`;
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${path}`, {
     method,
@@ -79,6 +85,14 @@ async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, ex
     if (response.status === 404) throw new Error('Friend access is not available on the bot API yet. Check that the backend access feature is deployed and enabled.');
     throw new Error(String(payload.error || `ECLIPSE access returned ${response.status}`));
   }
+  if (path === '/api/access/login') {
+    eclipseSessionToken = String(payload.sessionToken || '');
+    eclipseCsrfToken = String(payload.csrfToken || '');
+  }
+  if (path === '/api/access/logout') {
+    eclipseSessionToken = '';
+    eclipseCsrfToken = '';
+  }
   return payload;
 }
 
@@ -86,7 +100,8 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
   const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (key) headers['X-ECLIPSE-DASHBOARD-KEY'] = key;
-  const csrf = readCookie('eclipse_dashboard_csrf');
+  else if (eclipseSessionToken) headers.Authorization = `Bearer ${eclipseSessionToken}`;
+  const csrf = readCookie('eclipse_dashboard_csrf') || eclipseCsrfToken;
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${path}`, {
     method,
@@ -692,6 +707,8 @@ export default function App() {
 
   useEffect(() => {
     const onAccessExpired = () => {
+      eclipseSessionToken = '';
+      eclipseCsrfToken = '';
       setAccessAccount(null);
       setApiReady(false);
       setAccessMode('login');
