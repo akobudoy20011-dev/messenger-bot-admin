@@ -64,11 +64,10 @@ function readCookie(name: string) {
   try { return decodeURIComponent(item.slice(name.length + 1)); } catch { return ''; }
 }
 
-async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, legacyKey = '') {
+async function eclipseAccessApi(path: string, method = 'GET', body?: unknown) {
   if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
   const csrf = readCookie('eclipse_dashboard_csrf');
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (legacyKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = legacyKey;
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
     method,
@@ -633,14 +632,13 @@ export default function App() {
   );
   const [accessAccount, setAccessAccount] = useState<AccessAccount | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [accessMode, setAccessMode] = useState<'login' | 'redeem' | 'bootstrap' | 'legacy'>('login');
+  const [accessMode, setAccessMode] = useState<'login' | 'redeem' | 'bootstrap'>('login');
   const [accessEmail, setAccessEmail] = useState('');
   const [accessPassword, setAccessPassword] = useState('');
   const [accessPasskey, setAccessPasskey] = useState('');
   const [accessSecretCode, setAccessSecretCode] = useState('');
   const [generatedSecretCode, setGeneratedSecretCode] = useState('');
   const [inviteToken, setInviteToken] = useState('');
-  const [legacyKeyInput, setLegacyKeyInput] = useState('');
   const [accessBusy, setAccessBusy] = useState(false);
   const [accessError, setAccessError] = useState('');
   const [accessNotice, setAccessNotice] = useState('');
@@ -739,19 +737,13 @@ export default function App() {
         setInviteToken('');
         setAccessNotice('Invitation accepted. Copy your Secret Code now; it is shown only once.');
       } else if (accessMode === 'bootstrap') {
-        const initialized = await eclipseAccessApi('/api/access/bootstrap', 'POST', { passkey: accessPasskey }, legacyKeyInput.trim());
-        setGeneratedSecretCode(String(initialized.account?.secretCode || ''));
+        const initialized = await eclipseAccessApi('/api/access/bootstrap', 'POST', { passkey: accessPasskey, secretCode: accessSecretCode });
         setAccessMode('login');
         setAccessPasskey('');
-        setLegacyKeyInput('');
-        setAccessNotice('Owner access configured. Copy your Secret Code now; it is shown only once.');
+        setAccessSecretCode('');
+        setAccessNotice('Owner access configured. Keep your Secret Code somewhere safe.');
       } else {
-        const value = legacyKeyInput.trim();
-        if (!value) throw new Error('Enter the dashboard key.');
-        sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
-        setAccessAccount(null);
-        setDashboardKey(value);
-        setLoading(true);
+        throw new Error('Choose an access action to continue.');
       }
     } catch (error) {
       setAccessError(error instanceof Error ? error.message : 'Access request failed.');
@@ -1233,24 +1225,21 @@ return (
         <section className="deadpool-login">
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
-            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : accessMode === 'legacy' ? 'Legacy connection.' : 'Welcome back.'}</h1>
-            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Set or migrate owner access. Your existing dashboard key authorizes this one-time credential setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
+            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : 'Welcome back.'}</h1>
+            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the Secret Code you configured for this one-time owner setup.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
             {accessMode === 'redeem' && <input className="deadpool-input mt-3" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
-            {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" placeholder="Owner dashboard key (one-time setup)" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
-            {accessMode === 'legacy' && <input className="deadpool-input" type="password" placeholder="Dashboard key" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
-            {accessMode !== 'legacy' && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (20+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
-            {accessMode === 'login' && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Secret Code" value={accessSecretCode} onChange={(event) => setAccessSecretCode(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
+            {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (20+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
+            {(accessMode === 'login' || accessMode === 'bootstrap') && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Secret Code (16+ characters)" value={accessSecretCode} onChange={(event) => setAccessSecretCode(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
             {generatedSecretCode && <div className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/5 p-3"><p className="text-[10px] text-amber-100">YOUR SECRET CODE · SAVE IT NOW · SHOWN ONCE</p><code className="mt-2 block break-all text-xs text-white">{generatedSecretCode}</code><button type="button" className="deadpool-button mt-2 w-full justify-center" onClick={() => { void navigator.clipboard.writeText(generatedSecretCode); }}>COPY SECRET CODE</button></div>}
             {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
             {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
             <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
-              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : accessMode === 'legacy' ? 'CONNECT' : 'SIGN IN'} <ChevronRight size={16} />
+              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : 'SIGN IN'} <ChevronRight size={16} />
             </button>
             <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] text-white/45">
               {accessMode !== 'login' && <button onClick={() => { setAccessMode('login'); setAccessError(''); }}>Sign in</button>}
               {accessMode !== 'redeem' && <button onClick={() => { setAccessMode('redeem'); setAccessError(''); }}>Redeem invitation</button>}
               {accessMode !== 'bootstrap' && <button onClick={() => { setAccessMode('bootstrap'); setAccessError(''); }}>First-time owner setup</button>}
-              {accessMode !== 'legacy' && <button onClick={() => { setAccessMode('legacy'); setAccessError(''); }}>Owner legacy key</button>}
             </div>
             <div className="deadpool-mini-links">
               <span>PRIVATE ACCOUNTS</span><span>ROLE-BASED ACCESS</span><span>SECURE SESSION</span>
