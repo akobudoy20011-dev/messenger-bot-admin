@@ -744,7 +744,7 @@ export default function App() {
         setAccessMode('login');
         setAccessPasskey('');
         setLegacyKeyInput('');
-        setAccessNotice('Owner account created. Copy your Secret Code now; it is shown only once.');
+        setAccessNotice('Owner access configured. Copy your Secret Code now; it is shown only once.');
       } else {
         const value = legacyKeyInput.trim();
         if (!value) throw new Error('Enter the dashboard key.');
@@ -1234,7 +1234,7 @@ return (
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
             <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : accessMode === 'legacy' ? 'Legacy connection.' : 'Welcome back.'}</h1>
-            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Create the first owner account. Your dashboard key is used only for this one-time setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in with your individual ECLIPSE account.'}</p>
+            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Set or migrate owner access. Your existing dashboard key authorizes this one-time credential setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in using both your personal Passkey and Secret Code.'}</p>
             {accessMode === 'redeem' && <input className="deadpool-input mt-3" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
             {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" placeholder="Owner dashboard key (one-time setup)" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
             {accessMode === 'legacy' && <input className="deadpool-input" type="password" placeholder="Dashboard key" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
