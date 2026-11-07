@@ -90,6 +90,7 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && !key) window.dispatchEvent(new Event('eclipse-access-expired'));
     if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
@@ -658,6 +659,17 @@ export default function App() {
         if (!cancelled) setAuthChecked(true);
       });
     return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const onAccessExpired = () => {
+      setAccessAccount(null);
+      setApiReady(false);
+      setAccessMode('login');
+      setAccessError('Your ECLIPSE session expired or was revoked. Please sign in again.');
+    };
+    window.addEventListener('eclipse-access-expired', onAccessExpired);
+    return () => window.removeEventListener('eclipse-access-expired', onAccessExpired);
   }, []);
 
   useEffect(() => {
