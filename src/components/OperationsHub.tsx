@@ -336,6 +336,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 401 && !dashboardKey) window.dispatchEvent(new Event('eclipse-access-expired'));
       if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
     }
