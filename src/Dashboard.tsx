@@ -8,6 +8,7 @@ type Props = {
   page: DashboardPage;
   onNavigate: (page: DashboardPage) => void;
   apiReady: boolean;
+  role: 'owner' | 'operator' | 'viewer';
   onRefresh: () => void;
   children: ReactNode;
 };
@@ -21,7 +22,12 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'modules', label: 'Modules', icon: Layers3 },
 ];
 
-export default function Dashboard({ page, onNavigate, apiReady, onRefresh, children }: Props) {
+export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
+  const visibleNav = role === 'owner'
+    ? NAV
+    : role === 'operator'
+      ? NAV.filter((item) => ['overview', 'analytics', 'modules'].includes(item.id))
+      : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   return <div className="ec-dashboard">
     <aside className="ec-sidebar">
       <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
@@ -30,7 +36,7 @@ export default function Dashboard({ page, onNavigate, apiReady, onRefresh, child
       </button>
       <div className="ec-nav-label">WORKSPACE</div>
       <nav className="ec-nav" aria-label="Main navigation">
-        {NAV.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}>
+        {visibleNav.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}>
           <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
         </button>)}
       </nav>
@@ -49,7 +55,7 @@ export default function Dashboard({ page, onNavigate, apiReady, onRefresh, child
       </header>
       <main className="ec-content">{children}</main>
       <nav className="ec-mobile-nav" aria-label="Mobile navigation">
-        {NAV.filter(item => ['overview','groups','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+        {visibleNav.filter(item => ['overview','groups','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
       </nav>
     </div>
   </div>;

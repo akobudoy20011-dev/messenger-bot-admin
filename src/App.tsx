@@ -39,21 +39,70 @@ const ECLIPSE_API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').repla
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
 
-async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+type AccessInvitation = {
+  id: number | string;
+  role: 'operator' | 'viewer';
+  status: 'pending' | 'redeemed' | 'expired' | 'revoked';
+  created_at?: string;
+  expires_at: string;
+  redeemed_at?: string | null;
+  revoked_at?: string | null;
+};
 
-  const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
+type AccessAccount = {
+  id: number | string;
+  email: string;
+  role: 'owner' | 'operator' | 'viewer';
+  status: 'active' | 'disabled';
+  created_at?: string;
+  updated_at?: string;
+};
+
+function readCookie(name: string) {
+  const item = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(name + '='));
+  if (!item) return '';
+  try { return decodeURIComponent(item.slice(name.length + 1)); } catch { return ''; }
+}
+
+async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, legacyKey = '') {
+  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+  const csrf = readCookie('eclipse_dashboard_csrf');
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (legacyKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = legacyKey;
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
     method,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-ECLIPSE-DASHBOARD-KEY': key,
-    },
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (response.status === 404) throw new Error('Friend access is not available on the bot API yet. Check that the backend access feature is deployed and enabled.');
+    throw new Error(String(payload.error || `ECLIPSE access returned ${response.status}`));
+  }
+  return payload;
+}
+
+async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
+  if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
+  const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (key) headers['X-ECLIPSE-DASHBOARD-KEY'] = key;
+  const csrf = readCookie('eclipse_dashboard_csrf');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
+  const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
+    method,
+    headers,
+    credentials: 'include',
+    cache: 'no-store',
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && !key) window.dispatchEvent(new Event('eclipse-access-expired'));
     if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check VITE_ECLIPSE_API_URL.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
@@ -582,6 +631,27 @@ export default function App() {
   const [dashboardKey, setDashboardKey] = useState(
     () => sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''
   );
+  const [accessAccount, setAccessAccount] = useState<AccessAccount | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [accessMode, setAccessMode] = useState<'login' | 'redeem' | 'bootstrap' | 'legacy'>('login');
+  const [accessEmail, setAccessEmail] = useState('');
+  const [accessPassword, setAccessPassword] = useState('');
+  const [inviteToken, setInviteToken] = useState('');
+  const [legacyKeyInput, setLegacyKeyInput] = useState('');
+  const [accessBusy, setAccessBusy] = useState(false);
+  const [accessError, setAccessError] = useState('');
+  const [accessNotice, setAccessNotice] = useState('');
+  const [inviteRole, setInviteRole] = useState<'operator' | 'viewer'>('viewer');
+  const [generatedInvite, setGeneratedInvite] = useState('');
+  const [friendAccounts, setFriendAccounts] = useState<AccessAccount[]>([]);
+  const [accountsLoaded, setAccountsLoaded] = useState(false);
+  const [accountsLoading, setAccountsLoading] = useState(false);
+  const [accountActionId, setAccountActionId] = useState<string | null>(null);
+  const [accountsError, setAccountsError] = useState('');
+  const [friendInvitations, setFriendInvitations] = useState<AccessInvitation[]>([]);
+  const [invitationsLoaded, setInvitationsLoaded] = useState(false);
+  const [invitationsLoading, setInvitationsLoading] = useState(false);
+  const [invitationActionId, setInvitationActionId] = useState<string | null>(null);
   const [apiReady, setApiReady] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
@@ -598,6 +668,30 @@ export default function App() {
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void eclipseAccessApi('/api/access/me')
+      .then((data) => {
+        if (!cancelled && data.account?.status === 'active') setAccessAccount(data.account as AccessAccount);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setAuthChecked(true);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const onAccessExpired = () => {
+      setAccessAccount(null);
+      setApiReady(false);
+      setAccessMode('login');
+      setAccessError('Your ECLIPSE session expired or was revoked. Please sign in again.');
+    };
+    window.addEventListener('eclipse-access-expired', onAccessExpired);
+    return () => window.removeEventListener('eclipse-access-expired', onAccessExpired);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -621,8 +715,138 @@ export default function App() {
     });
   }, []);
 
+  const submitAccessForm = async () => {
+    setAccessBusy(true);
+    setAccessError('');
+    setAccessNotice('');
+    try {
+      if (accessMode === 'login') {
+        const data = await eclipseAccessApi('/api/access/login', 'POST', { email: accessEmail, password: accessPassword });
+        setAccessAccount(data.account as AccessAccount);
+        setDashboardKey('');
+        sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+        setAccessPassword('');
+        setLoading(true);
+      } else if (accessMode === 'redeem') {
+        await eclipseAccessApi('/api/access/invitations/redeem', 'POST', { token: inviteToken.trim(), email: accessEmail, password: accessPassword });
+        setAccessMode('login');
+        setAccessPassword('');
+        setInviteToken('');
+        setAccessNotice('Invitation accepted. Sign in with your new account.');
+      } else if (accessMode === 'bootstrap') {
+        await eclipseAccessApi('/api/access/bootstrap', 'POST', { email: accessEmail, password: accessPassword }, legacyKeyInput.trim());
+        setAccessMode('login');
+        setAccessPassword('');
+        setLegacyKeyInput('');
+        setAccessNotice('Owner account created. Sign in with your new account; keep the dashboard key private.');
+      } else {
+        const value = legacyKeyInput.trim();
+        if (!value) throw new Error('Enter the dashboard key.');
+        sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
+        setAccessAccount(null);
+        setDashboardKey(value);
+        setLoading(true);
+      }
+    } catch (error) {
+      setAccessError(error instanceof Error ? error.message : 'Access request failed.');
+    } finally {
+      setAccessBusy(false);
+    }
+  };
+
+  const loadFriendInvitations = async () => {
+    setInvitationsLoading(true);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi('/api/access/invitations');
+      setFriendInvitations(Array.isArray(data.invitations) ? data.invitations as AccessInvitation[] : []);
+      setInvitationsLoaded(true);
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not load invitations.');
+    } finally {
+      setInvitationsLoading(false);
+    }
+  };
+
+  const createFriendInvitation = async () => {
+    setAccessBusy(true);
+    setAccessError('');
+    setAccessNotice('');
+    setGeneratedInvite('');
+    try {
+      const data = await eclipseAccessApi('/api/access/invitations', 'POST', { role: inviteRole, ttlMs: 24 * 60 * 60 * 1000 });
+      setGeneratedInvite(String(data.invitation?.token || ''));
+      setAccessNotice('One-time invitation created. Share it privately with the intended friend.');
+      await loadFriendInvitations();
+    } catch (error) {
+      setAccessError(error instanceof Error ? error.message : 'Could not create invitation.');
+    } finally {
+      setAccessBusy(false);
+    }
+  };
+
+  const revokeFriendInvitation = async (invitation: AccessInvitation) => {
+    const id = String(invitation.id);
+    if (!window.confirm('Revoke this unused invitation? Anyone holding its token will no longer be able to redeem it.')) return;
+    setInvitationActionId(id);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi(`/api/access/invitations/${encodeURIComponent(id)}`, 'DELETE');
+      const updated = data.invitation as AccessInvitation;
+      setFriendInvitations(current => current.map(item => String(item.id) === id ? updated : item));
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not revoke this invitation.');
+    } finally {
+      setInvitationActionId(null);
+    }
+  };
+
+  const loadFriendAccounts = async () => {
+    setAccountsLoading(true);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi('/api/access/accounts');
+      setFriendAccounts(Array.isArray(data.accounts) ? data.accounts as AccessAccount[] : []);
+      setAccountsLoaded(true);
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not load friend accounts.');
+    } finally {
+      setAccountsLoading(false);
+    }
+  };
+
+  const updateFriendAccount = async (account: AccessAccount, changes: { role?: 'operator' | 'viewer'; status?: 'active' | 'disabled' }) => {
+    const id = String(account.id);
+    setAccountActionId(id);
+    setAccountsError('');
+    try {
+      const data = await eclipseAccessApi(`/api/access/accounts/${encodeURIComponent(id)}`, 'PATCH', changes);
+      const updated = data.account as AccessAccount;
+      setFriendAccounts(current => current.map(item => String(item.id) === id ? updated : item));
+    } catch (error) {
+      setAccountsError(error instanceof Error ? error.message : 'Could not update this account.');
+    } finally {
+      setAccountActionId(null);
+    }
+  };
+
+  const lockDashboard = async () => {
+    if (accessAccount) {
+      try { await eclipseAccessApi('/api/access/logout', 'POST', {}); } catch { /* Local lock still clears the view. */ }
+    }
+    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+    setDashboardKey('');
+    setAccessAccount(null);
+    setApiReady(false);
+    setSnapshot(null);
+    setRuntime(null);
+    setEvents([]);
+    setAnalytics(null);
+    setAccessMode('login');
+  };
+
   const syncRuntimeState = useCallback(async () => {
-    if (!dashboardKey) {
+    if (!dashboardKey && !accessAccount) {
       setApiReady(false);
       return null;
     }
@@ -643,10 +867,10 @@ export default function App() {
     setApiReady(true);
     setApiError(data.login_error ? String(data.login_error) : null);
     return data;
-  }, [dashboardKey]);
+  }, [dashboardKey, accessAccount]);
   
   const syncDashboardSnapshot = useCallback(async () => {
-    if (!dashboardKey) {
+    if (!dashboardKey && !accessAccount) {
       setSnapshot(null);
       setRuntime(null);
       return null;
@@ -675,18 +899,18 @@ export default function App() {
       snapshot: snapshotResult.status === 'fulfilled' ? snapshotResult.value.snapshot ?? null : null,
       runtime: healthResult.status === 'fulfilled' ? healthResult.value.runtime ?? null : null,
     };
-  }, [dashboardKey]);
+  }, [dashboardKey, accessAccount]);
   const syncDashboardEvents = useCallback(async () => {
-    if (!dashboardKey) { setEvents([]); return; }
+    if (!dashboardKey && !accessAccount) { setEvents([]); return; }
     const data = await eclipseApi('/api/dashboard/events?limit=80', 'GET', dashboardKey);
     setEvents(Array.isArray(data.events) ? data.events : []);
-  }, [dashboardKey]);
+  }, [dashboardKey, accessAccount]);
 
   const syncDashboardAnalytics = useCallback(async () => {
-    if (!dashboardKey) { setAnalytics(null); return; }
+    if (!dashboardKey && !accessAccount) { setAnalytics(null); return; }
     const data = await eclipseApi('/api/dashboard/analytics?hours=24', 'GET', dashboardKey);
     setAnalytics(data.analytics ?? null);
-  }, [dashboardKey]);
+  }, [dashboardKey, accessAccount]);
 
   const inspectUser = useCallback(async () => {
     const threadId = inspectorThreadId.trim();
@@ -701,7 +925,7 @@ export default function App() {
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'User inspector failed');
     } finally { setInspectorBusy(false); }
-  }, [addLog, dashboardKey, inspectorThreadId, inspectorUserId]);
+  }, [addLog, dashboardKey, accessAccount, inspectorThreadId, inspectorUserId]);
 
 
 
@@ -709,7 +933,8 @@ export default function App() {
     let cancelled = false;
 
     (async () => {
-      if (!dashboardKey) {
+      if (!authChecked) return;
+      if (!dashboardKey && !accessAccount) {
         setLoading(false);
         return;
       }
@@ -744,7 +969,7 @@ export default function App() {
       window.clearInterval(runtimePoll);
       window.clearInterval(snapshotPoll);
     };
-  }, [dashboardKey, syncRuntimeState, syncDashboardSnapshot, syncDashboardEvents, syncDashboardAnalytics]);
+  }, [dashboardKey, accessAccount, authChecked, syncRuntimeState, syncDashboardSnapshot, syncDashboardEvents, syncDashboardAnalytics]);
 
   const runAction = async (
     action: () => Promise<void>,
@@ -850,7 +1075,14 @@ export default function App() {
     }
   };
 
+  const visibleNav = useMemo(() => {
+    if (!accessAccount || accessAccount.role === 'owner') return NAV;
+    if (accessAccount.role === 'operator') return NAV.filter((item) => ['overview', 'messenger', 'music', 'analytics', 'logs', 'health'].includes(item.id));
+    return NAV.filter((item) => ['overview', 'analytics', 'logs', 'health'].includes(item.id));
+  }, [accessAccount]);
+
   const selectSection = (id: GalaxyNodeId) => {
+    if (!visibleNav.some((item) => item.id === id)) return;
     setActiveSection(id);
     setWorkspace(id === 'overview' ? 'overview' : id === 'messenger' ? 'messenger' : id === 'logs' ? 'activity' : id === 'settings' ? 'operations' : 'modules');
     setPanelOpen(true);
@@ -858,6 +1090,9 @@ export default function App() {
   };
 
   const navigateDashboardPage = (page: DashboardPage) => {
+    if (accessAccount?.role === 'viewer' && !['overview', 'analytics'].includes(page)) return;
+    if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security'].includes(page)) return;
+    if (accessAccount?.role === 'viewer' && page === 'modules') return;
     setDashboardPage(page);
     if (page === 'overview') { setWorkspace('overview'); setActiveSection('overview'); }
     else if (page === 'groups') { setWorkspace('operations'); setActiveSection('settings'); }
@@ -865,12 +1100,12 @@ export default function App() {
     else if (page === 'analytics') { setWorkspace('modules'); setActiveSection('analytics'); }
     else if (page === 'session') { setWorkspace('messenger'); setActiveSection('messenger'); }
     else if (page === 'security') { setWorkspace('operations'); setActiveSection('settings'); }
-    else { setWorkspace('modules'); setActiveSection('games'); }
+    else { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'games'); }
     setPanelOpen(true);
     setMobileNavOpen(false);
   };
   const commandItems = useMemo(() => [
-    ...NAV.map((item) => ({ id: `nav:${item.id}`, label: `Open ${item.label}`, hint: `Navigate to the ${item.label.toLowerCase()} constellation`, keywords: item.label })),
+    ...visibleNav.map((item) => ({ id: `nav:${item.id}`, label: `Open ${item.label}`, hint: `Navigate to the ${item.label.toLowerCase()} constellation`, keywords: item.label })),
     { id: 'action:reconnect', label: 'Reconnect Messenger', hint: 'Request a fresh Messenger listener connection', keywords: 'facebook session messenger' },
     { id: 'action:start', label: 'Start message handling', hint: 'Enable ECLIPSE message processing', keywords: 'bot runtime start' },
     { id: 'action:stop', label: 'Pause message handling', hint: 'Pause ECLIPSE message processing', keywords: 'bot runtime stop pause', danger: true },
@@ -878,7 +1113,11 @@ export default function App() {
     { id: 'action:music-resume', label: 'Resume music queue', hint: 'Allow queued music jobs to continue', keywords: 'music queue' },
     { id: 'action:refresh', label: 'Refresh command center', hint: 'Pull the latest runtime, snapshot and analytics data', keywords: 'refresh reload sync' },
     { id: 'action:inspect', label: 'Inspect a user', hint: 'Open the deep Messenger + RPG user inspector', keywords: 'user player profile' },
-  ], []);
+  ].filter((item) => {
+    if (!accessAccount || accessAccount.role === 'owner') return true;
+    if (accessAccount.role === 'viewer') return item.id.startsWith('nav:') || item.id === 'action:refresh';
+    return !['action:reconnect', 'action:inspect'].includes(item.id);
+  }), [visibleNav, accessAccount]);
 
   const handleCommand = async (id: string) => {
     if (id.startsWith('nav:')) return selectSection(id.slice(4) as GalaxyNodeId);
@@ -901,7 +1140,7 @@ export default function App() {
     if (id === 'action:inspect') setInspectorOpen(true);
   };
 
-  const activeNav = NAV.find((item) => item.id === activeSection);
+  const activeNav = visibleNav.find((item) => item.id === activeSection);
   const module = activeSection in MODULES
     ? MODULES[activeSection as keyof typeof MODULES]
     : null;
@@ -955,7 +1194,7 @@ export default function App() {
   }
 
 return (
-    <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} onRefresh={() => void handleCommand("action:refresh")}>
+    <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} role={accessAccount?.role || 'owner'} onRefresh={() => void handleCommand("action:refresh")}>
     <main className="eclipse-shell eclipse-deadpool relative min-h-screen overflow-hidden">
       <GalaxyCanvas focusId={activeSection} onSelect={selectSection} />
 
@@ -984,43 +1223,32 @@ return (
       </header>
 
 
-      {!dashboardKey ? (
+      {!dashboardKey && !accessAccount ? (
         <section className="deadpool-login">
           <div className="deadpool-login-card">
-            <p className="deadpool-eyebrow">ECLIPSE CONTROL PANEL</p>
-            <h1>Welcome back.</h1>
-            <p>Enter the dashboard key to open the live Messenger controls.</p>
-            <div className="deadpool-key-row">
-              <input
-                type="password"
-                placeholder="Dashboard key"
-                className="deadpool-input"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    const value = event.currentTarget.value.trim();
-                    if (value) {
-                      sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
-                      setDashboardKey(value);
-                    }
-                  }
-                }}
-              />
-              <button
-                className="deadpool-button"
-                onClick={(event) => {
-                  const input = event.currentTarget.parentElement?.querySelector('input') as HTMLInputElement | null;
-                  const value = input?.value.trim() || '';
-                  if (value) {
-                    sessionStorage.setItem(DASHBOARD_KEY_STORAGE, value);
-                    setDashboardKey(value);
-                  }
-                }}
-              >
-                CONNECT <ChevronRight size={16} />
-              </button>
+            <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
+            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : accessMode === 'legacy' ? 'Legacy connection.' : 'Welcome back.'}</h1>
+            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Create the first owner account. Your dashboard key is used only for this one-time setup.' : accessMode === 'legacy' ? 'This connection is for the owner during the staged migration. Never share this key with friends.' : 'Sign in with your individual ECLIPSE account.'}</p>
+            {accessMode !== 'legacy' && (
+              <input className="deadpool-input mt-3" type="email" autoComplete="username" placeholder="Email address" value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} />
+            )}
+            {accessMode === 'redeem' && <input className="deadpool-input" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
+            {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" placeholder="Owner dashboard key" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
+            {accessMode === 'legacy' && <input className="deadpool-input" type="password" placeholder="Dashboard key" autoComplete="off" value={legacyKeyInput} onChange={(event) => setLegacyKeyInput(event.target.value)} />}
+            {accessMode !== 'legacy' && <input className="deadpool-input" type="password" autoComplete={accessMode === 'login' ? 'current-password' : 'new-password'} placeholder={accessMode === 'login' ? 'Password' : 'Create password (12+ characters)'} value={accessPassword} onChange={(event) => setAccessPassword(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
+            {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
+            {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
+            <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
+              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : accessMode === 'legacy' ? 'CONNECT' : 'SIGN IN'} <ChevronRight size={16} />
+            </button>
+            <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] text-white/45">
+              {accessMode !== 'login' && <button onClick={() => { setAccessMode('login'); setAccessError(''); }}>Sign in</button>}
+              {accessMode !== 'redeem' && <button onClick={() => { setAccessMode('redeem'); setAccessError(''); }}>Redeem invitation</button>}
+              {accessMode !== 'bootstrap' && <button onClick={() => { setAccessMode('bootstrap'); setAccessError(''); }}>First-time owner setup</button>}
+              {accessMode !== 'legacy' && <button onClick={() => { setAccessMode('legacy'); setAccessError(''); }}>Owner legacy key</button>}
             </div>
             <div className="deadpool-mini-links">
-              <span>MESSENGER</span><span>ECONOMY</span><span>RPG</span><span>MODERATION</span>
+              <span>PRIVATE ACCOUNTS</span><span>ROLE-BASED ACCESS</span><span>SECURE SESSION</span>
             </div>
           </div>
         </section>
@@ -1058,9 +1286,9 @@ return (
 
           <nav className="deadpool-workspace-tabs" aria-label="Dashboard sections">
             <button className={workspace === 'overview' ? 'is-active' : ''} onClick={() => { setWorkspace('overview'); setActiveSection('overview'); }}>Overview</button>
-            <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>
-            <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection('analytics'); }}>Modules</button>
-            <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>}
+            {accessAccount?.role !== 'viewer' && <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'analytics'); }}>Modules</button>}
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>}
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
           </nav>
 
@@ -1072,10 +1300,10 @@ return (
                   <h2>Choose a module</h2>
                   <p>Switch between real data surfaces without leaving this workspace.</p>
                 </div>
-                <span>{NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).length} modules</span>
+                <span>{visibleNav.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).length} modules</span>
               </div>
               <div className="deadpool-module-nav-grid">
-                {NAV.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).map((item) => {
+                {visibleNav.filter((item) => ['users', 'economy', 'rpg', 'games', 'moderation', 'music', 'analytics', 'health'].includes(item.id)).map((item) => {
                   const Icon = item.icon;
                   return (
                     <button
@@ -1095,7 +1323,7 @@ return (
             </nav>
           )}
 
-          <div className="deadpool-grid" style={{ display: workspace === 'messenger' ? 'grid' : 'none' }}>
+          <div className="deadpool-grid" style={{ display: workspace === 'messenger' && (!accessAccount || accessAccount.role === 'owner') ? 'grid' : 'none' }}>
             <div className="deadpool-main-column">
               <ConnectionCard
                 state={state}
@@ -1118,7 +1346,7 @@ return (
                   <Bot size={18} />
                 </div>
                 <div className="deadpool-nav-grid">
-                  {NAV.filter((item) => !['overview', 'messenger', 'settings'].includes(item.id)).map((item) => {
+                  {visibleNav.filter((item) => !['overview', 'messenger', 'settings'].includes(item.id)).map((item) => {
                     const Icon = item.icon;
                     return (
                       <button key={item.id} className={activeSection === item.id ? 'is-active' : ''} onClick={() => selectSection(item.id)}>
@@ -1148,15 +1376,86 @@ return (
                   <div><span>ACCOUNT</span><h2>Dashboard</h2></div>
                   <Settings size={17} />
                 </div>
-                <button
-                  className="deadpool-disconnect"
-                  onClick={() => {
-                    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
-                    setDashboardKey('');
-                    setApiReady(false);
-                  }}
-                >
-                  LOCK DASHBOARD
+                {accessAccount?.role === 'owner' && (
+                  <div className="mt-3 space-y-2">
+                    <label className="block text-[9px] uppercase tracking-[.15em] text-white/35">Friend invitation role</label>
+                    <select className="deadpool-input w-full" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as 'operator' | 'viewer')}>
+                      <option value="viewer">Viewer · read only</option>
+                      <option value="operator">Operator · approved controls</option>
+                    </select>
+                    <button className="deadpool-button w-full justify-center" disabled={accessBusy} onClick={() => void createFriendInvitation()}>
+                      {accessBusy ? 'PLEASE WAIT…' : 'CREATE 24H INVITE'}
+                    </button>
+                    {generatedInvite && <div className="rounded-lg border border-white/10 bg-black/30 p-2"><p className="mb-1 text-[9px] text-white/40">ONE-TIME TOKEN · COPY AND SHARE PRIVATELY</p><code className="break-all text-[10px] text-white/75">{generatedInvite}</code><button type="button" className="deadpool-button mt-2 w-full justify-center" onClick={() => { void navigator.clipboard.writeText(generatedInvite).then(() => setAccessNotice('Invitation token copied.')).catch(() => setAccessNotice('Clipboard unavailable. Copy the token manually.')); }}>COPY INVITATION</button></div>}
+                    <div className="mt-4 border-t border-white/10 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div><p className="text-[9px] uppercase tracking-[.15em] text-white/35">Invitations</p><p className="mt-1 text-[10px] text-white/45">Track expiry and revoke unused links.</p></div>
+                        <button type="button" className="deadpool-button" disabled={invitationsLoading} onClick={() => void loadFriendInvitations()}>{invitationsLoading ? 'LOADING…' : invitationsLoaded ? 'REFRESH' : 'LOAD INVITES'}</button>
+                      </div>
+                      {invitationsLoaded && (
+                        <div className="mt-3 space-y-2">
+                          {friendInvitations.length === 0 && <p className="text-[10px] text-white/35">No invitations found.</p>}
+                          {friendInvitations.map(invitation => {
+                            const id = String(invitation.id);
+                            const busy = invitationActionId === id;
+                            const canRevoke = invitation.status === 'pending' || invitation.status === 'expired';
+                            return (
+                              <div key={id} className="rounded-lg border border-white/10 bg-black/20 p-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <p className="text-[10px] text-white/70">{invitation.role.toUpperCase()} INVITE</p>
+                                  <span className={invitation.status === 'pending' ? 'text-[9px] text-emerald-300' : 'text-[9px] text-white/35'}>{invitation.status.toUpperCase()}</span>
+                                </div>
+                                <p className="mt-1 text-[9px] text-white/35">Expires {new Date(invitation.expires_at).toLocaleString()}</p>
+                                {invitation.created_at && <p className="mt-1 text-[8px] text-white/25">Created {formatDate(invitation.created_at)}</p>}
+                                {canRevoke && <button type="button" className="deadpool-button mt-2 w-full justify-center" disabled={busy} onClick={() => void revokeFriendInvitation(invitation)}>{busy ? 'REVOKING…' : 'REVOKE INVITE'}</button>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    <div className="mt-4 border-t border-white/10 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div><p className="text-[9px] uppercase tracking-[.15em] text-white/35">Access management</p><p className="mt-1 text-[10px] text-white/45">Review friends and control their access.</p></div>
+                        <button type="button" className="deadpool-button" disabled={accountsLoading} onClick={() => void loadFriendAccounts()}>{accountsLoading ? 'LOADING…' : accountsLoaded ? 'REFRESH' : 'LOAD FRIENDS'}</button>
+                      </div>
+                      {accountsError && <p role="alert" className="mt-2 text-[10px] text-rose-300">{accountsError}</p>}
+                      {accountsLoaded && (
+                        <div className="mt-3 space-y-2">
+                          {friendAccounts.length === 0 && <p className="text-[10px] text-white/35">No accounts found.</p>}
+                          {friendAccounts.map(account => {
+                            const isOwner = account.role === 'owner';
+                            const busy = accountActionId === String(account.id);
+                            return (
+                              <div key={String(account.id)} className="rounded-lg border border-white/10 bg-black/20 p-2.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="min-w-0"><p className="break-all text-[11px] text-white/75">{account.email}</p><p className="mt-1 text-[9px] text-white/35">{account.role.toUpperCase()} · {account.status.toUpperCase()}</p></div>
+                                  <span className="shrink-0 text-[8px] text-white/30">{isOwner ? 'OWNER' : 'FRIEND'}</span>
+                                </div>
+                                {!isOwner && (
+                                  <div className="mt-2 grid grid-cols-[1fr_auto] gap-2">
+                                    <select aria-label={`Role for ${account.email}`} className="deadpool-input min-w-0" value={account.role} disabled={busy || account.status === 'disabled'} onChange={event => void updateFriendAccount(account, { role: event.target.value as 'operator' | 'viewer' })}>
+                                      <option value="viewer">Viewer · read only</option>
+                                      <option value="operator">Operator · approved controls</option>
+                                    </select>
+                                    <button type="button" className="deadpool-button" disabled={busy} onClick={() => { if (account.status === 'active' && !window.confirm(`Disable access for ${account.email}? Their active sessions will be revoked.`)) return; void updateFriendAccount(account, { status: account.status === 'active' ? 'disabled' : 'active' }); }}>{busy ? '…' : account.status === 'active' ? 'DISABLE' : 'RE-ENABLE'}</button>
+                                  </div>
+                                )}
+                                {account.status === 'disabled' && !isOwner && <p className="mt-2 text-[9px] text-amber-200/70">Sessions revoked. Re-enabling does not restore old sessions.</p>}
+                                {account.created_at && <p className="mt-2 text-[8px] text-white/25">Added {formatDate(account.created_at)}</p>}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                    {accessError && <p role="alert" className="text-[10px] text-rose-300">{accessError}</p>}
+                    {accessNotice && <p role="status" className="text-[10px] text-emerald-300">{accessNotice}</p>}
+                  </div>
+                )}
+                <div className="mt-3 text-[10px] text-white/40">{accessAccount ? `${accessAccount.email} · ${accessAccount.role.toUpperCase()}` : 'Legacy dashboard key session'}</div>
+                <button className="deadpool-disconnect mt-2" onClick={() => void lockDashboard()}>
+                  {accessAccount ? 'SIGN OUT' : 'LOCK DASHBOARD'}
                 </button>
               </div>
             </aside>
@@ -1195,8 +1494,8 @@ return (
             <LiveEventFeed events={events.slice(0, 8)} />
           </div>
 
-          <div style={{ display: workspace === 'operations' ? 'block' : 'none' }}>
-            <OperationsHub dashboardKey={dashboardKey} events={events} />
+          <div style={{ display: workspace === 'operations' && (!accessAccount || accessAccount.role === 'owner') ? 'block' : 'none' }}>
+            <OperationsHub dashboardKey={dashboardKey} authenticated={Boolean(accessAccount || dashboardKey)} events={events} />
           </div>
           </>}
         </section>

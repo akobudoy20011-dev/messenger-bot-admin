@@ -251,7 +251,7 @@ function JaidenRecordsOverview({ request, enabled }: {
   </section>;
 }
 
-export default function OperationsHub({ dashboardKey, events = [] }: { dashboardKey: string; events?: LiveEvent[] }) {
+export default function OperationsHub({ dashboardKey, authenticated = false, events = [] }: { dashboardKey: string; authenticated?: boolean; events?: LiveEvent[] }) {
   const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
@@ -321,14 +321,22 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     if (!API_URL) throw new Error('Set VITE_ECLIPSE_API_URL to the deployed bot API URL.');
-    if (!dashboardKey) throw new Error('Unlock the dashboard with its API key before using live controls.');
+    const csrfCookie = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith('eclipse_dashboard_csrf='));
+    let csrf = '';
+    try { csrf = csrfCookie ? decodeURIComponent(csrfCookie.slice('eclipse_dashboard_csrf='.length)) : ''; } catch { csrf = ''; }
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (dashboardKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = dashboardKey;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
     const response = await fetch(API_URL + path, {
       method,
-      headers: { 'Content-Type': 'application/json', 'X-ECLIPSE-DASHBOARD-KEY': dashboardKey },
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) {
+      if (response.status === 401 && !dashboardKey) window.dispatchEvent(new Event('eclipse-access-expired'));
       if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
       throw new Error(String(payload.error || 'Bot API returned ' + response.status));
     }
@@ -336,7 +344,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey]);
 
   useEffect(() => {
-    if (activeTab !== 'jaiden' || !dashboardKey || !API_URL) return;
+    if (activeTab !== 'jaiden' || !API_URL) return;
     let cancelled = false;
     setCountdownSettingsStatus('Loading saved countdown message…');
     void request('/api/dashboard/jaiden-target-countdown/settings').then(payload => {
@@ -357,7 +365,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [activeTab, dashboardKey, request]);
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setMassSetNNCompletionStatus('Connect the bot API to load or save this message.');
       return;
     }
@@ -422,7 +430,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshGroups = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
@@ -585,7 +593,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshJob = useCallback(async () => {
-    if (!selectedGroup || !dashboardKey || !API_URL) return;
+    if (!selectedGroup || !authenticated || !API_URL) return;
     try {
       const payload = await request('/api/dashboard/setnn/status?thread_id=' + encodeURIComponent(selectedGroup));
       setJob(payload.job || null);
@@ -616,7 +624,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, []);
 
   const refreshLiveChatStats = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setLiveChatStats(null);
       setLiveChatStatsError(API_URL ? 'Unlock the dashboard to view LiveChat runtime stats.' : 'Bot API URL is not configured.');
       return;
@@ -635,7 +643,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const refreshDeliveryAnalytics = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setDeliveryAnalyticsError(API_URL ? 'Unlock the dashboard to load delivery metrics.' : 'Bot API URL is not configured.');
       return;
     }
@@ -652,7 +660,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const refreshDeployment = useCallback(async () => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setDeploymentStatus(API_URL ? 'Unlock the dashboard to inspect deployment settings.' : 'Bot API URL is not configured.');
       return;
     }
@@ -744,9 +752,9 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   const selectedJaidenTyping = selectedGroupRecord?.jaiden_typing_enabled !== false;
 
   useEffect(() => {
-    if (!selectedGroup || !dashboardKey || !API_URL) {
+    if (!selectedGroup || !authenticated || !API_URL) {
       setGroupMembers([]);
-      setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !dashboardKey ? 'Unlock the dashboard to load members.' : 'Set VITE_ECLIPSE_API_URL to the bot API URL.');
+      setGroupMembersStatus(!selectedGroup ? 'Choose a group to load its members.' : !authenticated ? 'Unlock the dashboard to load members.' : 'Set VITE_ECLIPSE_API_URL to the bot API URL.');
       setSelectedTargetId('');
       return;
     }
@@ -787,7 +795,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [refreshJob]);
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) return;
+    if (!authenticated || !API_URL) return;
     let cancelled = false;
     void request('/api/dashboard/location').then(payload => {
       if (cancelled || !payload.location) return;
@@ -798,7 +806,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setReactionSyncStatus('Connect the bot API to manage the persistent reaction engine.');
       return;
     }
@@ -814,7 +822,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   }, [dashboardKey, request]);
 
   const saveReactionConfig = async () => {
-    if (!dashboardKey || !API_URL) { setApiError('Connect the bot API before saving reaction settings.'); return; }
+    if (!authenticated || !API_URL) { setApiError('Connect the bot API before saving reaction settings.'); return; }
     try {
       const payload = await request('/api/dashboard/preferences/reaction', 'PUT', { reaction: reactionConfig });
       if (payload.reaction) setReactionConfig({ owner_messages: payload.reaction.owner_messages !== false, eclipse_messages: payload.reaction.eclipse_messages !== false, reaction: String(payload.reaction.reaction || '😆') });
@@ -828,7 +836,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   useEffect(() => {
-    if (!dashboardKey || !API_URL) {
+    if (!authenticated || !API_URL) {
       setAppearanceSyncStatus('Saved in this browser. Connect the bot API to sync across devices.');
       return;
     }
@@ -870,7 +878,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       recordAudit('Dashboard appearance preferences saved');
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
-      if (!dashboardKey || !API_URL) {
+      if (!authenticated || !API_URL) {
         setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
         return;
       }
@@ -886,7 +894,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
   };
 
   const refreshRemoveNNJob = useCallback(async () => {
-    if (!selectedGroup || !dashboardKey || !API_URL) {
+    if (!selectedGroup || !authenticated || !API_URL) {
       setRemoveNNJob(null);
       return;
     }
@@ -1097,7 +1105,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             </select>
           </label>
         </Panel>
-        {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !dashboardKey} request={request} />}
+        {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !authenticated} request={request} />}
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
@@ -1111,7 +1119,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             <input value={countdownTargetName} onChange={event => setCountdownTargetName(event.target.value)} maxLength={80} placeholder="e.g. Kaiser" style={{width:"100%",boxSizing:"border-box",padding:12,border:"1px solid rgba(255,255,255,.15)",borderRadius:10,background:"rgba(0,0,0,.35)",color:"rgba(255,255,255,.9)"}} />
           </label>
           <p className="ops-footnote">Example: <code>{"{{NAME}} moka ka tanga"}</code> becomes <code>{(countdownTargetName.trim() || "Selected Target") + " moka ka tanga"}</code>.</p>
-          <button type="button" className="ops-button" style={{marginTop:10}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/>{countdownSettingsBusy ? " Saving…" : " Save target name"}</button>
+          <button type="button" className="ops-button" style={{marginTop:10}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !authenticated}><Save size={14}/>{countdownSettingsBusy ? " Saving…" : " Save target name"}</button>
         </div>
         <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(34,211,238,.24)",borderRadius:12,background:"rgba(34,211,238,.045)"}}>
           <header className="ops-panel-head" style={{marginBottom:8}}><div><p>PERSONALITY ENGINE</p><h3>Auto Target taunts</h3></div><Activity size={18}/></header>
@@ -1127,7 +1135,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             </label>
           ))}
           <p className="ops-footnote">The 1–100 sequence keeps its existing timing. Turning personality messages off does not disable Auto Target itself.</p>
-          <button type="button" className="ops-button" style={{marginTop:8}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !dashboardKey}><Save size={14}/> Save personality controls</button>
+          <button type="button" className="ops-button" style={{marginTop:8}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !authenticated}><Save size={14}/> Save personality controls</button>
         </div>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
         <p className="ops-copy">Use these placeholders exactly where you want dynamic values: <code>{'{{WIN}}'}</code>, <code>{'{{LOSE}}'}</code>, <code>{'{{REASON}}'}</code>, <code>{'{{START}}'}</code>, and <code>{'{{END}}'}</code>.</p>
@@ -1201,12 +1209,12 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           <textarea value={massSetNNCompletionMessage} maxLength={500} rows={2} onChange={e => setMassSetNNCompletionMessage(e.target.value)} placeholder="wagpaletnnmgataba" disabled={massSetNNCompletionBusy} />
         </label>
         <div className="ops-button-row">
-          <button className="ops-button ops-button-muted" onClick={saveMassSetNNCompletionMessage} disabled={massSetNNCompletionBusy || !dashboardKey || !massSetNNCompletionMessage.trim()}><Save size={14}/> Save finish message</button>
+          <button className="ops-button ops-button-muted" onClick={saveMassSetNNCompletionMessage} disabled={massSetNNCompletionBusy || !authenticated || !massSetNNCompletionMessage.trim()}><Save size={14}/> Save finish message</button>
         </div>
         <p className="ops-footnote" role="status">{massSetNNCompletionStatus}</p>
         <div className="ops-code-preview"><span>PREVIEW</span><code>{preview}</code></div>
         <div className="ops-button-row">
-          <button className="ops-button" onClick={runSetNN} disabled={busy || !dashboardKey || !selectedGroup || !nickname.trim() || job?.status === 'running'}><Play size={14}/> Start job</button>
+          <button className="ops-button" onClick={runSetNN} disabled={busy || !authenticated || !selectedGroup || !nickname.trim() || job?.status === 'running'}><Play size={14}/> Start job</button>
           <button className="ops-button ops-button-muted" onClick={stopSetNN} disabled={busy || job?.status !== 'running'}><Square size={13}/> Stop</button>
         </div>
         <div className="ops-status-row"><span>Job state</span><b>{job?.status || 'idle'}</b></div>
@@ -1228,7 +1236,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         </label>
         <div className="ops-code-preview"><span>PREVIEW</span><code>{'.removenn ' + removeNNInterval}</code></div>
         <div className="ops-button-row">
-          <button className="ops-button" onClick={runRemoveNN} disabled={busy || !dashboardKey || !selectedGroup || removeNNJob?.status === 'running'}><RotateCcw size={14}/> Remove nicknames</button>
+          <button className="ops-button" onClick={runRemoveNN} disabled={busy || !authenticated || !selectedGroup || removeNNJob?.status === 'running'}><RotateCcw size={14}/> Remove nicknames</button>
         </div>
         <div className="ops-status-row"><span>Job state</span><b>{removeNNJob?.status || 'idle'}</b></div>
         {removeNNJob?.started_at && <p className="ops-footnote">Started {new Date(removeNNJob.started_at).toLocaleString()}{removeNNJob.finished_at ? ' · Finished ' + new Date(removeNNJob.finished_at).toLocaleString() : ''}</p>}
@@ -1269,7 +1277,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
         </label>
         <p className="ops-footnote">{groupMembersStatus}</p>
         <div className="ops-button-row">
-          <button className="ops-button ops-button-muted" onClick={diagnoseGroupMembers} disabled={!dashboardKey || !selectedGroup || busy || memberDiagnosticsStatus === 'Running member-name diagnostics…'}>
+          <button className="ops-button ops-button-muted" onClick={diagnoseGroupMembers} disabled={!authenticated || !selectedGroup || busy || memberDiagnosticsStatus === 'Running member-name diagnostics…'}>
             <Activity size={14}/> Diagnose member names
           </button>
         </div>
@@ -1279,7 +1287,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           <input value={singleNickname} maxLength={80} onChange={e => setSingleNickname(e.target.value)} placeholder="Nickname for selected member" />
         </label>
         <div className="ops-button-row">
-          <button className="ops-button" onClick={runSingleSetNN} disabled={busy || !dashboardKey || !selectedGroup || !singleNicknameTargetId || !singleNickname.trim()}><Check size={14}/> Set this member</button>
+          <button className="ops-button" onClick={runSingleSetNN} disabled={busy || !authenticated || !selectedGroup || !singleNicknameTargetId || !singleNickname.trim()}><Check size={14}/> Set this member</button>
         </div>
         <p className="ops-footnote" role="status">{singleNicknameStatus}</p>
       </Panel>}
@@ -1300,7 +1308,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           </select>
         </label>
         <div className="ops-code-preview"><span>COMMAND</span><code>{command}</code></div>
-        <button className="ops-button" onClick={executeCommand} disabled={busy || !dashboardKey || !selectedGroup}><Play size={14}/> Execute command</button>
+        <button className="ops-button" onClick={executeCommand} disabled={busy || !authenticated || !selectedGroup}><Play size={14}/> Execute command</button>
         <p className="ops-footnote">{commandStatus}</p>
       </Panel>
 
@@ -1313,7 +1321,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
           selectedGroup={selectedGroup}
           onSelect={setSelectedGroup}
           busy={busy}
-          locked={!dashboardKey}
+          locked={!authenticated}
           onToggle={toggleGroupSetting}
           members={groupMembers}
           selectedTargetId={selectedTargetId}
@@ -1341,19 +1349,19 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
               dashboardKey={dashboardKey}
               threadId={group.thread_id}
               members={groupMembers}
-              disabled={busy || !dashboardKey}
+              disabled={busy || !authenticated}
               onComplete={message => { recordAudit(message); setGroupStatus(message); }}
             />
             <AntiSpamCard
               threadId={group.thread_id}
-              disabled={busy || !dashboardKey}
+              disabled={busy || !authenticated}
               request={request}
               acc={acc}
             />
             <GroupProfileCard
               threadId={group.thread_id}
               groupName={group.name}
-              disabled={busy || !dashboardKey}
+              disabled={busy || !authenticated}
               request={request}
               acc={acc}
               onUpdated={result => {
@@ -1404,7 +1412,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
             {['😆','😂','🤣','😭','💀','❤️','🔥','👍','😮','😢','😡'].map(emoji => <option key={emoji} value={emoji}>{emoji}</option>)}
           </select>
         </label>
-        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!dashboardKey || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
+        <div className="ops-button-row"><button className="ops-button" onClick={saveReactionConfig} disabled={!authenticated || !API_URL}><Save size={14}/>{reactionSaved ? 'Saved' : 'Save reaction'}</button></div>
         <p className="ops-footnote">{reactionSyncStatus}</p>
       </Panel>
 
@@ -1532,7 +1540,7 @@ export default function OperationsHub({ dashboardKey, events = [] }: { dashboard
       threadId={chatFor.thread_id}
       groupName={chatFor.name}
       memberCount={chatFor.participant_count}
-      disabled={!dashboardKey}
+      disabled={!authenticated}
       request={request}
       onClose={() => setChatFor(null)}
     />}
