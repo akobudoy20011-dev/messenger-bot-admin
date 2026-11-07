@@ -64,10 +64,10 @@ function readCookie(name: string) {
   try { return decodeURIComponent(item.slice(name.length + 1)); } catch { return ''; }
 }
 
-async function eclipseAccessApi(path: string, method = 'GET', body?: unknown) {
+async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, extraHeaders: Record<string, string> = {}) {
   if (!ECLIPSE_API_URL) throw new Error('VITE_ECLIPSE_API_URL is not configured.');
   const csrf = readCookie('eclipse_dashboard_csrf');
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders };
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${ECLIPSE_API_URL}${path}`, {
     method,
