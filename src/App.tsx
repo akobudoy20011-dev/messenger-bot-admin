@@ -836,7 +836,6 @@ export default function App() {
     sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
     setDashboardKey('');
     setAccessAccount(null);
-    setAccessAccount(null);
     setApiReady(false);
     setSnapshot(null);
     setRuntime(null);
@@ -1233,7 +1232,7 @@ return (
             {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
             {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
             <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
-              {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : 'SIGN IN'} <ChevronRight size={16} />
+              {accessBusy ? 'PLEASE WAIT…' : 'UNLOCK DASHBOARD'} <ChevronRight size={16} />
             </button>
             <div className="deadpool-mini-links">
               <span>SHARED KEY AUTHENTICATION</span><span>ORIGIN RESTRICTED</span><span>SECURE ACCESS</span>
