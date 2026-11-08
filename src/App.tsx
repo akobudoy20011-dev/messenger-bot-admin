@@ -747,15 +747,13 @@ export default function App() {
     try {
       if (accessMode === 'login') {
         const data = await eclipseAccessApi('/api/access/login', 'POST', { passkey: accessPasskey });
-        let verifiedAccount = data.account as AccessAccount;
-        try {
-          const session = await eclipseAccessApi('/api/access/me');
-          if (!session.account || session.account.status !== 'active') throw new Error('The sign-in response was received, but the owner session could not be verified.');
-          verifiedAccount = session.account as AccessAccount;
-        } catch {
-          throw new Error('Passkey accepted, but the browser did not retain a valid ECLIPSE session. Check cross-site cookie settings and try again.');
+        // The login endpoint has already authenticated the Passkey and issued
+        // the session. Do not make sign-in depend on a second /me round-trip.
+        // The in-memory Bearer token is used for subsequent dashboard requests.
+        if (!data.account || data.account.status !== 'active') {
+          throw new Error('The backend did not return an active ECLIPSE account.');
         }
-        setAccessAccount(verifiedAccount);
+        setAccessAccount(data.account as AccessAccount);
         setDashboardKey('');
         sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
         setAccessPasskey('');
