@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { BotState, DashboardEvent, DashboardRuntime, DashboardSnapshot } from '@/types';
 import type { GalaxyNodeId } from '@/components/GalaxyCanvas';
+import InstallAppCard from '@/components/InstallAppCard';
 
 type Props = {
   state: BotState;
