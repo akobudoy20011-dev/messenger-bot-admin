@@ -115,8 +115,11 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
   if (!response.ok) {
     if (response.status === 401 && !key) {
       try {
+        const sessionHeaders: Record<string, string> = {};
+        if (eclipseSessionToken) sessionHeaders.Authorization = `Bearer ${eclipseSessionToken}`;
         const sessionResponse = await fetch('/api/access/me', {
           method: 'GET',
+          headers: sessionHeaders,
           credentials: 'include',
           cache: 'no-store',
         });
