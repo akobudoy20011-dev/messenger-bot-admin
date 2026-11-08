@@ -114,7 +114,7 @@ async function eclipseApi(path: string, method = 'GET', _dashboardKey = '', body
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && !key) {
+    if (response.status === 401) {
       try {
         const sessionHeaders: Record<string, string> = {};
         if (eclipseSessionToken) sessionHeaders.Authorization = `Bearer ${eclipseSessionToken}`;
