@@ -96,11 +96,12 @@ async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, ex
   return payload;
 }
 
-async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
-  const key = dashboardKey || sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || '';
+async function eclipseApi(path: string, method = 'GET', _dashboardKey = '', body?: unknown) {
+  // Normal dashboard traffic always uses the individual account session.
+  // The shared Dashboard API Key is only sent by the explicit owner bootstrap
+  // request in eclipseAccessApi; it must never authorize runtime bot routes.
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (key) headers['X-ECLIPSE-DASHBOARD-KEY'] = key;
-  else if (eclipseSessionToken) headers.Authorization = `Bearer ${eclipseSessionToken}`;
+  if (eclipseSessionToken) headers.Authorization = `Bearer ${eclipseSessionToken}`;
   const csrf = readCookie('eclipse_dashboard_csrf') || eclipseCsrfToken;
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
   const response = await fetch(`${path}`, {
@@ -653,9 +654,13 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
-  const [dashboardKey, setDashboardKey] = useState(
-    () => sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''
-  );
+  const [dashboardKey, setDashboardKey] = useState('');
+
+  useEffect(() => {
+    // Purge the legacy shared key from older browser sessions. It is no longer
+    // an accepted credential for normal dashboard requests.
+    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+  }, []);
   const [accessAccount, setAccessAccount] = useState<AccessAccount | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [accessMode, setAccessMode] = useState<'login' | 'redeem' | 'bootstrap'>('login');
