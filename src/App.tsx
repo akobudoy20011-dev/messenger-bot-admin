@@ -96,14 +96,11 @@ async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, ex
   return payload;
 }
 
-async function eclipseApi(path: string, method = 'GET', _dashboardKey = '', body?: unknown) {
-  // Normal dashboard traffic always uses the individual account session.
-  // The shared Dashboard API Key is only sent by the explicit owner bootstrap
-  // request in eclipseAccessApi; it must never authorize runtime bot routes.
+async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?: unknown) {
+  // Original owner access: the shared key is retained only for this browser
+  // tab's session and sent on every protected dashboard API request.
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  if (eclipseSessionToken) headers.Authorization = `Bearer ${eclipseSessionToken}`;
-  const csrf = readCookie('eclipse_dashboard_csrf') || eclipseCsrfToken;
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
+  if (dashboardKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = dashboardKey;
   const response = await fetch(`${path}`, {
     method,
     headers,
@@ -114,22 +111,8 @@ async function eclipseApi(path: string, method = 'GET', _dashboardKey = '', body
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401) {
-      try {
-        const sessionHeaders: Record<string, string> = {};
-        if (eclipseSessionToken) sessionHeaders.Authorization = `Bearer ${eclipseSessionToken}`;
-        const sessionResponse = await fetch('/api/access/me', {
-          method: 'GET',
-          headers: sessionHeaders,
-          credentials: 'include',
-          cache: 'no-store',
-        });
-        if (sessionResponse.status === 401) window.dispatchEvent(new Event('eclipse-access-expired'));
-      } catch {
-        // A transient network failure is not proof that the session was revoked.
-      }
-    }
-    if (response.status === 404) throw new Error('This route is missing on the deployed bot. Check that the backend access feature is deployed.');
+    if (response.status === 401) throw new Error('Dashboard API Key is incorrect or no longer valid.');
+    if (response.status === 404) throw new Error('This dashboard route is missing on the bot API.');
     throw new Error(String(payload.error || `ECLIPSE API returned ${response.status}`));
   }
   return payload;
@@ -654,15 +637,12 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
-  const [dashboardKey, setDashboardKey] = useState('');
+  const [dashboardKey, setDashboardKey] = useState(() => {
+    try { return sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''; } catch { return ''; }
+  });
 
-  useEffect(() => {
-    // Purge the legacy shared key from older browser sessions. It is no longer
-    // an accepted credential for normal dashboard requests.
-    sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
-  }, []);
   const [accessAccount, setAccessAccount] = useState<AccessAccount | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
+  const [authChecked, setAuthChecked] = useState(true);
   const [accessMode, setAccessMode] = useState<'login' | 'redeem' | 'bootstrap'>('login');
   const [accessEmail, setAccessEmail] = useState('');
   const [accessPassword, setAccessPassword] = useState('');
@@ -701,16 +681,8 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(true);
 
   useEffect(() => {
-    let cancelled = false;
-    void eclipseAccessApi('/api/access/me')
-      .then((data) => {
-        if (!cancelled && data.account?.status === 'active') setAccessAccount(data.account as AccessAccount);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (!cancelled) setAuthChecked(true);
-      });
-    return () => { cancelled = true; };
+    // Shared-key login does not depend on cookies, Passkeys, or account sessions.
+    setAuthChecked(true);
   }, []);
 
   useEffect(() => {
@@ -754,18 +726,14 @@ export default function App() {
     setAccessNotice('');
     try {
       if (accessMode === 'login') {
-        const data = await eclipseAccessApi('/api/access/login', 'POST', { passkey: accessPasskey });
-        // The login endpoint has already authenticated the Passkey and issued
-        // the session. Do not make sign-in depend on a second /me round-trip.
-        // The in-memory Bearer token is used for subsequent dashboard requests.
-        if (!data.account || data.account.status !== 'active') {
-          throw new Error('The backend did not return an active ECLIPSE account.');
-        }
-        setAccessAccount(data.account as AccessAccount);
-        setDashboardKey('');
-        sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
+        const key = accessPasskey.trim();
+        if (!key) throw new Error('Enter your Dashboard API Key.');
+        sessionStorage.setItem(DASHBOARD_KEY_STORAGE, key);
+        setDashboardKey(key);
+        setAccessAccount(null);
         setAccessPasskey('');
         setLoading(true);
+        setApiError(null);
       } else if (accessMode === 'redeem') {
         const redeemed = await eclipseAccessApi('/api/access/invitations/redeem', 'POST', { token: inviteToken.trim(), passkey: accessPasskey });
         setAccessMode('login');
@@ -865,13 +833,9 @@ export default function App() {
   };
 
   const lockDashboard = async () => {
-    if (accessAccount) {
-      try { await eclipseAccessApi('/api/access/logout', 'POST', {}); } catch { /* Local lock still clears the view. */ }
-    }
-    eclipseSessionToken = '';
-    eclipseCsrfToken = '';
     sessionStorage.removeItem(DASHBOARD_KEY_STORAGE);
     setDashboardKey('');
+    setAccessAccount(null);
     setAccessAccount(null);
     setApiReady(false);
     setSnapshot(null);
@@ -1263,23 +1227,16 @@ return (
         <section className="deadpool-login">
           <div className="deadpool-login-card">
             <p className="deadpool-eyebrow">ECLIPSE PRIVATE ACCESS</p>
-            <h1>{accessMode === 'redeem' ? 'Join the circle.' : accessMode === 'bootstrap' ? 'Set up owner access.' : 'Welcome back.'}</h1>
-            <p>{accessMode === 'redeem' ? 'Use the one-time invitation shared with you to create your personal account.' : accessMode === 'bootstrap' ? 'Enter your Passkey and the existing Dashboard API Key to initialize owner access.' : 'Sign in using your Passkey.'}</p>
-            {accessMode === 'redeem' && <input className="deadpool-input mt-3" placeholder="Invitation token" autoComplete="off" value={inviteToken} onChange={(event) => setInviteToken(event.target.value)} />}
-            {(accessMode === 'login' || accessMode === 'bootstrap' || accessMode === 'redeem') && <input className="deadpool-input mt-3" type="password" autoComplete="off" placeholder="Passkey (9+ characters)" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
-            {accessMode === 'bootstrap' && <input className="deadpool-input" type="password" autoComplete="off" placeholder="Dashboard API Key" value={bootstrapDashboardKey} onChange={(event) => setBootstrapDashboardKey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />}
+            <h1>Welcome back.</h1>
+            <p>Enter your Dashboard API Key to access ECLIPSE.</p>
+            <input className="deadpool-input mt-3" type="password" autoComplete="current-password" placeholder="Dashboard API Key" value={accessPasskey} onChange={(event) => setAccessPasskey(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') void submitAccessForm(); }} />
             {accessError && <p role="alert" className="mt-3 text-xs text-rose-300">{accessError}</p>}
             {accessNotice && <p role="status" className="mt-3 text-xs text-emerald-300">{accessNotice}</p>}
             <button className="deadpool-button mt-4 w-full justify-center" disabled={accessBusy} onClick={() => void submitAccessForm()}>
               {accessBusy ? 'PLEASE WAIT…' : accessMode === 'redeem' ? 'CREATE ACCOUNT' : accessMode === 'bootstrap' ? 'INITIALIZE OWNER' : 'SIGN IN'} <ChevronRight size={16} />
             </button>
-            <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[10px] text-white/45">
-              {accessMode !== 'login' && <button onClick={() => { setAccessMode('login'); setAccessError(''); }}>Sign in</button>}
-              {accessMode !== 'redeem' && <button onClick={() => { setAccessMode('redeem'); setAccessError(''); }}>Redeem invitation</button>}
-              {accessMode !== 'bootstrap' && <button onClick={() => { setAccessMode('bootstrap'); setAccessError(''); }}>First-time owner setup</button>}
-            </div>
             <div className="deadpool-mini-links">
-              <span>PRIVATE ACCOUNTS</span><span>ROLE-BASED ACCESS</span><span>SECURE SESSION</span>
+              <span>SHARED KEY AUTHENTICATION</span><span>ORIGIN RESTRICTED</span><span>SECURE ACCESS</span>
             </div>
           </div>
         </section>
