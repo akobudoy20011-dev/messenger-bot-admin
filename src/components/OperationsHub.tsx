@@ -16,7 +16,7 @@ import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import './OperationsHubHealth.css';
 
-type Appearance = { overlay: number; accent: string; glass: number; compact: boolean };
+type Appearance = { theme: 'eclipse' | 'gold' | 'nebula' | 'custom'; background: string; overlay: number; accent: string; glass: number; compact: boolean };
 type Group = { thread_id: string; name: string; participant_count: number; last_seen_at: string | null; bot_enabled?: boolean; roast_enabled?: boolean; slash_pool_enabled?: boolean; fun_enabled?: boolean; target_user_id?: string | null; target_name?: string | null; bang_enabled?: boolean; jaiden_interval_seconds?: number; jaiden_cooldown_mode?: 'extend' | 'queue' | 'ignore'; jaiden_reply_mode?: 'always' | 'random'; jaiden_typing_enabled?: boolean; target_set_at?: string | null; archived?: boolean; left?: boolean };
 type GroupMember = { user_id: string; name: string };
 type Job = { status: string; nickname?: string; interval_seconds?: number; started_at?: string; finished_at?: string; error?: string | null };
@@ -71,7 +71,12 @@ type LiveHealth = {
 const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
 const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
-const defaults: Appearance = { overlay: 76, accent: '#e8e8e8', glass: 78, compact: false };
+const defaults: Appearance = { theme: 'eclipse', background: '#050509', overlay: 76, accent: '#a994c7', glass: 78, compact: false };
+const THEME_PRESETS = [
+  { id: 'eclipse' as const, name: 'Eclipse Dark', background: '#050509', accent: '#a994c7', description: 'The original deep-black ECLIPSE look.' },
+  { id: 'gold' as const, name: 'Obsidian Gold', background: '#090909', accent: '#c9a45c', description: 'Black surfaces with warm gold accents.' },
+  { id: 'nebula' as const, name: 'Nebula', background: '#100d1c', accent: '#9b86e8', description: 'Deep violet with a soft cosmic accent.' },
+];
 
 function readAppearance(): Appearance {
   try {
@@ -268,10 +273,10 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
   const [singleNicknameStatus, setSingleNicknameStatus] = useState('Choose a group and one member to change only that member’s nickname.');
   const [command, setCommand] = useState('!help');
   const [appearance, setAppearance] = useState<Appearance>(readAppearance);
+  const [appearanceReady, setAppearanceReady] = useState(false);
   const [reactionConfig, setReactionConfig] = useState({ owner_messages: true, eclipse_messages: true, reaction: '😆' });
   const [reactionSaved, setReactionSaved] = useState(false);
   const [reactionSyncStatus, setReactionSyncStatus] = useState('Loading reaction engine settings…');
-  const [saved, setSaved] = useState(false);
   const [appearanceSyncStatus, setAppearanceSyncStatus] = useState('Appearance is saved in this browser.');
   const [auditRows, setAuditRows] = useState<AuditRow[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -677,6 +682,9 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
     document.documentElement.style.setProperty('--ops-glass', String(appearance.glass / 100));
     document.documentElement.style.setProperty('--ops-accent', appearance.accent);
+    document.documentElement.style.setProperty('--eclipse-canvas', appearance.background);
+    document.documentElement.style.setProperty('--eclipse-lilac', appearance.accent);
+    document.body.style.backgroundColor = appearance.background;
     document.documentElement.classList.toggle('ops-compact', appearance.compact);
   }, [appearance]);
 
@@ -837,7 +845,8 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
 
   useEffect(() => {
     if (!authenticated || !API_URL) {
-      setAppearanceSyncStatus('Saved in this browser. Connect the bot API to sync across devices.');
+      setAppearanceSyncStatus('Changes save automatically in this browser. Connect the bot API to sync across devices.');
+      setAppearanceReady(true);
       return;
     }
     let cancelled = false;
@@ -851,11 +860,37 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       } else {
         setAppearanceSyncStatus('No server preferences saved yet; browser preferences are active.');
       }
+      setAppearanceReady(true);
     }).catch(error => {
-      if (!cancelled) setAppearanceSyncStatus(error instanceof Error ? 'Saved in this browser; sync failed: ' + error.message : 'Saved in this browser; sync failed.');
+      if (!cancelled) {
+        setAppearanceSyncStatus(error instanceof Error ? 'Browser copy active; database sync unavailable: ' + error.message : 'Browser copy active; database sync unavailable.');
+        setAppearanceReady(true);
+      }
     });
     return () => { cancelled = true; };
   }, [dashboardKey, request]);
+
+  useEffect(() => {
+    if (!appearanceReady) return;
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
+      } catch {
+        setAppearanceSyncStatus('Theme is active, but browser storage is unavailable.');
+        return;
+      }
+      if (!authenticated || !API_URL) {
+        setAppearanceSyncStatus('Theme saved in this browser. Connect the bot API to sync across devices.');
+        return;
+      }
+      void request('/api/dashboard/preferences/appearance', 'PUT', { appearance }).then(() => {
+        setAppearanceSyncStatus('Theme saved in this browser and synced to the bot database.');
+      }).catch(error => {
+        setAppearanceSyncStatus('Theme saved in this browser; database sync failed: ' + (error instanceof Error ? error.message : 'unknown error'));
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [appearance, appearanceReady, authenticated, request]);
 
   const preview = useMemo(() => '.setnn ' + interval + ' ' + nickname.trim(), [interval, nickname]);
   const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
@@ -872,26 +907,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     refreshAudit();
   };
 
-  const saveAppearance = async () => {
-    try {
-      localStorage.setItem(APPEARANCE_KEY, JSON.stringify(appearance));
-      recordAudit('Dashboard appearance preferences saved');
-      setSaved(true);
-      window.setTimeout(() => setSaved(false), 1800);
-      if (!authenticated || !API_URL) {
-        setAppearanceSyncStatus('Saved in this browser only; connect the bot API for cross-device sync.');
-        return;
-      }
-      try {
-        await request('/api/dashboard/preferences/appearance', 'PUT', { appearance });
-        setAppearanceSyncStatus('Saved to this browser and the bot database.');
-      } catch (error) {
-        setAppearanceSyncStatus(error instanceof Error ? 'Saved here, but sync failed: ' + error.message : 'Saved here, but sync failed.');
-      }
-    } catch {
-      setApiError('Browser storage is unavailable; appearance preferences could not be saved.');
-    }
-  };
+
 
   const refreshRemoveNNJob = useCallback(async () => {
     if (!selectedGroup || !authenticated || !API_URL) {
@@ -1417,13 +1433,33 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       </Panel>
 
       <Panel title="Appearance" eyebrow="PERSONALIZATION" icon={Palette}>
-        <p className="ops-copy">Adjust background shading, panel transparency, and accent color for this browser.</p>
-        <label className="ops-label">Background darkness <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
+        <p className="ops-copy">Choose a complete dashboard theme or build your own. Changes preview immediately and save automatically.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {THEME_PRESETS.map(theme => <button key={theme.id} type="button" aria-pressed={appearance.theme === theme.id}
+            onClick={() => setAppearance(p => ({ ...p, theme: theme.id, background: theme.background, accent: theme.accent }))}
+            className="rounded-xl border p-3 text-left transition"
+            style={{ borderColor: appearance.theme === theme.id ? theme.accent : 'var(--eclipse-border-strong)', background: theme.background, color: '#f4eff8', boxShadow: appearance.theme === theme.id ? '0 0 0 1px ' + theme.accent : 'none' }}>
+            <span className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">{theme.name}</strong>{appearance.theme === theme.id && <Check size={15}/>}</span>
+            <span className="block text-xs opacity-70">{theme.description}</span>
+            <span className="mt-3 flex gap-1"><i className="h-2 w-7 rounded-full" style={{background:theme.accent}}/><i className="h-2 w-7 rounded-full" style={{background:'#ffffff55'}}/><i className="h-2 w-7 rounded-full" style={{background:'#ffffff22'}}/></span>
+          </button>)}
+          <button type="button" aria-pressed={appearance.theme === 'custom'} onClick={() => setAppearance(p => ({ ...p, theme: 'custom' }))}
+            className="rounded-xl border p-3 text-left transition"
+            style={{ borderColor: appearance.theme === 'custom' ? appearance.accent : 'var(--eclipse-border-strong)', background: appearance.background, color: '#f4eff8', boxShadow: appearance.theme === 'custom' ? '0 0 0 1px ' + appearance.accent : 'none' }}>
+            <span className="mb-2 flex items-center justify-between gap-2"><strong className="text-sm">Custom theme</strong>{appearance.theme === 'custom' && <Check size={15}/>}</span>
+            <span className="block text-xs opacity-70">Pick your own background and accent colors.</span>
+            <span className="mt-3 flex gap-1"><i className="h-2 w-7 rounded-full" style={{background:appearance.background}}/><i className="h-2 w-7 rounded-full" style={{background:appearance.accent}}/></span>
+          </button>
+        </div>
+        {appearance.theme === 'custom' && <>
+          <label className="ops-label">Background color<div className="ops-color-row"><input type="color" value={appearance.background} onChange={e => setAppearance(p => ({...p, background:e.target.value}))}/><code>{appearance.background}</code></div></label>
+          <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
+        </>}
+        <label className="ops-label">Background shading <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
-        <label className="ops-label">Accent color<div className="ops-color-row"><input type="color" value={appearance.accent} onChange={e => setAppearance(p => ({...p, accent:e.target.value}))}/><code>{appearance.accent}</code></div></label>
         <label className="ops-check"><input type="checkbox" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
-        <div className="ops-button-row"><button className="ops-button" onClick={saveAppearance}><Save size={14}/>{saved ? 'Saved' : 'Save appearance'}</button><button className="ops-button ops-button-muted" onClick={() => setAppearance(defaults)}><RotateCcw size={13}/> Reset</button></div>
-        <p className="ops-footnote">{appearanceSyncStatus}</p>
+        <div className="ops-button-row"><button className="ops-button ops-button-muted" onClick={() => setAppearance(defaults)}><RotateCcw size={13}/> Reset to Eclipse Dark</button></div>
+        <p className="ops-footnote" role="status">{appearanceSyncStatus}</p>
       </Panel>
 
       </div>
