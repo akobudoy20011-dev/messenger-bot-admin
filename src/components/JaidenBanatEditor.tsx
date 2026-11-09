@@ -117,7 +117,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
 
   const addCustomInsultLines = () => {
     if (!settings) return;
-    const additions = customInsultLines.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    const additions = customInsultLines.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (!additions.length) return;
     const existing = settings.lines.insult;
     const unique = additions.filter((line, index) => line.length <= 300 && !existing.includes(line) && additions.indexOf(line) === index);
@@ -220,7 +220,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
       {activeCategory === 'insult' && <div style={{marginTop:14,padding:13,border:'1px solid rgba(201,164,92,.25)',borderRadius:10,background:'rgba(201,164,92,.045)'}}>
         <p className="ops-eyebrow">CUSTOM INSULT LINES</p>
         <p className="ops-footnote" style={{marginTop:4}}>Type one custom line per row. You can paste several at once. These are added to the Insult category above.</p>
-        <textarea value={customInsultLines} onChange={event => setCustomInsultLines(event.target.value)} rows={4} maxLength={12000} placeholder={'Write your own insult lines here…\\nOne line per row'}
+        <textarea value={customInsultLines} onChange={event => setCustomInsultLines(event.target.value)} rows={4} maxLength={12000} placeholder={'Write your own insult lines here…\nOne line per row'}
           style={{width:'100%',boxSizing:'border-box',marginTop:9,resize:'vertical',padding:'11px 12px',borderRadius:8,border:'1px solid rgba(255,255,255,.12)',background:'rgba(0,0,0,.25)',color:'#e8eaf0',fontSize:12,lineHeight:1.6}} />
         <div style={{display:'flex',justifyContent:'flex-end',marginTop:8}}><button type="button" className="ops-button" onClick={addCustomInsultLines} disabled={!customInsultLines.trim() || currentLines.length >= 200}><Plus size={14}/> Add custom insults</button></div>
       </div>}
