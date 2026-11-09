@@ -40,6 +40,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
   const [defaults, setDefaults] = useState<Record<Category, string[]> | null>(null);
   const [activeCategory, setActiveCategory] = useState<Category>('general');
   const [newLine, setNewLine] = useState('');
+  const [customInsultLines, setCustomInsultLines] = useState('');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -112,6 +113,19 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
       : current);
     setNewLine('');
     setStatus('Line added to the draft. Save changes to apply it to the bot.');
+  };
+
+  const addCustomInsultLines = () => {
+    if (!settings) return;
+    const additions = customInsultLines.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    if (!additions.length) return;
+    const existing = settings.lines.insult;
+    const unique = additions.filter((line, index) => line.length <= 300 && !existing.includes(line) && additions.indexOf(line) === index);
+    const next = [...existing, ...unique].slice(0, 200);
+    const added = next.length - existing.length;
+    setSettings(current => current ? { ...current, lines: { ...current.lines, insult: next } } : current);
+    setCustomInsultLines('');
+    setStatus(added ? `${added} custom insult line(s) added to the draft. Save changes to apply them.` : 'No new lines added. Check for duplicates, blank lines, or the 200-line limit.');
   };
 
   const save = async () => {
@@ -202,6 +216,14 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
           <button type="button" className="ops-button ops-button-muted" onClick={() => void restoreAll()} disabled={saving || loading}><RotateCcw size={13}/> Restore all defaults</button>
         </div>
       </div>
+
+      {activeCategory === 'insult' && <div style={{marginTop:14,padding:13,border:'1px solid rgba(201,164,92,.25)',borderRadius:10,background:'rgba(201,164,92,.045)'}}>
+        <p className="ops-eyebrow">CUSTOM INSULT LINES</p>
+        <p className="ops-footnote" style={{marginTop:4}}>Type one custom line per row. You can paste several at once. These are added to the Insult category above.</p>
+        <textarea value={customInsultLines} onChange={event => setCustomInsultLines(event.target.value)} rows={4} maxLength={12000} placeholder={'Write your own insult lines here…\\nOne line per row'}
+          style={{width:'100%',boxSizing:'border-box',marginTop:9,resize:'vertical',padding:'11px 12px',borderRadius:8,border:'1px solid rgba(255,255,255,.12)',background:'rgba(0,0,0,.25)',color:'#e8eaf0',fontSize:12,lineHeight:1.6}} />
+        <div style={{display:'flex',justifyContent:'flex-end',marginTop:8}}><button type="button" className="ops-button" onClick={addCustomInsultLines} disabled={!customInsultLines.trim() || currentLines.length >= 200}><Plus size={14}/> Add custom insults</button></div>
+      </div>}
 
       <div style={{marginTop:12,display:'grid',gap:7}}>
         {visibleLines.map(({line,index}) => <div key={index} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:7,alignItems:'center'}}>
