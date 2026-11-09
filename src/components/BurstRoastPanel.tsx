@@ -121,7 +121,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       {!groups.length && <p className="ops-footnote">No groups loaded. Check the bot connection, then refresh.</p>}
     </div>
     <label className="ops-label">Spam mode
-      <select value={settings.content_mode} onChange={e => setSettings(current => ({ ...current, content_mode: e.target.value === 'dogmode' ? 'dogmode' : 'normal' }))}>
+      <select value={settings.content_mode} onChange={e => setSettings(current => ({ ...current, content_mode: e.target.value === 'dogmode' || e.target.value === 'custom' ? e.target.value : 'normal' }))}>
         <option value="normal">Normal Spam — random 100 banat lines</option>
         <option value="dogmode">Dogmode Spam — random 200 banat lines</option>
         <option value="custom">Custom Text — exact message</option>
