@@ -257,92 +257,6 @@ function JaidenRecordsOverview({ request, enabled }: {
 }
 
 
-type JaidenBanatCategory = 'general' | 'insult' | 'laugh' | 'command' | 'boast' | 'slow';
-const JAIDEN_BANAT_CATEGORIES: Array<{ id: JaidenBanatCategory; label: string }> = [
-  { id: 'general', label: 'General' },
-  { id: 'insult', label: 'Insult' },
-  { id: 'laugh', label: 'Laugh' },
-  { id: 'command', label: 'Command' },
-  { id: 'boast', label: 'Boast' },
-  { id: 'slow', label: 'Slow' },
-];
-
-function JaidenNewBanatSelector({ request, enabled }: {
-  request: (path: string, method?: string, body?: unknown) => Promise<any>;
-  enabled: boolean;
-}) {
-  const [lines, setLines] = useState<Record<JaidenBanatCategory, string[]>>({
-    general: [], insult: [], laugh: [], command: [], boast: [], slow: [],
-  });
-  const [selected, setSelected] = useState<Record<JaidenBanatCategory, boolean>>({
-    general: true, insult: true, laugh: true, command: true, boast: true, slow: true,
-  });
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState('Choose which New Banat categories Jaiden may use.');
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    setLoading(true);
-    void request('/api/dashboard/jaiden-auto-target/personality').then(payload => {
-      if (cancelled) return;
-      const nextLines = {} as Record<JaidenBanatCategory, string[]>;
-      const nextSelected = {} as Record<JaidenBanatCategory, boolean>;
-      for (const category of JAIDEN_BANAT_CATEGORIES) {
-        nextLines[category.id] = Array.isArray(payload.settings?.lines?.[category.id])
-          ? payload.settings.lines[category.id].map((line: unknown) => String(line))
-          : [];
-        nextSelected[category.id] = payload.settings?.enabledCategories?.[category.id] !== false;
-      }
-      setLines(nextLines);
-      setSelected(nextSelected);
-      setStatus('Category choices loaded from Neon.');
-    }).catch(error => {
-      if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load New Banat categories.');
-    }).finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [enabled, request]);
-  const toggle = (category: JaidenBanatCategory, checked: boolean) => {
-    setSelected(current => ({ ...current, [category]: checked }));
-  };
-  const save = async () => {
-    if (saving) return;
-    if (!Object.values(selected).some(Boolean)) {
-      setStatus('Select at least one category.');
-      return;
-    }
-    setSaving(true);
-    setStatus('Saving category selection…');
-    try {
-      const payload = await request('/api/dashboard/jaiden-auto-target/personality', 'PUT', {
-        lines,
-        enabledCategories: selected,
-      });
-      const saved = payload.settings?.enabledCategories;
-      if (saved) setSelected(Object.fromEntries(JAIDEN_BANAT_CATEGORIES.map(({ id }) => [id, saved[id] !== false])) as Record<JaidenBanatCategory, boolean>);
-      setStatus('Saved. Jaiden will only use the selected New Banat categories.');
-    } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not save category selection.');
-    } finally {
-      setSaving(false);
-    }
-  };
-  const selectedCount = Object.values(selected).filter(Boolean).length;
-  return <div style={{ marginTop: 12, padding: 13, border: '1px solid rgba(201,164,92,.24)', borderRadius: 10, background: 'rgba(201,164,92,.045)' }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-      <div><p className="ops-eyebrow">NEW BANAT LINES</p><p className="ops-footnote">Choose which categories can be used · {selectedCount}/6 selected</p></div>
-      <button type="button" className="ops-button ops-button-muted" onClick={() => void save()} disabled={loading || saving || !enabled}>{saving ? 'Saving…' : 'Save categories'}</button>
-    </div>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 7, marginTop: 10 }}>
-      {JAIDEN_BANAT_CATEGORIES.map(category => <label key={category.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '9px 10px', border: '1px solid rgba(255,255,255,.08)', borderRadius: 8, background: selected[category.id] ? 'rgba(201,164,92,.09)' : 'rgba(255,255,255,.02)', color: '#d7d9df', fontSize: 11 }}>
-        <input type="checkbox" checked={selected[category.id]} disabled={loading || saving || !enabled} onChange={event => toggle(category.id, event.target.checked)} />
-        <span>{category.label}<small style={{ display: 'block', color: '#858b98', marginTop: 2 }}>{lines[category.id].length} lines</small></span>
-      </label>)}
-    </div>
-    <p className="ops-footnote" role="status" style={{ marginTop: 9 }}>{loading ? 'Loading categories… ' : ''}{status}</p>
-  </div>;
-}
-
 export default function OperationsHub({ dashboardKey, authenticated = false, events = [] }: { dashboardKey: string; authenticated?: boolean; events?: LiveEvent[] }) {
   const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security'>('status');
   const [nickname, setNickname] = useState('akobudoy');
@@ -1242,8 +1156,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
               <input type="checkbox" checked={value} disabled={!personalityEnabled && !newBanatEnabled && id !== "personality" && id !== "newBanat"} onChange={event => setter(event.target.checked)} />
             </label>
           ))}
-          <JaidenNewBanatSelector request={request} enabled={activeTab === 'jaiden' && authenticated} />
-          <p className="ops-footnote">New Banat Lines take priority while enabled. Turn off original Jaiden Banat lines to use only your selected New Banat categories. The 1–100 sequence timing is unchanged.</p>
+          <p className="ops-footnote">New Banat Lines use the enabled categories in the editor below. Turn off original Jaiden Banat lines to use only your New Banat Lines. The 1–100 sequence timing is unchanged.</p>
           <button type="button" className="ops-button" style={{marginTop:8}} onClick={() => void saveCountdownSettings()} disabled={countdownSettingsBusy || !authenticated}><Save size={14}/> Save personality controls</button>
         </div>
         <p className="ops-copy">Customize the message sent after the 1–100 countdown finishes. Changes are stored on the bot and survive dashboard refreshes and bot restarts.</p>
