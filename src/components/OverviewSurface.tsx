@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { BotState, DashboardEvent, DashboardRuntime, DashboardSnapshot } from '@/types';
 import type { GalaxyNodeId } from '@/components/GalaxyCanvas';
+import InstallAppCard from '@/components/InstallAppCard';
 
 type Props = {
   state: BotState;
@@ -191,7 +192,9 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
   const latestFailed = failedValues.length ? failedValues[failedValues.length - 1] : numeric(traffic.totalFailed);
 
   return (
-    <section className="command-surface mb-4 overflow-hidden" aria-label="Operational overview">
+    <>
+      <InstallAppCard />
+      <section className="command-surface mb-4 overflow-hidden" aria-label="Operational overview">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-[9px] uppercase tracking-[.22em] text-white/35">OPERATIONS / OVERVIEW</p>
@@ -411,6 +414,7 @@ export default function OverviewSurface({ state, runtime, snapshot, apiReady, ev
           </div>
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }
