@@ -210,7 +210,21 @@ export default function PMCenter({ request }: Props) {
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="space-y-4 rounded-2xl border border-white/10 bg-black/25 p-5">
               <div className="flex items-center gap-2 text-sm font-semibold text-white"><Swords size={17}/> Start a PM Battle</div>
-              <p className="text-xs leading-relaxed text-white/45">Choose a GC member above, then start with one opening message. Replies are handled privately using the existing Banat pool with AI-assisted comebacks.</p>
+              <div className="space-y-3">
+                <label className="block text-xs text-white/55">Group chat
+                  <select value={groupId} onChange={event => void loadMembers(event.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-[#100d15] px-3 py-3 text-sm text-white">
+                    <option value="">Choose a group chat</option>
+                    {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count ?? '?'} members</option>)}
+                  </select>
+                </label>
+                <label className="block text-xs text-white/55">Target member
+                  <select value={memberId} onChange={event => setMemberId(event.target.value)} disabled={!groupId || loadingMembers} className="mt-1 w-full rounded-xl border border-white/10 bg-[#100d15] px-3 py-3 text-sm text-white disabled:opacity-40">
+                    <option value="">{loadingMembers ? 'Loading members…' : 'Choose one member'}</option>
+                    {members.map(member => <option key={member.user_id} value={member.user_id}>{member.name}{member.resolved ? '' : ' · name unresolved'}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="text-xs leading-relaxed text-white/45">The selected member is looked up from the GC. The exchange then continues privately using the existing Banat pool with AI-assisted comebacks.</p>
               <textarea value={openingMessage} onChange={event => setOpeningMessage(event.target.value)} maxLength={1200} rows={4} placeholder="Opening banat…" className="w-full resize-y rounded-xl border border-white/10 bg-[#100d15] px-3 py-3 text-sm text-white outline-none focus:border-violet-300/40"/>
               <div className="flex justify-between text-xs text-white/40"><span>One selected recipient</span><span>{openingMessage.length}/1200</span></div>
               <div className="rounded-xl border border-white/10 bg-white/[.03] p-3">
