@@ -83,6 +83,8 @@ export default function PMCenter({ request }: Props) {
     }
   }
 
+  // Load once when the page opens; the request prop is supplied inline by App.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void loadGroups(); }, []);
 
   useEffect(() => {
