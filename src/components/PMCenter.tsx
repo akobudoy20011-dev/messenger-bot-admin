@@ -4,7 +4,7 @@ import { MessageCircle, RefreshCw, Send, Users, Swords, Square } from 'lucide-re
 type Group = { thread_id: string; name: string; participant_count?: number };
 type Member = { user_id: string; name: string; resolved?: boolean };
 type Battle = { recipient_id: string; recipient_name: string; status: string; turns: number; max_turns: number; stop_reason?: string | null };
-type PmDiagnostics = { listener?: string; last_event_at?: string | null; last_sender_id?: string | null; last_stage?: string; last_error?: string | null; last_error_at?: string | null; last_message_id?: string | null; last_reaction_at?: string | null; active_battles?: number };
+type PmDiagnostics = { listener?: string; last_event_at?: string | null; last_sender_id?: string | null; last_stage?: string; last_error?: string | null; last_error_code?: string | null; last_error_at?: string | null; last_message_id?: string | null; last_reaction_at?: string | null; last_processing_delay_ms?: number | null; last_typing_started_at?: string | null; last_typing_stopped_at?: string | null; active_battles?: number };
 type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
 };
@@ -337,6 +337,10 @@ export default function PMCenter({ request }: Props) {
                 <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last event</p><p className="mt-1 text-white">{diagnostics.last_event_at ? new Date(diagnostics.last_event_at).toLocaleTimeString() : '—'}</p></div>
               </div>
               {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error{diagnostics.last_error_code ? ` (${diagnostics.last_error_code})` : ''}: {diagnostics.last_error}</p>}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Processing delay</p><p className="mt-1 text-white">{diagnostics.last_processing_delay_ms != null ? `${diagnostics.last_processing_delay_ms} ms` : '—'}</p></div>
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Typing lifecycle</p><p className="mt-1 text-white">{diagnostics.last_typing_started_at ? (diagnostics.last_typing_stopped_at ? 'Stopped' : 'Active') : 'Idle'}</p></div>
+              </div>
               <p className="break-all text-xs text-white/40">Last sender: {diagnostics.last_sender_id || '—'} · Last message ID: {diagnostics.last_message_id || '—'}</p>
             </div>
           </div>
