@@ -257,7 +257,7 @@ export default function PMCenter({ request }: Props) {
               ))}
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-white/40">The bot only replies after the selected person replies. A recipient can stop the exchange by messaging “stop”. Battles stop after 20 replies or 30 minutes of inactivity.</p>
+          <p className="text-xs leading-relaxed text-white/40">The bot only replies after the selected person replies. A recipient can stop the exchange by messaging “stop”. Battles stop after 20 replies or 30 minutes of inactivity, and active sessions clear when the bot restarts.</p>
         </div>
       )}
     </section>
