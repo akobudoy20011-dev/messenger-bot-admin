@@ -31,6 +31,7 @@ import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import SecurityPanel from '@/components/SecurityPanel';
+import PMCenter from '@/components/PMCenter';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
@@ -1090,7 +1091,7 @@ export default function App() {
 
   const navigateDashboardPage = (page: DashboardPage) => {
     if (accessAccount?.role === 'viewer' && !['overview', 'analytics'].includes(page)) return;
-    if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security'].includes(page)) return;
+    if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security', 'pm'].includes(page)) return;
     if (accessAccount?.role === 'viewer' && page === 'modules') return;
     setDashboardPage(page);
     if (page === 'overview') { setWorkspace('overview'); setActiveSection('overview'); }
@@ -1241,7 +1242,7 @@ return (
         </section>
       ) : (
         <section className="deadpool-dashboard">
-          {dashboardPage === 'security' ? <SecurityPanel /> : <>
+          {dashboardPage === 'pm' ? <PMCenter request={(path, method = 'GET', body) => eclipseApi(path, method, dashboardKey, body)} /> : dashboardPage === 'security' ? <SecurityPanel /> : <>
           {apiError && (
             <div className="deadpool-alert">
               <strong>Dashboard error</strong>
