@@ -170,6 +170,10 @@ export default function PMCenter({ request }: Props) {
       await loadBattles();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start PM Battle.');
+      // The backend records the precise send stage and safe error code.
+      // Refresh immediately so an opening-message failure is diagnosable
+      // without requiring the owner to navigate away or guess at the cause.
+      await loadDiagnostics();
     } finally {
       setStartingBattle(false);
     }
@@ -332,7 +336,7 @@ export default function PMCenter({ request }: Props) {
                 <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last stage</p><p className="mt-1 break-words text-white">{diagnostics.last_stage || 'Waiting'}</p></div>
                 <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last event</p><p className="mt-1 text-white">{diagnostics.last_event_at ? new Date(diagnostics.last_event_at).toLocaleTimeString() : '—'}</p></div>
               </div>
-              {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error: {diagnostics.last_error}</p>}
+              {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error{diagnostics.last_error_code ? ` (${diagnostics.last_error_code})` : ''}: {diagnostics.last_error}</p>}
               <p className="break-all text-xs text-white/40">Last sender: {diagnostics.last_sender_id || '—'} · Last message ID: {diagnostics.last_message_id || '—'}</p>
             </div>
           </div>
