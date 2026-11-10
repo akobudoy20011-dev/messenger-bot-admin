@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send } from 'lucide-react';
 import './ec.css';
 
-export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security';
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm';
 
 type Props = {
   page: DashboardPage;
@@ -16,6 +16,7 @@ type Props = {
 const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = [
   { id: 'overview', label: 'Overview', icon: Activity },
   { id: 'groups', label: 'Groups', icon: Users },
+  { id: 'pm', label: 'PM Center', icon: Send },
   { id: 'moderation', label: 'Moderation', icon: ShieldCheck },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'session', label: 'Session', icon: MessageSquare },
@@ -55,7 +56,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       </header>
       <main className="ec-content">{children}</main>
       <nav className="ec-mobile-nav" aria-label="Mobile navigation">
-        {visibleNav.filter(item => ['overview','groups','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+        {visibleNav.filter(item => ['overview','groups','pm','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
       </nav>
     </div>
   </div>;
