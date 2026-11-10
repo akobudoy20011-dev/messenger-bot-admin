@@ -4,6 +4,7 @@ import { MessageCircle, RefreshCw, Send, Users, Swords, Square } from 'lucide-re
 type Group = { thread_id: string; name: string; participant_count?: number };
 type Member = { user_id: string; name: string; resolved?: boolean };
 type Battle = { recipient_id: string; recipient_name: string; status: string; turns: number; max_turns: number; stop_reason?: string | null };
+type PmDiagnostics = { listener?: string; last_event_at?: string | null; last_sender_id?: string | null; last_stage?: string; last_error?: string | null; last_error_at?: string | null; last_message_id?: string | null; last_reaction_at?: string | null; active_battles?: number };
 type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
 };
@@ -26,6 +27,11 @@ export default function PMCenter({ request }: Props) {
   const [battles, setBattles] = useState<Battle[]>([]);
   const [loadingBattles, setLoadingBattles] = useState(false);
   const [startingBattle, setStartingBattle] = useState(false);
+  const [selfLaughEnabled, setSelfLaughEnabled] = useState(true);
+  const [selfLaughReaction, setSelfLaughReaction] = useState('😂');
+  const [savingBattleSettings, setSavingBattleSettings] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<PmDiagnostics>({});
+  const [loadingDiagnostics, setLoadingDiagnostics] = useState(false);
 
   const selectedGroup = useMemo(() => groups.find(group => group.thread_id === groupId), [groups, groupId]);
   const selectedMember = useMemo(() => members.find(member => member.user_id === memberId), [members, memberId]);
@@ -102,6 +108,50 @@ export default function PMCenter({ request }: Props) {
     }
   }
 
+  async function loadBattleSettings() {
+    try {
+      const payload = await request('/api/dashboard/pm/battles/settings');
+      setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
+      setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load PM Battle settings.');
+    }
+  }
+
+  async function saveBattleSettings() {
+    setSavingBattleSettings(true);
+    setError('');
+    setNotice('');
+    try {
+      const payload = await request('/api/dashboard/pm/battles/settings', 'POST', {
+        self_laugh_enabled: selfLaughEnabled,
+        self_laugh_reaction: selfLaughReaction,
+      });
+      setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
+      setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+      setNotice('PM Battle settings saved.');
+      await loadDiagnostics();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not save PM Battle settings.');
+    } finally {
+      setSavingBattleSettings(false);
+    }
+  }
+
+  async function loadDiagnostics() {
+    setLoadingDiagnostics(true);
+    try {
+      const payload = await request('/api/dashboard/pm/diagnostics');
+      setDiagnostics(payload.diagnostics || {});
+      setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
+      setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load PM diagnostics.');
+    } finally {
+      setLoadingDiagnostics(false);
+    }
+  }
+
   async function startBattle() {
     if (!groupId || !memberId || !openingMessage.trim() || !battleConfirmed || startingBattle) return;
     setStartingBattle(true);
@@ -139,7 +189,7 @@ export default function PMCenter({ request }: Props) {
 
   // Load once when the page opens; the request prop is supplied inline by App.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void loadGroups(); void loadBattles(); }, []);
+  useEffect(() => { void loadGroups(); void loadBattles(); void loadBattleSettings(); void loadDiagnostics(); }, []);
 
   useEffect(() => {
     setConfirmed(false);
@@ -257,7 +307,36 @@ export default function PMCenter({ request }: Props) {
               ))}
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-white/40">The bot only replies after the selected person replies. A recipient can stop the exchange by messaging “stop”. Battles stop after 20 replies or 30 minutes of inactivity, and active sessions clear when the bot restarts.</p>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-white">Self-laugh reaction</h3>
+                <label className="flex items-center gap-2 text-xs text-white/65"><input type="checkbox" checked={selfLaughEnabled} onChange={event => setSelfLaughEnabled(event.target.checked)} className="accent-violet-300"/> Enabled</label>
+              </div>
+              <p className="text-xs text-white/45">React to the bot’s own opening message and each comeback using that exact sent message ID. Delay: randomized 1–3 seconds.</p>
+              <label className="block text-xs text-white/55">Reaction
+                <select value={selfLaughReaction} onChange={event => setSelfLaughReaction(event.target.value)} disabled={!selfLaughEnabled} className="mt-1 w-full rounded-xl border border-white/10 bg-[#100d15] px-3 py-3 text-sm text-white disabled:opacity-40">
+                  {['😂','😆','🤣','😭','💀','❤️','🔥','👍'].map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+              </label>
+              <button type="button" onClick={() => void saveBattleSettings()} disabled={savingBattleSettings} className="w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white/80 hover:bg-white/5 disabled:opacity-40">{savingBattleSettings ? 'Saving…' : 'Save reaction settings'}</button>
+            </div>
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-white">PM diagnostics</h3>
+                <button type="button" onClick={() => void loadDiagnostics()} disabled={loadingDiagnostics} className="inline-flex items-center gap-2 text-xs text-white/55 hover:text-white disabled:opacity-40"><RefreshCw size={13} className={loadingDiagnostics ? 'animate-spin' : ''}/> Refresh</button>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Listener</p><p className="mt-1 text-white">{diagnostics.listener || 'Unknown'}</p></div>
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Active battles</p><p className="mt-1 text-white">{diagnostics.active_battles ?? '—'}</p></div>
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last stage</p><p className="mt-1 break-words text-white">{diagnostics.last_stage || 'Waiting'}</p></div>
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last event</p><p className="mt-1 text-white">{diagnostics.last_event_at ? new Date(diagnostics.last_event_at).toLocaleTimeString() : '—'}</p></div>
+              </div>
+              {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error: {diagnostics.last_error}</p>}
+              <p className="break-all text-xs text-white/40">Last sender: {diagnostics.last_sender_id || '—'} · Last message ID: {diagnostics.last_message_id || '—'}</p>
+            </div>
+          </div>
+          <p className="text-xs leading-relaxed text-white/40">The bot only replies after the selected person replies. A recipient can stop the exchange by messaging “stop”. Battles stop after 20 replies or 30 minutes of inactivity, and active sessions clear when the bot restarts. Settings reset to defaults after a bot restart.</p>
         </div>
       )}
     </section>
