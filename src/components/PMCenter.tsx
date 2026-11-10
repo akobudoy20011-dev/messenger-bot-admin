@@ -4,7 +4,7 @@ import { MessageCircle, RefreshCw, Send, Users, Swords, Square } from 'lucide-re
 type Group = { thread_id: string; name: string; participant_count?: number };
 type Member = { user_id: string; name: string; resolved?: boolean };
 type Battle = { recipient_id: string; recipient_name: string; status: string; turns: number; max_turns: number; stop_reason?: string | null };
-type PmDiagnostics = { listener?: string; last_event_at?: string | null; last_sender_id?: string | null; last_stage?: string; last_error?: string | null; last_error_at?: string | null; last_message_id?: string | null; last_reaction_at?: string | null; active_battles?: number };
+type PmDiagnostics = { listener?: string; last_event_at?: string | null; last_sender_id?: string | null; last_stage?: string; last_error?: string | null; last_error_code?: string | null; last_error_at?: string | null; last_message_id?: string | null; last_reaction_at?: string | null; last_processing_delay_ms?: number | null; last_typing_started_at?: string | null; last_typing_stopped_at?: string | null; active_battles?: number };
 type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
 };
@@ -29,6 +29,8 @@ export default function PMCenter({ request }: Props) {
   const [startingBattle, setStartingBattle] = useState(false);
   const [selfLaughEnabled, setSelfLaughEnabled] = useState(true);
   const [selfLaughReaction, setSelfLaughReaction] = useState('😂');
+  const [cognitiveDelayMin, setCognitiveDelayMin] = useState(300);
+  const [cognitiveDelayMax, setCognitiveDelayMax] = useState(1800);
   const [savingBattleSettings, setSavingBattleSettings] = useState(false);
   const [diagnostics, setDiagnostics] = useState<PmDiagnostics>({});
   const [loadingDiagnostics, setLoadingDiagnostics] = useState(false);
@@ -113,6 +115,8 @@ export default function PMCenter({ request }: Props) {
       const payload = await request('/api/dashboard/pm/battles/settings');
       setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
       setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+      setCognitiveDelayMin(Number(payload.settings?.cognitive_delay_min_ms ?? 300));
+      setCognitiveDelayMax(Number(payload.settings?.cognitive_delay_max_ms ?? 1800));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load PM Battle settings.');
     }
@@ -126,9 +130,13 @@ export default function PMCenter({ request }: Props) {
       const payload = await request('/api/dashboard/pm/battles/settings', 'POST', {
         self_laugh_enabled: selfLaughEnabled,
         self_laugh_reaction: selfLaughReaction,
+        cognitive_delay_min_ms: cognitiveDelayMin,
+        cognitive_delay_max_ms: cognitiveDelayMax,
       });
       setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
       setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+      setCognitiveDelayMin(Number(payload.settings?.cognitive_delay_min_ms ?? cognitiveDelayMin));
+      setCognitiveDelayMax(Number(payload.settings?.cognitive_delay_max_ms ?? cognitiveDelayMax));
       setNotice('PM Battle settings saved.');
       await loadDiagnostics();
     } catch (err) {
@@ -145,6 +153,8 @@ export default function PMCenter({ request }: Props) {
       setDiagnostics(payload.diagnostics || {});
       setSelfLaughEnabled(payload.settings?.self_laugh_enabled !== false);
       setSelfLaughReaction(payload.settings?.self_laugh_reaction || '😂');
+      setCognitiveDelayMin(Number(payload.settings?.cognitive_delay_min_ms ?? 300));
+      setCognitiveDelayMax(Number(payload.settings?.cognitive_delay_max_ms ?? 1800));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load PM diagnostics.');
     } finally {
@@ -170,6 +180,7 @@ export default function PMCenter({ request }: Props) {
       await loadBattles();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start PM Battle.');
+      await loadDiagnostics();
     } finally {
       setStartingBattle(false);
     }
@@ -310,6 +321,23 @@ export default function PMCenter({ request }: Props) {
           <div className="grid gap-5 lg:grid-cols-2">
             <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-5">
               <div className="flex items-center justify-between gap-3">
+                <h3 className="text-sm font-semibold text-white">Cognitive processing delay</h3>
+                <span className="text-xs text-white/45">PM Battle only</span>
+              </div>
+              <p className="text-xs leading-relaxed text-white/45">Set the processing-time range. Longer or more structured messages move toward the upper end. This is an actual processing pause, not simulated reading activity.</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs text-white/55">Minimum (ms)
+                  <input type="number" min={100} max={2000} step={50} value={cognitiveDelayMin} onChange={event => setCognitiveDelayMin(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-white/10 bg-[#100d15] px-3 py-2.5 text-sm text-white"/>
+                </label>
+                <label className="block text-xs text-white/55">Maximum (ms)
+                  <input type="number" min={300} max={5000} step={50} value={cognitiveDelayMax} onChange={event => setCognitiveDelayMax(Number(event.target.value))} className="mt-1 w-full rounded-xl border border-white/10 bg-[#100d15] px-3 py-2.5 text-sm text-white"/>
+                </label>
+              </div>
+              <p className="text-xs text-white/40">Allowed range: 100–2,000 ms minimum and 300–5,000 ms maximum. Maximum must be at least the minimum.</p>
+              <button type="button" onClick={() => void saveBattleSettings()} disabled={savingBattleSettings || !Number.isInteger(cognitiveDelayMin) || !Number.isInteger(cognitiveDelayMax) || cognitiveDelayMin < 100 || cognitiveDelayMin > 2000 || cognitiveDelayMax < 300 || cognitiveDelayMax > 5000 || cognitiveDelayMax < cognitiveDelayMin} className="w-full rounded-xl border border-white/10 px-3 py-2 text-sm text-white/80 hover:bg-white/5 disabled:opacity-40">{savingBattleSettings ? 'Saving…' : 'Save processing settings'}</button>
+            </div>
+            <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-5">
+              <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-white">Self-laugh reaction</h3>
                 <label className="flex items-center gap-2 text-xs text-white/65"><input type="checkbox" checked={selfLaughEnabled} onChange={event => setSelfLaughEnabled(event.target.checked)} className="accent-violet-300"/> Enabled</label>
               </div>
@@ -332,7 +360,11 @@ export default function PMCenter({ request }: Props) {
                 <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last stage</p><p className="mt-1 break-words text-white">{diagnostics.last_stage || 'Waiting'}</p></div>
                 <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Last event</p><p className="mt-1 text-white">{diagnostics.last_event_at ? new Date(diagnostics.last_event_at).toLocaleTimeString() : '—'}</p></div>
               </div>
-              {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error: {diagnostics.last_error}</p>}
+              {diagnostics.last_error && <p role="alert" className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-3 text-xs text-rose-200">Last error{diagnostics.last_error_code ? ` (${diagnostics.last_error_code})` : ''}: {diagnostics.last_error}</p>}
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Processing delay</p><p className="mt-1 text-white">{diagnostics.last_processing_delay_ms != null ? `${diagnostics.last_processing_delay_ms} ms` : '—'}</p></div>
+                <div className="rounded-lg bg-white/[.03] p-3"><p className="text-white/40">Typing lifecycle</p><p className="mt-1 text-white">{diagnostics.last_typing_started_at ? (diagnostics.last_typing_stopped_at ? 'Stopped' : 'Active') : 'Idle'}</p></div>
+              </div>
               <p className="break-all text-xs text-white/40">Last sender: {diagnostics.last_sender_id || '—'} · Last message ID: {diagnostics.last_message_id || '—'}</p>
             </div>
           </div>
