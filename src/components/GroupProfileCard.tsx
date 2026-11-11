@@ -78,6 +78,10 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     setStatus('');
     setGuardEnabled(false);
     setHasBackup(false);
+    setTargetLaughEnabled(false);
+    setTargetLaughMemberId("");
+    setTargetLaughMemberName("");
+    setTargetLaughMembers([]);
     let cancelled = false;
     void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/guard')
       .then(result => {
@@ -115,7 +119,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         if (cancelled) return;
         setTargetLaughMembers(Array.isArray(result?.members)
           ? result.members.map((member: any) => ({ user_id: String(member?.user_id || ""), name: String(member?.name || "Unnamed member") }))
-              .filter((member: { user_id: string; name: string }) => /^\\d{6,32}$/.test(member.user_id))
+              .filter((member: { user_id: string; name: string }) => /^\d{6,32}$/.test(member.user_id))
           : []);
       })
       .catch(error => {
@@ -173,7 +177,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
 
   const saveTargetedLaugh = async () => {
     if (targetLaughBusy || disabled) return;
-    if (targetLaughEnabled && !/^\\d{6,32}$/.test(targetLaughMemberId)) {
+    if (targetLaughEnabled && !/^\d{6,32}$/.test(targetLaughMemberId)) {
       setStatus('Choose a member from this group before enabling targeted laugh.');
       return;
     }
