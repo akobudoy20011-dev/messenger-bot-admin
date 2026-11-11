@@ -54,6 +54,7 @@ function shrink(file: File, max = 512): Promise<string> {
 export default function GroupProfileCard({ threadId, groupName, disabled, request, onUpdated, acc }: Props) {
   // Keep nested accordion state separate so opening Lock GC name does not close its parent.
   const nameLockAcc = useOneOpen();
+  const targetedLaughAcc = useOneOpen();
   const [title, setTitle] = useState('');
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,6 +66,11 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
   const [nameLockMode, setNameLockMode] = useState<'normal' | 'cycle'>('normal');
   const [cycleNames, setCycleNames] = useState<string[]>(Array.from({ length: 10 }, () => ''));
   const [nameLockBusy, setNameLockBusy] = useState(false);
+  const [targetLaughEnabled, setTargetLaughEnabled] = useState(false);
+  const [targetLaughMemberId, setTargetLaughMemberId] = useState("");
+  const [targetLaughMemberName, setTargetLaughMemberName] = useState("");
+  const [targetLaughMembers, setTargetLaughMembers] = useState<Array<{ user_id: string; name: string }>>([]);
+  const [targetLaughBusy, setTargetLaughBusy] = useState(false);
 
   useEffect(() => {
     setTitle('');
@@ -93,6 +99,27 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       })
       .catch(error => {
         if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load GC name-lock settings.');
+      });
+    void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/targeted-laugh')
+      .then(result => {
+        if (cancelled) return;
+        setTargetLaughEnabled(Boolean(result?.enabled));
+        setTargetLaughMemberId(String(result?.target_user_id || ""));
+        setTargetLaughMemberName(String(result?.target_name || ""));
+      })
+      .catch(error => {
+        if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load targeted laugh settings.');
+      });
+    void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/members')
+      .then(result => {
+        if (cancelled) return;
+        setTargetLaughMembers(Array.isArray(result?.members)
+          ? result.members.map((member: any) => ({ user_id: String(member?.user_id || ""), name: String(member?.name || "Unnamed member") }))
+              .filter((member: { user_id: string; name: string }) => /^\\d{6,32}$/.test(member.user_id))
+          : []);
+      })
+      .catch(error => {
+        if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load this group’s members.');
       });
     return () => { cancelled = true; };
   }, [threadId, request]);
@@ -141,6 +168,31 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       setStatus(error instanceof Error ? error.message : 'Could not save GC name-lock settings.');
     } finally {
       setNameLockBusy(false);
+    }
+  };
+
+  const saveTargetedLaugh = async () => {
+    if (targetLaughBusy || disabled) return;
+    if (targetLaughEnabled && !/^\\d{6,32}$/.test(targetLaughMemberId)) {
+      setStatus('Choose a member from this group before enabling targeted laugh.');
+      return;
+    }
+    setTargetLaughBusy(true);
+    setStatus('Saving targeted laugh settings…');
+    try {
+      const result = await request(
+        '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/targeted-laugh',
+        'PATCH',
+        { enabled: targetLaughEnabled, target_user_id: targetLaughMemberId, target_name: targetLaughMemberName },
+      );
+      setTargetLaughEnabled(Boolean(result?.enabled));
+      setTargetLaughMemberId(String(result?.target_user_id || ''));
+      setTargetLaughMemberName(String(result?.target_name || ''));
+      setStatus(result?.enabled ? 'Targeted laugh enabled for this member in this group.' : 'Targeted laugh disabled for this group.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save targeted laugh settings.');
+    } finally {
+      setTargetLaughBusy(false);
     }
   };
 
@@ -233,7 +285,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     <Section
       id={'name-lock-' + threadId}
       title="Lock GC name"
-      status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · 3s' : 'Normal lock') : 'Off'}
+      status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · 9s' : 'Normal lock') : 'Off'}
       acc={nameLockAcc}
       hint="Applies only to this selected group. Other groups are unaffected."
     >
@@ -249,11 +301,11 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         <select value={nameLockMode} disabled={off || nameLockBusy}
           onChange={event => setNameLockMode(event.target.value as 'normal' | 'cycle')}>
           <option value="normal">Normal Lock — restore the saved name</option>
-          <option value="cycle">Cycling Lock — rotate 10 names every 3 seconds</option>
+          <option value="cycle">Cycling Lock — rotate 10 names every 9 seconds</option>
         </select>
       </label>
       {nameLockMode === 'cycle' && <div style={{ display: 'grid', gap: 7 }}>
-        <p className="gm-note">Enter exactly 10 names. This group will rotate through them in order, one every 3 seconds.</p>
+        <p className="gm-note">Enter exactly 10 names. This group will rotate through them in order, one every 9 seconds.</p>
         {cycleNames.map((name, index) => <label key={index} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr)', alignItems: 'center', gap: 8, fontSize: 12 }}>
           <span>{index + 1}.</span>
           <input value={name} maxLength={80} disabled={off || nameLockBusy}
@@ -264,6 +316,38 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       </div>}
       <button type="button" className="gm-btn is-primary" disabled={off || nameLockBusy}
         onClick={() => void saveNameLock()}>{nameLockBusy ? 'Saving…' : 'Save name-lock settings'}</button>
+    </Section>
+    <Section
+      id={'targeted-laugh-' + threadId}
+      title="Targeted laugh reaction"
+      status={targetLaughEnabled ? (targetLaughMemberName || 'Enabled') : 'Off'}
+      acc={targetedLaughAcc}
+      hint="Only reacts to the selected member’s messages in this group. Uses 😂 after a random 3–6 second delay."
+    >
+      <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+        <span>Choose a group member</span>
+        <select value={targetLaughMemberId} disabled={off || targetLaughBusy}
+          onChange={event => {
+            const member = targetLaughMembers.find(item => item.user_id === event.target.value);
+            setTargetLaughMemberId(event.target.value);
+            setTargetLaughMemberName(member?.name || '');
+          }}>
+          <option value="">Select a member…</option>
+          {targetLaughMemberId && !targetLaughMembers.some(member => member.user_id === targetLaughMemberId) &&
+            <option value={targetLaughMemberId}>{targetLaughMemberName || ('Member ····' + targetLaughMemberId.slice(-4))}</option>}
+          {targetLaughMembers.map(member =>
+            <option key={member.user_id} value={member.user_id}>{member.name} ····{member.user_id.slice(-4)}</option>)}
+        </select>
+      </label>
+      <Row label="Enable targeted laugh for this group">
+        <button type="button" role="switch" aria-checked={targetLaughEnabled}
+          aria-label="Enable targeted laugh reaction for this group" className="gm-switch"
+          disabled={off || targetLaughBusy || (!targetLaughMemberId && !targetLaughEnabled)}
+          onClick={() => setTargetLaughEnabled(value => !value)}><span /></button>
+      </Row>
+      <p className="gm-note">The bot will react only to this selected member. It will not react to other members or apply this setting to other GCs.</p>
+      <button type="button" className="gm-btn is-primary" disabled={off || targetLaughBusy || (targetLaughEnabled && !targetLaughMemberId)}
+        onClick={() => void saveTargetedLaugh()}>{targetLaughBusy ? 'Saving…' : 'Save targeted laugh settings'}</button>
     </Section>
     <TemporaryAdmins threadId={threadId} disabled={off} request={request} />
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
