@@ -59,6 +59,10 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
   const [guardEnabled, setGuardEnabled] = useState(false);
   const [hasBackup, setHasBackup] = useState(false);
   const [guardBusy, setGuardBusy] = useState(false);
+  const [nameLockEnabled, setNameLockEnabled] = useState(false);
+  const [nameLockMode, setNameLockMode] = useState<'normal' | 'cycle'>('normal');
+  const [cycleNames, setCycleNames] = useState<string[]>(Array.from({ length: 10 }, () => ''));
+  const [nameLockBusy, setNameLockBusy] = useState(false);
 
   useEffect(() => {
     setTitle('');
@@ -75,6 +79,18 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       })
       .catch(error => {
         if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load photo protection settings.');
+      });
+    void request('/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/name-lock')
+      .then(result => {
+        if (cancelled) return;
+        setNameLockEnabled(Boolean(result?.enabled));
+        setNameLockMode(result?.mode === 'cycle' ? 'cycle' : 'normal');
+        if (Array.isArray(result?.names)) {
+          setCycleNames(Array.from({ length: 10 }, (_, index) => String(result.names[index] || '')));
+        }
+      })
+      .catch(error => {
+        if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load GC name-lock settings.');
       });
     return () => { cancelled = true; };
   }, [threadId, request]);
@@ -98,6 +114,31 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       setStatus(error instanceof Error ? error.message : 'Could not update the group profile.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const saveNameLock = async () => {
+    if (nameLockBusy || disabled) return;
+    const cleanNames = cycleNames.map(name => name.trim());
+    if (nameLockMode === 'cycle' && (cleanNames.length !== 10 || cleanNames.some(name => !name || name.length > 80))) {
+      setStatus('Enter all 10 group names. Each name must be 1–80 characters.');
+      return;
+    }
+    setNameLockBusy(true);
+    setStatus('Saving GC name-lock settings…');
+    try {
+      const result = await request(
+        '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/name-lock',
+        'PATCH',
+        { enabled: nameLockEnabled, mode: nameLockMode, names: cleanNames },
+      );
+      setNameLockEnabled(Boolean(result?.enabled));
+      setNameLockMode(result?.mode === 'cycle' ? 'cycle' : 'normal');
+      setStatus(nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling Lock saved for this group.' : 'Normal Lock saved for this group.') : 'GC name lock disabled for this group.');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not save GC name-lock settings.');
+    } finally {
+      setNameLockBusy(false);
     }
   };
 
@@ -187,6 +228,41 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         }}
       ><span /></button>
     </Row>
+    <Section
+      id={'name-lock-' + threadId}
+      title="Lock GC name"
+      status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · 3s' : 'Normal lock') : 'Off'}
+      acc={acc}
+      hint="Applies only to this selected group. Other groups are unaffected."
+    >
+      <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
+        <span>Enable name lock for this group</span>
+        <button type="button" role="switch" aria-checked={nameLockEnabled}
+          aria-label="Enable GC name lock for this group" className="gm-switch"
+          disabled={off || nameLockBusy}
+          onClick={() => setNameLockEnabled(value => !value)}><span /></button>
+      </label>
+      <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+        <span>Lock mode</span>
+        <select value={nameLockMode} disabled={off || nameLockBusy}
+          onChange={event => setNameLockMode(event.target.value as 'normal' | 'cycle')}>
+          <option value="normal">Normal Lock — restore the saved name</option>
+          <option value="cycle">Cycling Lock — rotate 10 names every 3 seconds</option>
+        </select>
+      </label>
+      {nameLockMode === 'cycle' && <div style={{ display: 'grid', gap: 7 }}>
+        <p className="gm-note">Enter exactly 10 names. This group will rotate through them in order, one every 3 seconds.</p>
+        {cycleNames.map((name, index) => <label key={index} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr)', alignItems: 'center', gap: 8, fontSize: 12 }}>
+          <span>{index + 1}.</span>
+          <input value={name} maxLength={80} disabled={off || nameLockBusy}
+            onChange={event => setCycleNames(current => current.map((item, i) => i === index ? event.target.value : item))}
+            placeholder={'Group name ' + (index + 1)} aria-label={'Cycling group name ' + (index + 1)}
+            style={{ minWidth: 0, width: '100%', padding: '10px 11px', border: '1px solid var(--gm-line)', borderRadius: 10, background: 'rgba(255,255,255,.04)' }} />
+        </label>)}
+      </div>}
+      <button type="button" className="gm-btn is-primary" disabled={off || nameLockBusy}
+        onClick={() => void saveNameLock()}>{nameLockBusy ? 'Saving…' : 'Save name-lock settings'}</button>
+    </Section>
     <TemporaryAdmins threadId={threadId} disabled={off} request={request} />
     {status && <p className="gm-note" role="status" aria-live="polite">{status}</p>}
   </Section>;
