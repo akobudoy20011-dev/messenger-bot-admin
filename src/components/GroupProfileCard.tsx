@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Section, Row, type AccordionController } from './Compact';
+import { Section, Row, useOneOpen, type AccordionController } from './Compact';
 import TemporaryAdmins from './TemporaryAdmins';
 
 type Props = {
@@ -52,6 +52,8 @@ function shrink(file: File, max = 512): Promise<string> {
 }
 
 export default function GroupProfileCard({ threadId, groupName, disabled, request, onUpdated, acc }: Props) {
+  // Keep nested accordion state separate so opening Lock GC name does not close its parent.
+  const nameLockAcc = useOneOpen();
   const [title, setTitle] = useState('');
   const [photo, setPhoto] = useState('');
   const [busy, setBusy] = useState(false);
@@ -232,7 +234,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       id={'name-lock-' + threadId}
       title="Lock GC name"
       status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · 3s' : 'Normal lock') : 'Off'}
-      acc={acc}
+      acc={nameLockAcc}
       hint="Applies only to this selected group. Other groups are unaffected."
     >
       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, fontSize: 13 }}>
