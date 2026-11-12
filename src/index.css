@@ -2322,8 +2322,10 @@ button {
 }
 .lyrics-only-dark .lyrics-only-word { color: rgba(255,238,241,.9); text-shadow: 0 0 20px rgba(255,70,105,.18); }
 @keyframes lyrics-word-fall {
-  0% { transform: translate3d(0,-18vh,0) rotate(-4deg); }
-  100% { transform: translate3d(5vw,125vh,0) rotate(5deg); }
+  0% { transform: translate3d(0,-18vh,0); opacity: 0; }
+  18% { opacity: .82; }
+  82% { opacity: .82; }
+  100% { transform: translate3d(5vw,125vh,0); opacity: 0; }
 }
 .lyrics-only-top {
   position: absolute; z-index: 2; top: 0; left: 0; right: 0;
