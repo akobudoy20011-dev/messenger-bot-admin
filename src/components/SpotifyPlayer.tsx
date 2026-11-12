@@ -76,6 +76,9 @@ export default function SpotifyPlayer() {
   const [playlistItems, setPlaylistItems] = useState<SpotifyTrack[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SpotifyTrack[]>([]);
+  const [searchedQuery, setSearchedQuery] = useState('');
+  const [searchOffset, setSearchOffset] = useState(0);
+  const [searchTotal, setSearchTotal] = useState(0);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -234,12 +237,38 @@ export default function SpotifyPlayer() {
     finally { setBusy(''); }
   };
 
-  const search = async () => {
-    if (!query.trim()) return;
-    await run('search', async () => {
-      const data = await api('/search?type=track&limit=10&q=' + encodeURIComponent(query.trim()));
-      setResults(data.tracks?.items || []);
-    });
+  const search = async (offset = 0) => {
+    const term = query.trim();
+    if (!term || busy) return;
+    setBusy('search');
+    setError('');
+    setNotice('');
+    setSearchedQuery(term);
+    try {
+      await ensureFreshToken();
+      // Spotify Development Mode now caps Search at 10 results per page.
+      // Supplying a market also avoids empty catalog responses when the
+      // account market cannot be inferred from the access token.
+      const params = new URLSearchParams({ q: term, type: 'track', limit: '10', offset: String(offset), market: 'PH' });
+      const data = await api('/search?' + params.toString());
+      const page = data?.tracks;
+      const items = Array.isArray(page?.items) ? page.items.filter((track: SpotifyTrack | null) => Boolean(track?.id && track?.uri)) : [];
+      setResults(items);
+      setSearchOffset(Number.isFinite(Number(page?.offset)) ? Number(page.offset) : offset);
+      setSearchTotal(Number.isFinite(Number(page?.total)) ? Number(page.total) : items.length);
+      if (!items.length) setNotice('No tracks found for “' + term + '”. Try the song title or artist name.');
+    } catch (err) {
+      setResults([]);
+      setSearchTotal(0);
+      const message = err instanceof Error ? err.message : String(err || 'Spotify search failed.');
+      if (/SPOTIFY_403/.test(message)) {
+        setError('Spotify denied catalog search access. Check that your Spotify app is active, your account meets Spotify Development Mode requirements, and your account is allowed to use the app.');
+      } else {
+        setError(explainSpotifyError(err));
+      }
+    } finally {
+      setBusy('');
+    }
   };
 
   const openPlaylist = (playlist: SpotifyPlaylist) => run('playlist', async () => {
@@ -324,7 +353,10 @@ export default function SpotifyPlayer() {
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Search size={15}/> Search Spotify</div>
         <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 w-full flex-1 sm:w-auto"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
-        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album.images?.[2]?.url || track.album.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists.map(a => a.name).join(', ')} · {duration(track.duration_ms)}</p></div><div className="flex shrink-0 gap-1"><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><a href={`https://open.spotify.com/track/${encodeURIComponent(track.id)}`} target="_blank" rel="noreferrer" aria-label={`Open ${track.name} in Spotify`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10"><ExternalLink size={13}/></a></div></div>)}</div>
+        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists?.map(a => a.name).join(', ') || 'Unknown artist'} · {duration(track.duration_ms)}</p></div><div className="flex shrink-0 gap-1"><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><a href={`https://open.spotify.com/track/${encodeURIComponent(track.id)}`} target="_blank" rel="noreferrer" aria-label={`Open ${track.name} in Spotify`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10"><ExternalLink size={13}/></a></div></div>)}
+          {searchedQuery && results.length === 0 && !busy && <p className="rounded-xl border border-white/5 bg-white/[.025] p-4 text-center text-[10px] text-white/45">No tracks found for “{searchedQuery}”. Try another title or artist.</p>}
+          {results.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><p className="text-[10px] text-white/40">Showing {searchOffset + 1}–{Math.min(searchOffset + results.length, searchTotal)} of {searchTotal}</p><div className="flex gap-2"><SpotifyButton onClick={() => void search(Math.max(0, searchOffset - 10))} disabled={Boolean(busy) || searchOffset <= 0}>Previous</SpotifyButton><SpotifyButton onClick={() => void search(searchOffset + 10)} disabled={Boolean(busy) || searchOffset + 10 >= searchTotal}>Next</SpotifyButton></div></div>}
+        </div>
       </div>
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> Your playlists</div>
