@@ -4,7 +4,7 @@ import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
 type LyricLine = { time: number | null; text: string };
 type LayoutKind = 'hero' | 'split' | 'editorial' | 'minimal' | 'impact' | 'buildup';
-type LyricFragment = { text: string; key: string; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
+type LyricFragment = { text: string; key: string; lineIndexes: number[]; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
 
 const DEMO_LYRICS = `I keep the quiet close
 Let the little moments fall
