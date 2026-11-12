@@ -1105,7 +1105,6 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     { id: 'system', label: 'System', tabs: [['system', 'System & diagnostics']] },
   ] as const;
   const activeOperationGroup = operationGroups.find(group => group.tabs.some(([id]) => id === activeTab)) || operationGroups[0];
-  const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name;
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
