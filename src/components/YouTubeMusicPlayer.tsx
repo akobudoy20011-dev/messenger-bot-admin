@@ -75,6 +75,7 @@ export default function YouTubeMusicPlayer() {
   const timerRef = useRef<number | null>(null);
   const [url, setUrl] = useState('');
   const [track, setTrack] = useState<YouTubeTrack | null>(null);
+  const trackRef = useRef<YouTubeTrack | null>(null);
   const [progressMs, setProgressMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -116,7 +117,9 @@ export default function YouTubeMusicPlayer() {
         duration_ms: 0,
         thumbnail: String(metadata.thumbnail_url || ''),
       };
-      const YT = await loadYouTubeApi();
+      await loadYouTubeApi();
+      const YT = window.YT!;
+      trackRef.current = nextTrack;
       setTrack(nextTrack);
       if (!playerRef.current) {
         if (!mountRef.current) throw new Error('YouTube player mount is unavailable.');
@@ -136,7 +139,7 @@ export default function YouTubeMusicPlayer() {
               setPlaying(isPlaying);
               if (isPlaying) startProgress(); else stopProgress();
               if (state === YT.PlayerState.ENDED) publishYouTubeStatus(null, false);
-              else publishYouTubeStatus(nextTrack, isPlaying);
+              else publishYouTubeStatus(trackRef.current, isPlaying);
             },
             onError: (event: any) => setError('YouTube player error ' + event.data + '. This video may not allow embedding.'),
           },
@@ -146,6 +149,7 @@ export default function YouTubeMusicPlayer() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not start YouTube playback.');
+      trackRef.current = null;
       setTrack(null);
     } finally { setBusy(false); }
   };
@@ -154,6 +158,7 @@ export default function YouTubeMusicPlayer() {
     stopProgress();
     try { playerRef.current?.destroy?.(); } catch {}
     playerRef.current = null;
+    trackRef.current = null;
     publishYouTubeStatus(null, false);
   }, [stopProgress]);
 
