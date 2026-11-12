@@ -2452,3 +2452,29 @@ button {
   z-index:2;
 }
 @media(prefers-reduced-motion:reduce){.lyrics-scroll-page .lyric-fragment{transition:none}.lyrics-scroll-page .lyric-fragment.is-current-lyric{transform:none}}
+
+
+/* Compact lyric chrome keeps the words—not the player header—in focus. */
+.lyrics-only-top{gap:9px;padding:10px 14px max(8px,env(safe-area-inset-top));}
+.lyrics-only-now-playing{max-width:440px;padding:6px 10px 6px 7px;gap:9px;border-radius:14px;}
+.lyrics-only-vinyl{width:32px;height:32px;flex-basis:32px;}
+.lyrics-only-track span{font-size:6px;}
+.lyrics-only-track strong{font-size:10px;}
+.lyrics-only-track small{font-size:9px;}
+.lyrics-only-beat{height:20px;width:21px;flex-basis:21px;}
+.lyrics-only-bottom{gap:8px;padding:8px 14px max(8px,env(safe-area-inset-bottom));font-size:8px;}
+.lyrics-only-stage.lyrics-scroll-stage{padding:76px clamp(18px,5vw,72px) 62px;}
+.lyrics-scroll-stage .lyrics-only-section-label{top:66px;left:18px;margin-bottom:4px;padding:5px 9px;font-size:7px;}
+.lyrics-scroll-page{height:60vh;min-height:300px;max-height:620px;}
+@media(max-width:640px){
+  .lyrics-only-top{gap:6px;padding:8px 9px max(6px,env(safe-area-inset-top));}
+  .lyrics-only-now-playing{gap:7px;padding:6px 8px 6px 6px;}
+  .lyrics-only-vinyl{width:29px;height:29px;flex-basis:29px;}
+  .lyrics-only-track strong{font-size:9px;}
+  .lyrics-only-track small{font-size:8px;}
+  .lyrics-only-icon{width:34px;min-height:34px;}
+  .lyrics-only-stage.lyrics-scroll-stage{padding:68px 14px 58px;}
+  .lyrics-scroll-stage .lyrics-only-section-label{top:58px;left:14px;font-size:6px;}
+  .lyrics-scroll-page{height:56vh;min-height:270px;max-height:500px;}
+  .lyrics-only-bottom{gap:6px;padding:6px 9px max(6px,env(safe-area-inset-bottom));}
+}
