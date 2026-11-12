@@ -65,6 +65,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
   const [nameLockEnabled, setNameLockEnabled] = useState(false);
   const [nameLockMode, setNameLockMode] = useState<'normal' | 'cycle'>('normal');
   const [cycleNames, setCycleNames] = useState<string[]>(Array.from({ length: 10 }, () => ''));
+  const [cycleIntervalMs, setCycleIntervalMs] = useState(9000);
   const [nameLockBusy, setNameLockBusy] = useState(false);
   const [targetLaughEnabled, setTargetLaughEnabled] = useState(false);
   const [targetLaughMemberId, setTargetLaughMemberId] = useState("");
@@ -78,6 +79,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     setStatus('');
     setGuardEnabled(false);
     setHasBackup(false);
+    setCycleIntervalMs(9000);
     setTargetLaughEnabled(false);
     setTargetLaughMemberId("");
     setTargetLaughMemberName("");
@@ -97,6 +99,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         if (cancelled) return;
         setNameLockEnabled(Boolean(result?.enabled));
         setNameLockMode(result?.mode === 'cycle' ? 'cycle' : 'normal');
+        setCycleIntervalMs(Number(result?.interval_ms) || 9000);
         if (Array.isArray(result?.names)) {
           setCycleNames(Array.from({ length: 10 }, (_, index) => String(result.names[index] || '')));
         }
@@ -163,10 +166,11 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
       const result = await request(
         '/api/dashboard/groups/' + encodeURIComponent(threadId) + '/profile/name-lock',
         'PATCH',
-        { enabled: nameLockEnabled, mode: nameLockMode, names: cleanNames },
+        { enabled: nameLockEnabled, mode: nameLockMode, names: cleanNames, interval_ms: cycleIntervalMs },
       );
       setNameLockEnabled(Boolean(result?.enabled));
       setNameLockMode(result?.mode === 'cycle' ? 'cycle' : 'normal');
+      setCycleIntervalMs(Number(result?.interval_ms) || cycleIntervalMs);
       setStatus(nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling Lock saved for this group.' : 'Normal Lock saved for this group.') : 'GC name lock disabled for this group.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save GC name-lock settings.');
@@ -289,7 +293,7 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
     <Section
       id={'name-lock-' + threadId}
       title="Lock GC name"
-      status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · 9s' : 'Normal lock') : 'Off'}
+      status={nameLockEnabled ? (nameLockMode === 'cycle' ? 'Cycling · ' + (cycleIntervalMs % 1000 ? (cycleIntervalMs / 1000) + 's' : (cycleIntervalMs / 1000) + 's') : 'Normal lock') : 'Off'}
       acc={nameLockAcc}
       hint="Applies only to this selected group. Other groups are unaffected."
     >
@@ -305,11 +309,35 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
         <select value={nameLockMode} disabled={off || nameLockBusy}
           onChange={event => setNameLockMode(event.target.value as 'normal' | 'cycle')}>
           <option value="normal">Normal Lock — restore the saved name</option>
-          <option value="cycle">Cycling Lock — rotate 10 names every 9 seconds</option>
+          <option value="cycle">Cycling Lock — rotate 10 names at a chosen interval</option>
         </select>
       </label>
       {nameLockMode === 'cycle' && <div style={{ display: 'grid', gap: 7 }}>
-        <p className="gm-note">Enter exactly 10 names. This group will rotate through them in order, one every 9 seconds.</p>
+        <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+          <span>Cycling interval</span>
+          <select value={[3000, 5000, 9000, 15000, 30000, 60000].includes(cycleIntervalMs) ? String(cycleIntervalMs) : 'custom'}
+            disabled={off || nameLockBusy}
+            onChange={event => {
+              if (event.target.value !== 'custom') setCycleIntervalMs(Number(event.target.value));
+            }}>
+            <option value="3000">Every 3 seconds</option>
+            <option value="5000">Every 5 seconds</option>
+            <option value="9000">Every 9 seconds</option>
+            <option value="15000">Every 15 seconds</option>
+            <option value="30000">Every 30 seconds</option>
+            <option value="60000">Every 60 seconds</option>
+            <option value="custom">Custom interval</option>
+          </select>
+        </label>
+        {![3000, 5000, 9000, 15000, 30000, 60000].includes(cycleIntervalMs) && <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
+          <span>Custom interval (seconds)</span>
+          <input type="number" min={1} max={300} step={1} value={cycleIntervalMs / 1000}
+            disabled={off || nameLockBusy}
+            onChange={event => setCycleIntervalMs(Math.round(Number(event.target.value) * 1000))}
+            style={{ minWidth: 0, width: '100%', padding: '10px 11px', border: '1px solid var(--gm-line)', borderRadius: 10, background: 'rgba(255,255,255,.04)' }} />
+          <span className="gm-note">Allowed range: 1–300 seconds.</span>
+        </label>}
+        <p className="gm-note">Enter exactly 10 names. This group rotates through them in order using the interval selected above.</p>
         {cycleNames.map((name, index) => <label key={index} style={{ display: 'grid', gridTemplateColumns: '28px minmax(0, 1fr)', alignItems: 'center', gap: 8, fontSize: 12 }}>
           <span>{index + 1}.</span>
           <input value={name} maxLength={80} disabled={off || nameLockBusy}
