@@ -2431,7 +2431,24 @@ button {
 @media(prefers-reduced-motion:reduce){.lyrics-only[data-lyric-mood],.lyrics-only[data-lyric-mood] .lyrics-only-ambient{transition:none}.lyrics-edge-lights:after,.lyrics-edge-lights i{animation:none}}
 
 
-/* Subtle playback position cue: illuminate only the phrase containing the active line. */
-.lyrics-scroll-page .lyric-fragment{transition:opacity .55s ease,filter .55s ease,text-shadow .55s ease,transform .55s ease}
-.lyrics-scroll-page .lyric-fragment.is-current-lyric{opacity:1!important;filter:brightness(1.3);text-shadow:0 0 9px rgba(255,255,255,.2),0 0 24px rgba(255,255,255,.12);transform:scale(1.018);z-index:2}
+/* Active lyric tracking: exactly one timed line is illuminated at a time. */
+.lyrics-scroll-page .lyric-fragment{
+  border-radius:8px;
+  padding:.08em .16em;
+  transition:opacity .28s ease,filter .28s ease,color .28s ease,text-shadow .28s ease,background .28s ease,box-shadow .28s ease,transform .28s ease;
+}
+.lyrics-scroll-page .lyric-fragment:not(.is-current-lyric){
+  filter:brightness(.72) saturate(.82);
+  text-shadow:0 1px 2px rgba(0,0,0,.18);
+}
+.lyrics-scroll-page .lyric-fragment.is-current-lyric{
+  opacity:1!important;
+  color:var(--lyric-accent,#fff);
+  filter:brightness(1.45) saturate(1.18);
+  background:linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.13),rgba(255,255,255,.045));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--lyric-edge,#fff) 22%,transparent),0 0 22px color-mix(in srgb,var(--lyric-edge,#fff) 22%,transparent);
+  text-shadow:0 0 8px color-mix(in srgb,var(--lyric-accent,#fff) 75%,transparent),0 0 24px color-mix(in srgb,var(--lyric-edge,#fff) 48%,transparent);
+  transform:scale(1.025);
+  z-index:2;
+}
 @media(prefers-reduced-motion:reduce){.lyrics-scroll-page .lyric-fragment{transition:none}.lyrics-scroll-page .lyric-fragment.is-current-lyric{transform:none}}
