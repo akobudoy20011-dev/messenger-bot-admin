@@ -21,7 +21,7 @@ function extractYouTubeId(value: string) {
   try {
     const url = new URL(input);
     if (url.hostname === 'youtu.be' || url.hostname.endsWith('.youtu.be')) return url.pathname.split('/').filter(Boolean)[0] || '';
-    if (url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com')) return url.searchParams.get('v') || url.pathname.match(/\\/(?:embed|shorts|live)\\/([\\w-]{11})/)?.[1] || '';
+    if (url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com')) return url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/)?.[1] || '';
   } catch {}
   return '';
 }
