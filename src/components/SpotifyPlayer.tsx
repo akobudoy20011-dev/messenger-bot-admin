@@ -3,7 +3,7 @@ import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play,
 import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
-type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
+type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; is_restricted?: boolean; is_private_session?: boolean; supports_volume?: boolean; volume_percent: number | null };
 type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { name: string; images?: Array<{ url: string }> }; duration_ms: number };
 type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; items?: { total: number }; tracks?: { total: number }; owner?: { display_name: string } };
 type SpotifyPlaylistEntry = { item?: SpotifyTrack | null; track?: SpotifyTrack | null; is_local?: boolean };
@@ -43,6 +43,12 @@ function publishSpotifyStatus(playback: Playback | null) {
       title: track.name,
       artist: track.artists?.map(item => item.name).join(', ') || '',
       playing: Boolean(playback?.is_playing),
+      trackId: track.id,
+      uri: track.uri,
+      album: track.album?.name || '',
+      image: track.album?.images?.[0]?.url || '',
+      progressMs: playback?.progress_ms || 0,
+      durationMs: track.duration_ms || 0,
       updatedAt: Date.now(),
     };
     localStorage.setItem('eclipse_now_playing_v1', JSON.stringify(detail));
@@ -70,12 +76,16 @@ export default function SpotifyPlayer() {
   const [playlistItems, setPlaylistItems] = useState<SpotifyTrack[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SpotifyTrack[]>([]);
+  const [searchedQuery, setSearchedQuery] = useState('');
+  const [searchOffset, setSearchOffset] = useState(0);
+  const [searchTotal, setSearchTotal] = useState(0);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
   const [volume, setVolumeValue] = useState(50);
   const [lyricsOnlyOpen, setLyricsOnlyOpen] = useState(false);
+  const [fallbackTrack, setFallbackTrack] = useState<SpotifyTrack | null>(null);
 
   const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
   const authenticated = Boolean(token?.access_token);
@@ -89,7 +99,10 @@ export default function SpotifyPlayer() {
     });
     if (response.status === 204) return null;
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(payload.error?.message || 'Spotify API returned ' + response.status);
+    if (!response.ok) {
+      const reason = payload.error?.message || payload.error?.reason || 'Unknown Spotify API error';
+      throw new Error(`SPOTIFY_${response.status}: ${reason}`);
+    }
     return payload;
   }, [token]);
 
@@ -160,22 +173,23 @@ export default function SpotifyPlayer() {
     if (!token) return;
     try {
       await ensureFreshToken();
-      const [state, deviceData, profileData, playlistData] = await Promise.all([
+      const [state, deviceData] = await Promise.all([
         api('/me/player').catch(() => null),
         api('/me/player/devices').catch(() => ({ devices: [] })),
-        api('/me').catch(() => null),
-        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
       ]);
       setPlayback(state);
       publishSpotifyStatus(state);
       setProgress(state?.progress_ms || 0);
       setDevices(deviceData?.devices || []);
-      setProfile(profileData);
-      setPlaylists(playlistData?.items || []);
-      const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
-      if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
+      const availableDevices = (deviceData?.devices || []) as SpotifyDevice[];
+      const active = availableDevices.find((d: SpotifyDevice) => d.is_active && d.id && !d.is_restricted);
+      const selected = availableDevices.find((d: SpotifyDevice) => d.id === selectedDevice && !d.is_restricted);
+      const firstAvailable = availableDevices.find((d: SpotifyDevice) => d.id && !d.is_restricted);
+      const preferred = active || selected || firstAvailable;
+      if (preferred?.id) { setSelectedDevice(preferred.id); if (preferred.is_active) setVolumeValue(preferred.volume_percent ?? 50); }
+      else if (availableDevices.length === 0) setSelectedDevice('');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
-  }, [api, ensureFreshToken, token]);
+  }, [api, ensureFreshToken, selectedDevice, token]);
 
   const loadAccount = useCallback(async () => {
     if (!token) return;
@@ -193,23 +207,67 @@ export default function SpotifyPlayer() {
   useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); } }, [token, loadPlayer, loadAccount]);
   useEffect(() => {
     if (!token) return;
-    const timer = window.setInterval(() => { void loadPlayer(); }, 7000);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void loadPlayer(); }, 4000);
     return () => window.clearInterval(timer);
   }, [token, loadPlayer]);
+
+  // Keep the progress bar and lyric timeline moving smoothly between Spotify polls.
+  useEffect(() => {
+    if (!playback?.is_playing) return;
+    const timer = window.setInterval(() => {
+      setProgress(value => Math.min(value + 1000, playback.item?.duration_ms || value + 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [playback?.is_playing, playback?.item?.id, playback?.item?.duration_ms]);
+
+  const explainSpotifyError = (err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err || 'Spotify action failed.');
+    if (/SPOTIFY_401|token expired|invalid token/i.test(message)) return 'Spotify authorization expired. Disconnect and reconnect Spotify.';
+    if (/SPOTIFY_403|premium|PREMIUM_REQUIRED|not allowed/i.test(message)) return 'Spotify rejected playback control. Check that the connected Spotify account has Premium and that this app is authorized for playback control.';
+    if (/NO_ACTIVE_DEVICE|No active device|SPOTIFY_404/i.test(message)) return 'Spotify has no active playback device. Open Spotify on your phone or computer, start playback once, then try again.';
+    if (/restricted device|is_restricted/i.test(message)) return 'That Spotify device does not allow remote control. Choose another available device.';
+    if (/SPOTIFY_429/i.test(message)) return 'Spotify is rate-limiting requests. Wait a moment and try again.';
+    return message.replace(/^SPOTIFY_\d{3}:\s*/, 'Spotify: ');
+  };
 
   const run = async (label: string, action: () => Promise<unknown>) => {
     setBusy(label); setError(''); setNotice('');
     try { await ensureFreshToken(); await action(); setNotice('Spotify updated.'); await loadPlayer(); }
-    catch (err) { setError(err instanceof Error ? err.message : 'Spotify action failed.'); }
+    catch (err) { setError(explainSpotifyError(err)); }
     finally { setBusy(''); }
   };
 
-  const search = async () => {
-    if (!query.trim()) return;
-    await run('search', async () => {
-      const data = await api('/search?type=track&limit=10&q=' + encodeURIComponent(query.trim()));
-      setResults(data.tracks?.items || []);
-    });
+  const search = async (offset = 0) => {
+    const term = query.trim();
+    if (!term || busy) return;
+    setBusy('search');
+    setError('');
+    setNotice('');
+    setSearchedQuery(term);
+    try {
+      await ensureFreshToken();
+      // Spotify Development Mode now caps Search at 10 results per page.
+      // Supplying a market also avoids empty catalog responses when the
+      // account market cannot be inferred from the access token.
+      const params = new URLSearchParams({ q: term, type: 'track', limit: '10', offset: String(offset), market: 'PH' });
+      const data = await api('/search?' + params.toString());
+      const page = data?.tracks;
+      const items = Array.isArray(page?.items) ? page.items.filter((track: SpotifyTrack | null) => Boolean(track?.id && track?.uri)) : [];
+      setResults(items);
+      setSearchOffset(Number.isFinite(Number(page?.offset)) ? Number(page.offset) : offset);
+      setSearchTotal(Number.isFinite(Number(page?.total)) ? Number(page.total) : items.length);
+    } catch (err) {
+      setResults([]);
+      setSearchTotal(0);
+      const message = err instanceof Error ? err.message : String(err || 'Spotify search failed.');
+      if (/SPOTIFY_403/.test(message)) {
+        setError('Spotify denied catalog search access. Check that your Spotify app is active, your account meets Spotify Development Mode requirements, and your account is allowed to use the app.');
+      } else {
+        setError(explainSpotifyError(err));
+      }
+    } finally {
+      setBusy('');
+    }
   };
 
   const openPlaylist = (playlist: SpotifyPlaylist) => run('playlist', async () => {
@@ -218,18 +276,44 @@ export default function SpotifyPlayer() {
     setSelectedPlaylist(playlist);
     setPlaylistItems(entries.map(entry => entry.item || entry.track).filter((item): item is SpotifyTrack => Boolean(item && item.uri)));
   });
-  const playTrack = (track: SpotifyTrack) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: [track.uri] }));
-  const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
+  const playTrack = (track: SpotifyTrack) => run('play', async () => {
+    setFallbackTrack(null);
+    const data = await api('/me/player/devices');
+    const available = ((data?.devices || []) as SpotifyDevice[]).filter(device => device.id && !device.is_restricted);
+    setDevices(data?.devices || []);
+    const target = available.find(device => device.id === selectedDevice)
+      || available.find(device => device.is_active)
+      || available[0];
+    if (!target?.id) {
+      setFallbackTrack(track);
+      throw new Error('NO_ACTIVE_DEVICE: No Spotify Connect device is available.');
+    }
+    setSelectedDevice(target.id);
+    await api('/me/player/play?device_id=' + encodeURIComponent(target.id), 'PUT', { uris: [track.uri] });
+    setFallbackTrack(null);
+  });
+  const playPlaylist = (playlist: SpotifyPlaylist) => run('play', async () => {
+    const data = await api('/me/player/devices');
+    const available = ((data?.devices || []) as SpotifyDevice[]).filter(device => device.id && !device.is_restricted);
+    setDevices(data?.devices || []);
+    const target = available.find(device => device.id === selectedDevice) || available.find(device => device.is_active) || available[0];
+    if (!target?.id) throw new Error('NO_ACTIVE_DEVICE: No Spotify Connect device is available.');
+    setSelectedDevice(target.id);
+    await api('/me/player/play?device_id=' + encodeURIComponent(target.id), 'PUT', { context_uri: playlist.uri });
+  });
   const disconnect = () => { publishSpotifyStatus(null); saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setNotice('Spotify disconnected from this browser session.'); };
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
   const image = current?.album?.images?.[0]?.url;
-  const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
-  const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
+  const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value) + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT'));
+  const chooseDevice = (id: string) => {
+    setSelectedDevice(id);
+    if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false }));
+  };
   const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
 
-  return <section className="space-y-4">
+  return <section className="spotify-player space-y-4">
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
@@ -242,11 +326,11 @@ export default function SpotifyPlayer() {
         <p className="mt-2 break-all text-[10px] text-white/35">Redirect URI to add in Spotify Developer Dashboard: {redirectUri}</p>
         <button type="button" disabled={busy === 'connect'} onClick={() => void connect()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1ed760] px-4 text-xs font-bold text-black disabled:opacity-50">{busy === 'connect' ? <Loader2 size={15} className="animate-spin"/> : <ExternalLink size={15}/>} Connect Spotify</button>
       </div> : <>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/60">Connected as <b className="text-white/85">{profile?.display_name || 'Spotify user'}</b></p><SpotifyButton onClick={disconnect}><LogOut size={14}/> Disconnect</SpotifyButton></div>
-        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(230px,.85fr)]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/60">Connected as <b className="text-white/85">{profile?.display_name || 'Spotify user'}</b></p><div className="flex flex-wrap gap-2"><SpotifyButton onClick={() => void loadPlayer()}><Activity size={13}/> Refresh devices</SpotifyButton><SpotifyButton onClick={disconnect}><LogOut size={14}/> Disconnect</SpotifyButton></div></div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(230px,.85fr)]">
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex gap-3">
-              {image ? <img src={image} alt="" className="h-20 w-20 rounded-xl object-cover"/> : <div className="grid h-20 w-20 place-items-center rounded-xl bg-white/5 text-white/30"><Disc3 size={28}/></div>}
+              {image ? <img src={image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20"/> : <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white/5 text-white/30 sm:h-20 sm:w-20"><Disc3 size={28}/></div>}
               <div className="min-w-0 flex-1 self-center"><p className="text-[9px] uppercase tracking-[.18em] text-white/35">NOW PLAYING</p><p className="mt-1 truncate text-sm font-semibold text-white/90">{current?.name || 'Nothing playing'}</p><p className="mt-1 truncate text-xs text-white/50">{current?.artists?.map(a => a.name).join(', ') || 'Start playback from search or a playlist'}</p><p className="mt-1 truncate text-[10px] text-white/35">{current?.album?.name || 'Spotify Connect'}</p></div>
             </div>
             <div className="mt-4"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="w-full accent-emerald-400"/><div className="flex justify-between text-[9px] tabular-nums text-white/35"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
@@ -255,7 +339,8 @@ export default function SpotifyPlayer() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white/75"><Activity size={14}/> Playback device</div>
-            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}</option>)}</select>
+            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Choose a Spotify device</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''} disabled={!d.id || Boolean(d.is_restricted)}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}{d.is_restricted ? ' · RESTRICTED' : ''}</option>)}</select>
+            {devices.filter(d => d.id && !d.is_restricted).length === 0 && <p className="mt-3 rounded-xl border border-amber-300/15 bg-amber-300/5 p-3 text-[10px] leading-relaxed text-amber-100/75">No Spotify device is currently available. Open the Spotify app on this phone or another device, then tap Refresh devices.</p>}
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
             <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400"/>
             <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control.</p>
@@ -266,8 +351,11 @@ export default function SpotifyPlayer() {
     {authenticated && <div className="grid gap-4 lg:grid-cols-2">
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Search size={15}/> Search Spotify</div>
-        <form className="mt-3 flex gap-2" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 flex-1"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
-        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={track.album.images?.[2]?.url || track.album.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists.map(a => a.name).join(', ')} · {duration(track.duration_ms)}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton></div>)}</div>
+        <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => { setQuery(e.target.value); setSearchedQuery(''); setResults([]); setSearchOffset(0); setSearchTotal(0); }} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 w-full flex-1 sm:w-auto"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
+        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists?.map(a => a.name).join(', ') || 'Unknown artist'} · {duration(track.duration_ms)}</p></div><div className="flex shrink-0 gap-1"><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><a href={`https://open.spotify.com/track/${encodeURIComponent(track.id)}`} target="_blank" rel="noreferrer" aria-label={`Open ${track.name} in Spotify`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10"><ExternalLink size={13}/></a></div></div>)}
+          {searchedQuery && results.length === 0 && !busy && !error && <p className="rounded-xl border border-white/5 bg-white/[.025] p-4 text-center text-[10px] text-white/45">No tracks found for “{searchedQuery}”. Try another title or artist.</p>}
+          {results.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><p className="text-[10px] text-white/40">Showing {searchOffset + 1}–{Math.min(searchOffset + results.length, searchTotal)} of {searchTotal}</p><div className="flex gap-2"><SpotifyButton onClick={() => void search(Math.max(0, searchOffset - 10))} disabled={Boolean(busy) || searchOffset <= 0}>Previous</SpotifyButton><SpotifyButton onClick={() => void search(searchOffset + 10)} disabled={Boolean(busy) || searchOffset + 10 >= searchTotal}>Next</SpotifyButton></div></div>}
+        </div>
       </div>
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> Your playlists</div>
@@ -275,6 +363,7 @@ export default function SpotifyPlayer() {
         {selectedPlaylist && <div className="mt-4 border-t border-white/10 pt-3"><div className="mb-3 flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-white/80">{selectedPlaylist.name}</p><span className="text-[9px] text-white/35">{playlistItems.length} loaded</span></div><div className="max-h-72 space-y-2 overflow-y-auto">{playlistItems.map((track, index) => <div key={track.id || track.uri || index} className="flex items-center gap-2 rounded-lg bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a => a.name).join(', ')}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={12}/></SpotifyButton></div>)}{playlistItems.length === 0 && <p className="py-4 text-center text-[10px] text-white/35">No playable items were returned. Spotify may only expose full item lists for playlists you own or collaborate on.</p>}</div></div>}
       </div>
     </div>}
+    {fallbackTrack && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3"><div className="min-w-0"><p className="text-[10px] font-semibold text-amber-100">Open Spotify to activate a playback device</p><p className="mt-1 truncate text-[10px] text-white/50">{fallbackTrack.name} · {fallbackTrack.artists.map(a => a.name).join(', ')}</p></div><a href={`https://open.spotify.com/track/${encodeURIComponent(fallbackTrack.id)}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-[#1ed760] px-3 text-[10px] font-bold text-black"><ExternalLink size={13}/> Open in Spotify</a></div>}
     {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-[10px] text-rose-200' : 'rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[10px] text-emerald-200'}>{error || notice}</p>}
     {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
   </section>;
