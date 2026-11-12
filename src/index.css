@@ -2290,3 +2290,85 @@ button {
 }
 
 
+
+
+/* Fullscreen Spotify Lyrics Only */
+.lyrics-only {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  transition: background .8s ease, color .8s ease;
+}
+.lyrics-only-white { background: #fbfaf8; color: #171717; }
+.lyrics-only-dark { background: radial-gradient(ellipse at 50% 100%, #38101d 0%, #160a10 50%, #080709 100%); color: #fff4f5; }
+.lyrics-only-rain { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lyrics-only-rain::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.035) 100%); }
+.lyrics-only-dark .lyrics-only-rain::before { background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,.4) 100%); }
+.lyrics-only-word {
+  position: absolute;
+  display: block;
+  max-width: 80vw;
+  white-space: nowrap;
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1;
+  animation-name: lyrics-word-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+  color: rgba(20,20,20,.82);
+  text-shadow: 0 1px 0 rgba(255,255,255,.18);
+}
+.lyrics-only-dark .lyrics-only-word { color: rgba(255,238,241,.9); text-shadow: 0 0 20px rgba(255,70,105,.18); }
+@keyframes lyrics-word-fall {
+  0% { transform: translate3d(0,-18vh,0); opacity: 0; }
+  18% { opacity: .82; }
+  82% { opacity: .82; }
+  100% { transform: translate3d(5vw,125vh,0); opacity: 0; }
+}
+.lyrics-only-top {
+  position: absolute; z-index: 2; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: 12px;
+  padding: max(18px, env(safe-area-inset-top)) 20px 16px;
+  background: linear-gradient(to bottom, rgba(250,249,247,.86), transparent);
+}
+.lyrics-only-dark .lyrics-only-top { background: linear-gradient(to bottom, rgba(8,7,9,.76), transparent); }
+.lyrics-only-icon, .lyrics-only-theme {
+  display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; border: 1px solid currentColor; border-color: rgba(0,0,0,.12);
+  border-radius: 999px; padding: 0 12px; background: rgba(255,255,255,.42); color: inherit;
+}
+.lyrics-only-dark .lyrics-only-icon, .lyrics-only-dark .lyrics-only-theme { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
+.lyrics-only-track { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.lyrics-only-track span { font-size: 8px; letter-spacing: .22em; opacity: .5; }
+.lyrics-only-track strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 650; }
+.lyrics-only-track small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; opacity: .56; }
+.lyrics-only-theme { font-size: 8px; letter-spacing: .12em; }
+.lyrics-only-close { display: none; }
+.lyrics-only-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 30px; }
+.lyrics-only-empty span { font-size: 9px; letter-spacing: .35em; opacity: .4; }
+.lyrics-only-empty p { max-width: 280px; font-size: 13px; opacity: .55; line-height: 1.6; }
+.lyrics-only-bottom {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px;
+  padding: 18px 20px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, rgba(250,249,247,.88), transparent);
+  font-size: 9px; letter-spacing: .08em; opacity: .72;
+}
+.lyrics-only-dark .lyrics-only-bottom { background: linear-gradient(to top, rgba(8,7,9,.82), transparent); }
+.lyrics-only-live { border: 1px solid currentColor; border-radius: 999px; padding: 5px 8px; font-size: 8px; letter-spacing: .15em; opacity: .5; }
+.lyrics-only-live.is-playing { opacity: .95; }
+.lyrics-only-demo { border-bottom: 1px solid currentColor; padding: 3px 0; font-weight: 600; }
+.lyrics-only-bottom small { opacity: .48; font-size: 8px; letter-spacing: .02em; }
+@media (max-width: 560px) {
+  .lyrics-only-top { gap: 8px; padding-left: 12px; padding-right: 12px; }
+  .lyrics-only-theme { min-height: 38px; padding: 0 9px; font-size: 7px; }
+  .lyrics-only-close { display: inline-flex; }
+  .lyrics-only-bottom { gap: 9px; font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-only-word { animation-duration: 24s !important; }
+}
