@@ -247,7 +247,14 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     const target = Math.max(0, page.offsetTop - stage.offsetTop + lineProgress * page.offsetHeight);
     const from = stage.scrollTop;
     const distance = target - from;
-    const duration = 1800;
+    const currentLineTime = allLines[activeIndex]?.time;
+    const nextLineTime = allLines[activeIndex + 1]?.time;
+    const lineIntervalMs = currentLineTime !== null && currentLineTime !== undefined && nextLineTime !== null && nextLineTime !== undefined
+      ? Math.max(250, (nextLineTime - currentLineTime) * 1000)
+      : 4000;
+    // Finish the scroll before the next lyric cue instead of using a fixed 1.8s
+    // animation that can fall behind fast-paced songs.
+    const duration = Math.min(900, Math.max(180, lineIntervalMs * 0.62));
     let frame = 0;
     let startTime = 0;
     const animate = (time: number) => {
@@ -259,7 +266,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, pages.length]);
+  }, [activeIndex, allLines, pages.length]);
 
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
