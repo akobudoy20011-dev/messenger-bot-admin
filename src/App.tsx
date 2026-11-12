@@ -1231,7 +1231,7 @@ return (
 
         <div className="deadpool-header-actions">
           <CommandPalette items={commandItems} onSelect={(id) => void handleCommand(id)} />
-          {nowPlaying && <div title={nowPlaying.title + ' · ' + nowPlaying.artist} className="hidden max-w-[240px] items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[.07] px-3 py-2 sm:flex">
+          {nowPlaying && <div title={nowPlaying.title + ' · ' + nowPlaying.artist} className="flex max-w-[140px] items-center gap-2 rounded-full sm:max-w-[240px] border border-emerald-300/20 bg-emerald-300/[.07] px-3 py-2 sm:flex">
             <span className={nowPlaying.playing ? 'h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,.7)]' : 'h-2 w-2 rounded-full bg-white/30'} />
             <Music2 size={13} className="shrink-0 text-emerald-200/80"/>
             <span className="min-w-0 truncate text-[9px] font-semibold text-white/75">{nowPlaying.title}</span>
