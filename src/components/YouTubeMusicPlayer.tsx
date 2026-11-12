@@ -150,7 +150,7 @@ export default function YouTubeMusicPlayer() {
       if (!sharedPlayer) {
         if (!target) throw new Error('YouTube player mount is unavailable.');
         sharedPlayer = new YT.Player(target, {
-          width: '100%',
+          width: String(Math.max(200, (sharedDock?.clientWidth || 320) - 12)),
           height: '200',
           videoId,
           playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
