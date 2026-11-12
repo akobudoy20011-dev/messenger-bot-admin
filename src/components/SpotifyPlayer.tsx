@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
@@ -53,6 +54,7 @@ export default function SpotifyPlayer() {
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
   const [volume, setVolumeValue] = useState(50);
+  const [lyricsOnlyOpen, setLyricsOnlyOpen] = useState(false);
 
   const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
   const authenticated = Boolean(token?.access_token);
@@ -227,6 +229,7 @@ export default function SpotifyPlayer() {
             </div>
             <div className="mt-4"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="w-full accent-emerald-400"/><div className="flex justify-between text-[9px] tabular-nums text-white/35"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
             <div className="mt-3 flex items-center justify-center gap-3"><SpotifyButton onClick={() => void run('previous', () => api('/me/player/previous','POST'))} title="Previous"><SkipBack size={16}/></SpotifyButton><button type="button" disabled={Boolean(busy)} onClick={() => void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play','PUT'))} className="grid h-12 w-12 place-items-center rounded-full bg-[#1ed760] text-black disabled:opacity-40">{busy ? <Loader2 size={18} className="animate-spin"/> : playback?.is_playing ? <Pause size={19}/> : <Play size={19} className="ml-0.5"/>}</button><SpotifyButton onClick={() => void run('next', () => api('/me/player/next','POST'))} title="Next"><SkipForward size={16}/></SpotifyButton></div>
+            <button type="button" onClick={() => setLyricsOnlyOpen(true)} disabled={!current} className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.045] text-[10px] font-semibold tracking-[.16em] text-white/65 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"><Sparkles size={14}/> LYRICS ONLY</button>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white/75"><Activity size={14}/> Playback device</div>
@@ -251,5 +254,6 @@ export default function SpotifyPlayer() {
       </div>
     </div>}
     {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-[10px] text-rose-200' : 'rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[10px] text-emerald-200'}>{error || notice}</p>}
+    {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
   </section>;
 }
