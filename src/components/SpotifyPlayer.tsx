@@ -186,7 +186,7 @@ export default function SpotifyPlayer() {
       if (preferred?.id) { setSelectedDevice(preferred.id); if (preferred.is_active) setVolumeValue(preferred.volume_percent ?? 50); }
       else if (availableDevices.length === 0) setSelectedDevice('');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
-  }, [api, ensureFreshToken, token]);
+  }, [api, ensureFreshToken, selectedDevice, token]);
 
   const loadAccount = useCallback(async () => {
     if (!token) return;
@@ -285,7 +285,7 @@ export default function SpotifyPlayer() {
   };
   const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
 
-  return <section className="space-y-4">
+  return <section className="spotify-player space-y-4">
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
@@ -299,10 +299,10 @@ export default function SpotifyPlayer() {
         <button type="button" disabled={busy === 'connect'} onClick={() => void connect()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1ed760] px-4 text-xs font-bold text-black disabled:opacity-50">{busy === 'connect' ? <Loader2 size={15} className="animate-spin"/> : <ExternalLink size={15}/>} Connect Spotify</button>
       </div> : <>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/60">Connected as <b className="text-white/85">{profile?.display_name || 'Spotify user'}</b></p><div className="flex flex-wrap gap-2"><SpotifyButton onClick={() => void loadPlayer()}><Activity size={13}/> Refresh devices</SpotifyButton><SpotifyButton onClick={disconnect}><LogOut size={14}/> Disconnect</SpotifyButton></div></div>
-        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(230px,.85fr)]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(230px,.85fr)]">
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex gap-3">
-              {image ? <img src={image} alt="" className="h-20 w-20 rounded-xl object-cover"/> : <div className="grid h-20 w-20 place-items-center rounded-xl bg-white/5 text-white/30"><Disc3 size={28}/></div>}
+              {image ? <img src={image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover sm:h-20 sm:w-20"/> : <div className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white/5 text-white/30 sm:h-20 sm:w-20"><Disc3 size={28}/></div>}
               <div className="min-w-0 flex-1 self-center"><p className="text-[9px] uppercase tracking-[.18em] text-white/35">NOW PLAYING</p><p className="mt-1 truncate text-sm font-semibold text-white/90">{current?.name || 'Nothing playing'}</p><p className="mt-1 truncate text-xs text-white/50">{current?.artists?.map(a => a.name).join(', ') || 'Start playback from search or a playlist'}</p><p className="mt-1 truncate text-[10px] text-white/35">{current?.album?.name || 'Spotify Connect'}</p></div>
             </div>
             <div className="mt-4"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="w-full accent-emerald-400"/><div className="flex justify-between text-[9px] tabular-nums text-white/35"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
