@@ -139,7 +139,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
       {words.map(word => <span key={word.id} className="lyrics-only-word" style={{
         left: word.left + '%', top: word.top + '%', animationDelay: word.delay + 's',
         animationDuration: word.duration + 's', fontSize: word.size + 'px',
-        opacity: word.opacity, transform: 'rotate(' + word.rotate + 'deg)',
+        opacity: word.opacity, rotate: word.rotate + 'deg',
         filter: word.blur ? 'blur(' + word.blur + 'px)' : undefined,
       }}>{word.word}</span>)}
       {!words.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
