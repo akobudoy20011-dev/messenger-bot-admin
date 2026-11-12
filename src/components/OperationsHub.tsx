@@ -14,6 +14,7 @@ import AutoWelcomePanel from './AutoWelcomePanel';
 import BurstRoastPanel from './BurstRoastPanel';
 import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
+import SpotifyPlayer from './SpotifyPlayer';
 import './OperationsHubHealth.css';
 
 type Appearance = { theme: 'eclipse' | 'gold' | 'nebula' | 'custom'; background: string; overlay: number; accent: string; glass: number; compact: boolean };
@@ -334,7 +335,7 @@ function JaidenRecordsOverview({ request, enabled }: {
 
 
 export default function OperationsHub({ dashboardKey, authenticated = false, events = [] }: { dashboardKey: string; authenticated?: boolean; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -1176,7 +1177,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     { id: 'overview', label: 'Overview', tabs: [['status', 'Status'], ['activity', 'Activity']] },
     { id: 'groups', label: 'Groups', tabs: [['groups', 'Group controls'], ['nicknames', 'Nicknames']] },
     { id: 'messaging', label: 'Messaging', tabs: [['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast']] },
-    { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target']] },
+    { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target'], ['spotify', 'Spotify']] },
     { id: 'safety', label: 'Safety', tabs: [['moderation', 'Moderation queue'], ['security', 'Security']] },
     { id: 'system', label: 'System', tabs: [['system', 'System & diagnostics']] },
   ] as const;
@@ -1184,7 +1185,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Group controls',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden Target',system:'System & diagnostics','auto-welcome':'Auto Welcome','burst-roast':'Burst & Roast',security:'Security'} as Record<string,string>)[activeTab]}</h2><p>Related controls are grouped together. Your selected group stays in context as you move between sections.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Group controls',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden Target',spotify:'Spotify',system:'System & diagnostics','auto-welcome':'Auto Welcome','burst-roast':'Burst & Roast',security:'Security'} as Record<string,string>)[activeTab]}</h2><p>Related controls are grouped together. Your selected group stays in context as you move between sections.</p></div>
       <div className="ops-intro-badges">
         <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
         <span className="ops-local-badge ops-group-context"><Users size={12}/> {selectedGroupName ? selectedGroupName : 'No group selected'}</span>
@@ -1223,6 +1224,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'spotify' && <div style={{gridColumn:'1 / -1'}}><SpotifyPlayer /></div>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
