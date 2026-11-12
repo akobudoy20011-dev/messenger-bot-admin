@@ -2408,3 +2408,24 @@ button {
  .lyrics-scroll-page{height:68vh;min-height:360px}
 }
 @media(prefers-reduced-motion:reduce){.lyrics-only-stage.lyrics-scroll-stage{scroll-behavior:auto}.lyrics-scroll-page .lyric-fragment{animation:none!important}}
+
+/* Ten song-responsive atmosphere palettes with softly moving edge illumination. */
+.lyrics-only[data-lyric-mood]{background:var(--lyric-bg);transition:background 1.8s ease}
+.lyrics-only[data-lyric-mood] .lyrics-only-ambient{background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--lyric-glow) 34%,transparent),transparent 52%),var(--lyric-bg);transition:background 1.8s ease}
+.lyrics-only[data-lyric-mood] .lyrics-only-ambient span:nth-child(1){background:var(--lyric-glow)}
+.lyrics-only[data-lyric-mood] .lyrics-only-ambient span:nth-child(2){background:var(--lyric-edge)}
+.lyrics-only[data-lyric-mood] .lyrics-only-ambient span:nth-child(3){background:var(--lyric-accent)}
+.lyrics-only[data-lyric-mood] .lyrics-only-section-label span{color:var(--lyric-edge)}
+.lyrics-edge-lights{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;opacity:.78}
+.lyrics-edge-lights:before,.lyrics-edge-lights:after{content:"";position:absolute;inset:0;pointer-events:none}
+.lyrics-edge-lights:before{border:1px solid color-mix(in srgb,var(--lyric-edge) 24%,transparent);box-shadow:inset 0 0 24px color-mix(in srgb,var(--lyric-edge) 12%,transparent)}
+.lyrics-edge-lights:after{inset:-2px;background:linear-gradient(90deg,var(--lyric-edge),transparent 18%,transparent 82%,var(--lyric-accent)),linear-gradient(180deg,var(--lyric-accent),transparent 20%,transparent 80%,var(--lyric-edge));mask:linear-gradient(#000 0 0) top/100% 2px no-repeat,linear-gradient(#000 0 0) bottom/100% 2px no-repeat,linear-gradient(#000 0 0) left/2px 100% no-repeat,linear-gradient(#000 0 0) right/2px 100% no-repeat;opacity:.55;animation:lyric-edge-breathe 5.5s ease-in-out infinite alternate}
+.lyrics-edge-lights i{position:absolute;display:block;width:34vw;height:34vw;border-radius:50%;filter:blur(42px);opacity:.28;background:var(--lyric-edge);animation:lyric-edge-drift 13s ease-in-out infinite alternate}
+.lyrics-edge-lights i:nth-child(1){left:-22vw;top:-22vw}
+.lyrics-edge-lights i:nth-child(2){right:-22vw;top:12vh;animation-delay:-3s;background:var(--lyric-accent)}
+.lyrics-edge-lights i:nth-child(3){right:8vw;bottom:-27vw;animation-delay:-6s}
+.lyrics-edge-lights i:nth-child(4){left:-24vw;bottom:8vh;animation-delay:-9s;background:var(--lyric-glow)}
+@keyframes lyric-edge-breathe{to{opacity:1;filter:brightness(1.5)}}
+@keyframes lyric-edge-drift{to{transform:translate3d(3vw,4vh,0) scale(1.18);opacity:.48}}
+.lyrics-only-top,.lyrics-only-bottom,.lyrics-only-stage,.lyrics-fallback{z-index:5}
+@media(prefers-reduced-motion:reduce){.lyrics-only[data-lyric-mood],.lyrics-only[data-lyric-mood] .lyrics-only-ambient{transition:none}.lyrics-edge-lights:after,.lyrics-edge-lights i{animation:none}}

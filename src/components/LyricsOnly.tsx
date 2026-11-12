@@ -4,6 +4,40 @@ import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
 type LyricLine = { time: number | null; text: string };
 type LayoutKind = 'hero' | 'split' | 'editorial' | 'minimal' | 'impact' | 'buildup';
+
+type LyricMood = 'midnight' | 'ember' | 'ocean' | 'rose' | 'dream' | 'neon' | 'golden' | 'forest' | 'violet' | 'mono';
+const MOOD_PALETTES: Record<LyricMood, { label: string; bg: string; glow: string; edge: string; accent: string }> = {
+  midnight: { label: 'MIDNIGHT', bg: 'linear-gradient(145deg,#050812 0%,#10182b 52%,#080711 100%)', glow: '#4269ad', edge: '#5b8cff', accent: '#b9d4ff' },
+  ember: { label: 'EMBER', bg: 'linear-gradient(145deg,#160806 0%,#35140f 52%,#090707 100%)', glow: '#c44b2d', edge: '#ff7048', accent: '#ffd0a8' },
+  ocean: { label: 'OCEAN', bg: 'linear-gradient(145deg,#03131b 0%,#073444 52%,#050b16 100%)', glow: '#168eaa', edge: '#42d9ee', accent: '#b6f5ff' },
+  rose: { label: 'ROSE', bg: 'linear-gradient(145deg,#170914 0%,#3b1830 52%,#0d0812 100%)', glow: '#b84f83', edge: '#ff75b6', accent: '#ffd0e7' },
+  dream: { label: 'DREAM', bg: 'linear-gradient(145deg,#100b20 0%,#29204a 52%,#090816 100%)', glow: '#8370d8', edge: '#b7a5ff', accent: '#e5dcff' },
+  neon: { label: 'NEON', bg: 'linear-gradient(145deg,#070d13 0%,#102329 52%,#100719 100%)', glow: '#18bca7', edge: '#43ffd4', accent: '#b7fff0' },
+  golden: { label: 'GOLDEN HOUR', bg: 'linear-gradient(145deg,#171006 0%,#392711 52%,#0b0907 100%)', glow: '#bb8530', edge: '#ffd16a', accent: '#ffedbd' },
+  forest: { label: 'AFTER THE RAIN', bg: 'linear-gradient(145deg,#06130e 0%,#163326 52%,#080d0b 100%)', glow: '#438e68', edge: '#7be0a5', accent: '#d0ffe0' },
+  violet: { label: 'ELECTRIC VIOLET', bg: 'linear-gradient(145deg,#10051b 0%,#30104b 52%,#090711 100%)', glow: '#9848d0', edge: '#d18aff', accent: '#f0d0ff' },
+  mono: { label: 'MONOCHROME', bg: 'linear-gradient(145deg,#080808 0%,#242424 52%,#050505 100%)', glow: '#888888', edge: '#eeeeee', accent: '#ffffff' }
+};
+function chooseLyricMood(track: TrackInfo | null, lyrics: LyricLine[]): LyricMood {
+  const text = normalize([track?.name || '', track?.artists.map(a => a.name).join(' ') || '', ...lyrics.slice(0, 24).map(line => line.text)].join(' '));
+  const rules: Array<[RegExp, LyricMood]> = [
+    [/fire|burn|flame|rage|fight|wild|blood|crash|pain|hell/, 'ember'],
+    [/ocean|sea|wave|water|rain|river|blue|tide|drown/, 'ocean'],
+    [/love|heart|kiss|baby|darling|miss you|romance|forever/, 'rose'],
+    [/dream|sleep|angel|heaven|cloud|star|moon|wish|wonder/, 'dream'],
+    [/neon|electric|dance|party|tonight|club|beat|city|laser/, 'neon'],
+    [/sun|gold|summer|light|shine|golden|daylight|warm/, 'golden'],
+    [/tree|forest|green|earth|flower|garden|wildwood|spring/, 'forest'],
+    [/violet|purple|magic|spell|ghost|shadow|spellbound|mystic/, 'violet'],
+    [/alone|lonely|midnight|night|dark|goodbye|empty|lost/, 'midnight']
+  ];
+  for (const [pattern, mood] of rules) if (pattern.test(text)) return mood;
+  let hash = 0;
+  for (const char of (track?.id || track?.name || 'eclipse')) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  const choices: LyricMood[] = ['midnight','ember','ocean','rose','dream','neon','golden','forest','violet','mono'];
+  return choices[Math.abs(hash) % choices.length];
+}
+
 type LyricFragment = { text: string; key: string; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
 
 const DEMO_LYRICS = `I keep the quiet close
@@ -144,6 +178,8 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   const [youtubeVideoId, setYoutubeVideoId] = useState('');
   const stageRef = useRef<HTMLDivElement>(null);
   const artist = track?.artists.map(a => a.name).join(', ') || '';
+  const mood = useMemo(() => chooseLyricMood(track, lines), [track?.id, track?.name, artist, lines]);
+  const palette = MOOD_PALETTES[mood];
   const seconds = progressMs / 1000;
 
   useEffect(() => {
@@ -233,10 +269,10 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, pages.length]);
 
-  return <div className="lyrics-only lyrics-only-dark">
-    <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div>
+  return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
+    <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
-      <div className="lyrics-only-section-label">{sectionName} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
+      <div className="lyrics-only-section-label">{sectionName} <span>·</span> {palette.label} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
       {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
         <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
