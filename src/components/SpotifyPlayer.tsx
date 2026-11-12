@@ -29,6 +29,27 @@ async function challengeFor(verifier: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
   return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+function publishSpotifyStatus(playback: Playback | null) {
+  const track = playback?.item;
+  try {
+    if (!track) {
+      const current = JSON.parse(localStorage.getItem('eclipse_now_playing_v1') || 'null');
+      if (current?.source === 'Spotify') localStorage.removeItem('eclipse_now_playing_v1');
+      window.dispatchEvent(new CustomEvent('eclipse:now-playing', { detail: null }));
+      return;
+    }
+    const detail = {
+      source: 'Spotify',
+      title: track.name,
+      artist: track.artists?.map(item => item.name).join(', ') || '',
+      playing: Boolean(playback?.is_playing),
+      updatedAt: Date.now(),
+    };
+    localStorage.setItem('eclipse_now_playing_v1', JSON.stringify(detail));
+    window.dispatchEvent(new CustomEvent('eclipse:now-playing', { detail }));
+  } catch {}
+}
+
 function duration(ms = 0) {
   const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -146,6 +167,7 @@ export default function SpotifyPlayer() {
         api('/me/playlists?limit=20').catch(() => ({ items: [] })),
       ]);
       setPlayback(state);
+      publishSpotifyStatus(state);
       setProgress(state?.progress_ms || 0);
       setDevices(deviceData?.devices || []);
       setProfile(profileData);
@@ -198,7 +220,7 @@ export default function SpotifyPlayer() {
   });
   const playTrack = (track: SpotifyTrack) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: [track.uri] }));
   const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
-  const disconnect = () => { saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setNotice('Spotify disconnected from this browser session.'); };
+  const disconnect = () => { publishSpotifyStatus(null); saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setNotice('Spotify disconnected from this browser session.'); };
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
