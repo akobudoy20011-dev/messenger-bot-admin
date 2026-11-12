@@ -45,12 +45,6 @@ function parseLyrics(raw: string, synced: boolean): LyricLine[] {
   return lines.sort((a, b) => (a.time || 0) - (b.time || 0));
 }
 
-function hash(value: string) {
-  let result = 2166136261;
-  for (let i = 0; i < value.length; i++) result = Math.imul(result ^ value.charCodeAt(i), 16777619);
-  return result >>> 0;
-}
-
 function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind): LyricFragment[] {
   const words = lines.flatMap((line, lineIndex) => {
     const tokens = line.text.match(/[^\s]+/g) || [];
@@ -211,7 +205,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div>
     <div className="lyrics-only-stage" key={compositionKey} aria-live="off">
       <div className="lyrics-only-section-label">{sectionName} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
-      {!composition.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
+      {!fragments.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {fragments.length > 0 && <div className={'lyrics-composition layout-' + layout + ' lyrics-distributed'}>
         {fragments.map(fragment => <span key={fragment.key} className="lyric-fragment" style={{
           left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
