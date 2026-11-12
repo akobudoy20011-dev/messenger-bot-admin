@@ -4,7 +4,7 @@ import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
 type LyricLine = { time: number | null; text: string };
 type LayoutKind = 'hero' | 'split' | 'editorial' | 'minimal' | 'impact' | 'buildup';
-type LyricWord = { text: string; emphasis: boolean; key: string };
+type LyricFragment = { text: string; key: string; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
 
 const DEMO_LYRICS = `I keep the quiet close
 Let the little moments fall
@@ -51,12 +51,78 @@ function hash(value: string) {
   return result >>> 0;
 }
 
-function wordsFor(line: string, lineIndex: number): LyricWord[] {
-  const tokens = line.split(/\s+/).filter(Boolean);
-  const ranked = tokens.map((text, index) => ({ text, index, score: hash(text.toLowerCase() + ':' + lineIndex + ':' + index) }));
-  const emphasized = ranked.slice().sort((a, b) => b.score - a.score).slice(0, Math.max(1, Math.ceil(tokens.length / 4)));
-  const chosen = new Set(emphasized.map(item => item.index));
-  return ranked.map(item => ({ text: item.text, emphasis: chosen.has(item.index), key: lineIndex + '-' + item.index + '-' + item.text }));
+function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind): LyricFragment[] {
+  const words = lines.flatMap((line, lineIndex) => {
+    const tokens = line.text.match(/[^\s]+/g) || [];
+    return tokens.map((text, wordIndex) => ({ text, lineIndex, wordIndex, globalIndex: startIndex + lineIndex }));
+  });
+  if (!words.length) return [];
+  const presets: Record<LayoutKind, Array<{x:number;y:number;width:number;size:number;weight:number;align:'left'|'center'|'right';opacity:number}>> = {
+    hero: [
+      {x:3,y:8,width:38,size:4.1,weight:850,align:'left',opacity:1},
+      {x:49,y:7,width:17,size:2.6,weight:650,align:'center',opacity:.9},
+      {x:75,y:10,width:22,size:3.4,weight:800,align:'right',opacity:1},
+      {x:16,y:31,width:26,size:3.2,weight:750,align:'left',opacity:.95},
+      {x:43,y:45,width:48,size:5.5,weight:900,align:'center',opacity:1},
+      {x:4,y:72,width:27,size:2.7,weight:500,align:'left',opacity:.82},
+      {x:61,y:77,width:34,size:3.8,weight:800,align:'right',opacity:1},
+      {x:36,y:88,width:28,size:2.4,weight:550,align:'center',opacity:.8}
+    ],
+    split: [
+      {x:4,y:12,width:42,size:4.4,weight:850,align:'left',opacity:1},
+      {x:66,y:9,width:29,size:3.1,weight:650,align:'right',opacity:.9},
+      {x:28,y:35,width:30,size:2.8,weight:550,align:'center',opacity:.82},
+      {x:4,y:61,width:31,size:3.8,weight:800,align:'left',opacity:1},
+      {x:58,y:55,width:38,size:4.8,weight:900,align:'right',opacity:1},
+      {x:34,y:84,width:33,size:2.5,weight:500,align:'center',opacity:.75}
+    ],
+    editorial: [
+      {x:4,y:8,width:45,size:3.8,weight:850,align:'left',opacity:1},
+      {x:57,y:13,width:37,size:2.6,weight:500,align:'right',opacity:.84},
+      {x:21,y:33,width:34,size:4.7,weight:800,align:'left',opacity:1},
+      {x:60,y:43,width:34,size:3.1,weight:650,align:'right',opacity:.92},
+      {x:5,y:68,width:38,size:2.7,weight:500,align:'left',opacity:.8},
+      {x:49,y:80,width:44,size:4.1,weight:850,align:'right',opacity:1}
+    ],
+    minimal: [
+      {x:8,y:18,width:42,size:3.3,weight:550,align:'left',opacity:.82},
+      {x:58,y:36,width:34,size:2.4,weight:450,align:'right',opacity:.7},
+      {x:17,y:67,width:64,size:5.2,weight:850,align:'center',opacity:1},
+      {x:68,y:85,width:24,size:2.2,weight:500,align:'right',opacity:.72}
+    ],
+    impact: [
+      {x:5,y:10,width:32,size:2.4,weight:650,align:'left',opacity:.8},
+      {x:35,y:27,width:62,size:7.2,weight:950,align:'right',opacity:1},
+      {x:4,y:58,width:43,size:4.2,weight:850,align:'left',opacity:1},
+      {x:58,y:72,width:38,size:3.4,weight:600,align:'right',opacity:.88},
+      {x:23,y:87,width:30,size:2.2,weight:500,align:'center',opacity:.72}
+    ],
+    buildup: [
+      {x:5,y:12,width:35,size:2.5,weight:550,align:'left',opacity:.72},
+      {x:25,y:31,width:48,size:3.7,weight:750,align:'left',opacity:.9},
+      {x:47,y:51,width:48,size:5.2,weight:900,align:'right',opacity:1},
+      {x:8,y:77,width:38,size:3.1,weight:650,align:'left',opacity:.86},
+      {x:62,y:85,width:31,size:2.4,weight:500,align:'right',opacity:.76}
+    ]
+  };
+  const pattern = presets[layout];
+  const chunks: typeof words[] = [];
+  const chunkCount = Math.min(pattern.length, words.length);
+  for (let i = 0; i < chunkCount; i++) {
+    const from = Math.floor(i * words.length / chunkCount);
+    const to = Math.floor((i + 1) * words.length / chunkCount);
+    chunks.push(words.slice(from, to));
+  }
+  return chunks.map((chunk, index) => {
+    const p = pattern[index % pattern.length];
+    const text = chunk.map(word => word.text).join(' ');
+    const emphasis = /[!?]|love|heart|never|always|you|me|gone|stay|feel|know/i.test(text);
+    return {
+      text, key: chunk.map(word => word.globalIndex + '-' + word.wordIndex).join('_'),
+      ...p, size: p.size * (emphasis ? 1.08 : 1),
+      weight: emphasis ? Math.min(950, p.weight + 100) : p.weight
+    };
+  });
 }
 
 function getLayout(section: string, phraseIndex: number, phraseCount: number): LayoutKind {
@@ -139,41 +205,19 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     event.preventDefault(); const id = extractYouTubeId(youtubeInput); if (id) setYoutubeVideoId(id);
   };
 
-  const composition = phraseLines.map((line, index) => ({ line, words: wordsFor(line.text, phraseStart + index) }));
-  const focal = composition[composition.length - 1] || composition[0];
+  const fragments = splitIntoFragments(phraseLines, phraseStart, layout);
 
   return <div className="lyrics-only lyrics-only-dark">
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div>
     <div className="lyrics-only-stage" key={compositionKey} aria-live="off">
       <div className="lyrics-only-section-label">{sectionName} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
       {!composition.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
-      {composition.length > 0 && <div className={'lyrics-composition layout-' + layout}>
-        {layout === 'hero' && <>
-          {composition.slice(0, -1).map((item, i) => <p className={'lyric-support support-' + i} key={item.line.text + i}>{item.line.text}</p>)}
-          <div className="lyric-hero">{focal?.words.map(word => <span key={word.key} className={word.emphasis ? 'lyric-word is-emphasis' : 'lyric-word'}>{word.text}</span>)}</div>
-        </>}
-        {layout === 'split' && <>
-          <div className="lyric-split-primary">{composition[0]?.words.map(word => <span key={word.key} className={word.emphasis ? 'lyric-word is-emphasis' : 'lyric-word'}>{word.text}</span>)}</div>
-          {composition.slice(1, 3).map((item, i) => <p className={'lyric-split-secondary split-' + i} key={item.line.text + i}>{item.line.text}</p>)}
-        </>}
-        {layout === 'editorial' && <>
-          <span className="lyric-index">/{String(activeIndex + 1).padStart(2, '0')}</span>
-          {composition.slice(0, 3).map((item, i) => <p className={'lyric-editorial-line editorial-' + i} key={item.line.text + i}>{item.words.map(word => <span key={word.key} className={word.emphasis ? 'lyric-word is-emphasis' : 'lyric-word'}>{word.text} </span>)}</p>)}
-        </>}
-        {layout === 'minimal' && <>
-          <span className="lyric-minimal-mark">—</span>
-          <p className="lyric-minimal-line">{focal?.line.text}</p>
-          {composition.slice(0, -1).slice(-1).map(item => <p className="lyric-minimal-echo" key={item.line.text}>{item.line.text}</p>)}
-        </>}
-        {layout === 'impact' && <>
-          <p className="lyric-impact-kicker">{composition[0]?.line.text}</p>
-          <div className="lyric-impact-word">{(focal?.words || []).map(word => <span key={word.key} className={word.emphasis ? 'lyric-word is-emphasis' : 'lyric-word'}>{word.text}</span>)}</div>
-          <span className="lyric-impact-rule"/>
-        </>}
-        {layout === 'buildup' && <>
-          {composition.slice(0, 3).map((item, i) => <p className={'lyric-build-line build-' + i} key={item.line.text + i}>{item.line.text}</p>)}
-          <span className="lyric-build-rule"/>
-        </>}
+      {fragments.length > 0 && <div className={'lyrics-composition layout-' + layout + ' lyrics-distributed'}>
+        {fragments.map(fragment => <span key={fragment.key} className="lyric-fragment" style={{
+          left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
+          fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
+          fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
+        }}>{fragment.text}</span>)}
       </div>}
     </div>
     {fallbackReady && track && !usingDemo && !lines.length && <section className="lyrics-fallback">
