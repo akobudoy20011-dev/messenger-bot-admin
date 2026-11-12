@@ -1096,18 +1096,36 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     recordAudit('Exported dashboard appearance preferences');
   };
 
+  const operationGroups = [
+    { id: 'overview', label: 'Overview', tabs: [['status', 'Status'], ['activity', 'Activity']] },
+    { id: 'groups', label: 'Groups', tabs: [['groups', 'Group controls'], ['nicknames', 'Nicknames']] },
+    { id: 'messaging', label: 'Messaging', tabs: [['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast']] },
+    { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target']] },
+    { id: 'safety', label: 'Safety', tabs: [['moderation', 'Moderation queue'], ['security', 'Security']] },
+    { id: 'system', label: 'System', tabs: [['system', 'System & diagnostics']] },
+  ] as const;
+  const activeOperationGroup = operationGroups.find(group => group.tabs.some(([id]) => id === activeTab)) || operationGroups[0];
+  const selectedGroupName = groups.find(group => group.thread_id === selectedGroup)?.name;
+
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Groups',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden',system:'System','burst-roast':'Burst & Roast',security:'Security'} as Record<string,string>)[activeTab]}</h2><p>One home for each job. Group-specific controls stay with their group; operator tools stay in System.</p></div>
-      <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Group controls',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden Target',system:'System & diagnostics','auto-welcome':'Auto Welcome','burst-roast':'Burst & Roast',security:'Security'} as Record<string,string>)[activeTab]}</h2><p>Related controls are grouped together. Your selected group stays in context as you move between sections.</p></div>
+      <div className="ops-intro-badges">
+        <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
+        <span className="ops-local-badge ops-group-context"><Users size={12}/> {selectedGroupName ? selectedGroupName : 'No group selected'}</span>
+      </div>
     </div>
 
     {apiError && <div className="ops-status-row" role="alert"><span>Action error</span><b>{apiError}</b><button className="ops-button ops-button-muted" onClick={() => setApiError('')}>Dismiss</button></div>}
 
-    <nav className="ops-tabs" aria-label="Control center sections">
-      {([
-        ['status', 'Status'], ['groups', 'Groups'], ['nicknames', 'Nicknames'], ['moderation', 'Moderation queue'], ['activity', 'Activity'], ['jaiden', 'Jaiden'], ['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast'], ['security', 'Security'], ['system', 'System'],
-      ] as const).map(([id, label]) => (
+    <nav className="ops-category-nav" aria-label="Operations categories">
+      {operationGroups.map(group => (
+        <button key={group.id} type="button" className={activeOperationGroup.id === group.id ? 'is-active' : ''} aria-pressed={activeOperationGroup.id === group.id}
+          onClick={() => setActiveTab(group.tabs[0][0])}>{group.label}</button>
+      ))}
+    </nav>
+    <nav className="ops-tabs" aria-label={activeOperationGroup.label + ' sections'}>
+      {activeOperationGroup.tabs.map(([id, label]) => (
         <button key={id} type="button" className={activeTab === id ? 'ops-tab is-active' : 'ops-tab'} aria-current={activeTab === id ? 'page' : undefined} onClick={() => setActiveTab(id)}>{label}</button>
       ))}
     </nav>
