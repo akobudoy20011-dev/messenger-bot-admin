@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ExternalLink, Moon, Search, Sun, WandSparkles, X } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
 type LyricLine = { time: number | null; text: string };
-type Mood = 'white' | 'dark';
-type ThemeChoice = 'auto' | Mood;
 
 const DEMO_LYRICS = `I keep the quiet close
 Let the little moments fall
@@ -51,18 +49,12 @@ function hash(value: string) {
   return result >>> 0;
 }
 
-function detectMood(track: TrackInfo): Mood {
-  const words = normalize(track.name + ' ' + track.artists.map(a => a.name).join(' '));
-  return /sad|alone|heart|cry|dark|night|goodbye|broken|slow|blue|rain|miss/.test(words) ? 'dark' : 'white';
-}
-
 export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   track: TrackInfo | null;
   progressMs: number;
   isPlaying: boolean;
   onClose: () => void;
 }) {
-  const [choice, setChoice] = useState<ThemeChoice>('auto');
   const [lines, setLines] = useState<LyricLine[]>([]);
   const [source, setSource] = useState('');
   const [status, setStatus] = useState('Waiting for a track…');
@@ -70,7 +62,6 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   const [fallbackReady, setFallbackReady] = useState(false);
   const [youtubeInput, setYoutubeInput] = useState('');
   const [youtubeVideoId, setYoutubeVideoId] = useState('');
-  const mood = useMemo(() => choice === 'auto' ? (track ? detectMood(track) : 'white') : choice, [choice, track]);
   const artist = track?.artists.map(a => a.name).join(', ') || '';
   const seconds = progressMs / 1000;
 
@@ -162,7 +153,8 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     })
   ), [displayLines]);
 
-  return <div className={`lyrics-only ${mood === 'dark' ? 'lyrics-only-dark' : 'lyrics-only-white'}`}>
+  return <div className="lyrics-only lyrics-only-dark">
+    <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div>
     <div className="lyrics-only-rain" aria-label="Scattered falling lyrics">
       {words.map(word => <span key={word.id} className="lyrics-only-word" style={{
         left: word.left + '%', top: word.top + '%', animationDelay: word.delay + 's',
@@ -172,15 +164,15 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
       }}>{word.word}</span>)}
       {!words.length && !fallbackReady && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
     </div>
-    {fallbackReady && track && !usingDemo && !lines.length && <section style={{position:"absolute",zIndex:1,top:"18%",left:"50%",transform:"translateX(-50%)",width:"min(680px, calc(100% - 28px))",maxHeight:"68%",overflowY:"auto",border:"1px solid currentColor",borderColor:mood === "dark" ? "rgba(255,255,255,.16)" : "rgba(0,0,0,.12)",borderRadius:18,background:mood === "dark" ? "rgba(10,8,12,.88)" : "rgba(255,255,255,.88)",backdropFilter:"blur(18px)",padding:16,boxShadow:"0 20px 70px rgba(0,0,0,.18)"}}>
+    {fallbackReady && track && !usingDemo && !lines.length && <section style={{position:"absolute",zIndex:1,top:"18%",left:"50%",transform:"translateX(-50%)",width:"min(680px, calc(100% - 28px))",maxHeight:"68%",overflowY:"auto",border:"1px solid currentColor",borderColor:"rgba(255,255,255,.16)",borderRadius:18,background:"rgba(10,8,12,.82)",backdropFilter:"blur(18px)",padding:16,boxShadow:"0 20px 70px rgba(0,0,0,.18)"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:8}}>
         <div><p style={{fontSize:9,letterSpacing:".2em",opacity:.55}}>LYRICS FALLBACK</p><h2 style={{fontSize:15,fontWeight:700}}>Try YouTube captions</h2></div>
         <a href={youtubeSearchUrl} target="_blank" rel="noreferrer" style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:10,textDecoration:"underline"}}><Search size={13}/> Search track <ExternalLink size={12}/></a>
       </div>
       <p style={{fontSize:11,lineHeight:1.5,opacity:.68,marginBottom:12}}>{status} Choose a matching video with captions or CC enabled. Captions stay inside the YouTube player and are not extracted into ECLIPSE.</p>
       <form onSubmit={chooseYouTubeVideo} style={{display:"flex",gap:8,marginBottom:youtubeVideoId ? 12 : 0}}>
-        <input value={youtubeInput} onChange={event => setYoutubeInput(event.target.value)} placeholder="Paste YouTube video link or ID" aria-label="YouTube video link or ID" style={{minWidth:0,flex:1,border:"1px solid currentColor",borderColor:mood === "dark" ? "rgba(255,255,255,.2)" : "rgba(0,0,0,.15)",borderRadius:10,padding:"10px 12px",background:"transparent",color:"inherit",fontSize:11}}/>
-        <button type="submit" style={{borderRadius:10,padding:"0 14px",background:mood === "dark" ? "#f5e9ec" : "#171717",color:mood === "dark" ? "#171717" : "#fff",fontSize:10,fontWeight:700}}>Load</button>
+        <input value={youtubeInput} onChange={event => setYoutubeInput(event.target.value)} placeholder="Paste YouTube video link or ID" aria-label="YouTube video link or ID" style={{minWidth:0,flex:1,border:"1px solid currentColor",borderColor:"rgba(255,255,255,.2)",borderRadius:10,padding:"10px 12px",background:"transparent",color:"inherit",fontSize:11}}/>
+        <button type="submit" style={{borderRadius:10,padding:"0 14px",background:"#f5e9ec",color:"#171717",fontSize:10,fontWeight:700}}>Load</button>
       </form>
       {youtubeVideoId && <div style={{position:"relative",width:"100%",aspectRatio:"16 / 9",overflow:"hidden",borderRadius:12,background:"#000"}}>
         <iframe title="YouTube captions fallback" src={"https://www.youtube-nocookie.com/embed/" + youtubeVideoId + "?cc_load_policy=1&cc_lang_pref=en&hl=en&controls=1&playsinline=1&rel=0"} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen style={{position:"absolute",inset:0,width:"100%",height:"100%",border:0}}/>
@@ -189,11 +181,11 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     </section>}
     <header className="lyrics-only-top">
       <button type="button" onClick={onClose} className="lyrics-only-icon" aria-label="Close Lyrics Only"><ArrowLeft size={18}/></button>
-      <div className="lyrics-only-track"><span>NOW PLAYING</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
-      <button type="button" onClick={() => setChoice(value => value === 'auto' ? 'white' : value === 'white' ? 'dark' : 'auto')} className="lyrics-only-theme" title="Change mood theme">
-        {choice === 'auto' ? <WandSparkles size={15}/> : mood === 'dark' ? <Moon size={15}/> : <Sun size={15}/>}
-        <span>{choice === 'auto' ? 'AUTO' : choice === 'white' ? 'WHITE' : 'AFTER DARK'}</span>
-      </button>
+      <div className="lyrics-only-now-playing">
+        <div className={isPlaying ? "lyrics-only-vinyl is-spinning" : "lyrics-only-vinyl"} aria-hidden="true"><span/></div>
+        <div className="lyrics-only-track"><span>NOW PLAYING ON SPOTIFY</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
+        <div className={isPlaying ? "lyrics-only-beat is-active" : "lyrics-only-beat"} aria-label={isPlaying ? "Playing" : "Paused"}>{[0,1,2,3,4].map(i => <i key={i}/>)}</div>
+      </div>
       <button type="button" onClick={onClose} className="lyrics-only-icon lyrics-only-close" aria-label="Exit fullscreen"><X size={18}/></button>
     </header>
     <footer className="lyrics-only-bottom">
