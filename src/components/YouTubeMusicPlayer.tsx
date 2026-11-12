@@ -53,11 +53,11 @@ function loadYouTubeApi() {
       script.src = 'https://www.youtube.com/iframe_api';
       script.async = true;
       script.dataset.eclipseYoutubeApi = 'true';
-      script.onerror = () => reject(new Error('Could not load the YouTube player API.'));
+      script.onerror = () => { youtubeApiPromise = null; reject(new Error('Could not load the YouTube player API.')); };
       document.head.appendChild(script);
     }
     window.setTimeout(() => {
-      if (!window.YT?.Player) reject(new Error('YouTube player API timed out.'));
+      if (!window.YT?.Player) { youtubeApiPromise = null; reject(new Error('YouTube player API timed out.')); }
     }, 15000);
   });
   return youtubeApiPromise;
@@ -69,7 +69,7 @@ function extractVideoId(input: string) {
   try {
     const url = new URL(value);
     if (url.hostname === 'youtu.be' || url.hostname.endsWith('.youtu.be')) return url.pathname.split('/').filter(Boolean)[0] || '';
-    if (url.hostname.includes('youtube.com')) {
+    if (url.hostname === 'youtube.com' || url.hostname.endsWith('.youtube.com')) {
       return url.searchParams.get('v') || url.pathname.match(/\/(?:embed|shorts|live)\/([\w-]{11})/)?.[1] || '';
     }
   } catch {}
