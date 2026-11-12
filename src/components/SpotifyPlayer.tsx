@@ -170,18 +170,14 @@ export default function SpotifyPlayer() {
     if (!token) return;
     try {
       await ensureFreshToken();
-      const [state, deviceData, profileData, playlistData] = await Promise.all([
+      const [state, deviceData] = await Promise.all([
         api('/me/player').catch(() => null),
         api('/me/player/devices').catch(() => ({ devices: [] })),
-        api('/me').catch(() => null),
-        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
       ]);
       setPlayback(state);
       publishSpotifyStatus(state);
       setProgress(state?.progress_ms || 0);
       setDevices(deviceData?.devices || []);
-      setProfile(profileData);
-      setPlaylists(playlistData?.items || []);
       const availableDevices = (deviceData?.devices || []) as SpotifyDevice[];
       const active = availableDevices.find((d: SpotifyDevice) => d.is_active && d.id && !d.is_restricted);
       const selected = availableDevices.find((d: SpotifyDevice) => d.id === selectedDevice && !d.is_restricted);
@@ -208,9 +204,18 @@ export default function SpotifyPlayer() {
   useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); } }, [token, loadPlayer, loadAccount]);
   useEffect(() => {
     if (!token) return;
-    const timer = window.setInterval(() => { void loadPlayer(); }, 4000);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void loadPlayer(); }, 4000);
     return () => window.clearInterval(timer);
   }, [token, loadPlayer]);
+
+  // Keep the progress bar and lyric timeline moving smoothly between Spotify polls.
+  useEffect(() => {
+    if (!playback?.is_playing) return;
+    const timer = window.setInterval(() => {
+      setProgress(value => Math.min(value + 1000, playback.item?.duration_ms || value + 1000));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [playback?.is_playing, playback?.item?.id, playback?.item?.duration_ms]);
 
   const explainSpotifyError = (err: unknown) => {
     const message = err instanceof Error ? err.message : String(err || 'Spotify action failed.');
@@ -306,7 +311,8 @@ export default function SpotifyPlayer() {
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-white/75"><Activity size={14}/> Playback device</div>
-            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''} disabled={!d.id || Boolean(d.is_restricted)}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}{d.is_restricted ? ' · RESTRICTED' : ''}</option>)}</select>
+            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Choose a Spotify device</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''} disabled={!d.id || Boolean(d.is_restricted)}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}{d.is_restricted ? ' · RESTRICTED' : ''}</option>)}</select>
+            {devices.filter(d => d.id && !d.is_restricted).length === 0 && <p className="mt-3 rounded-xl border border-amber-300/15 bg-amber-300/5 p-3 text-[10px] leading-relaxed text-amber-100/75">No Spotify device is currently available. Open the Spotify app on this phone or another device, then tap Refresh devices.</p>}
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
             <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400"/>
             <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control.</p>
