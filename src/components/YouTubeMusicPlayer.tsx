@@ -21,6 +21,7 @@ let sharedDock: HTMLDivElement | null = null;
 let sharedTarget: HTMLDivElement | null = null;
 let sharedTrack: YouTubeTrack | null = null;
 let sharedIsPlaying = false;
+let sharedReady = false;
 
 function ensurePersistentYouTubeDock(track: YouTubeTrack) {
   if (!sharedDock) {
@@ -155,19 +156,19 @@ export default function YouTubeMusicPlayer() {
           playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
           events: {
             onReady: (event: any) => {
-              setReady(true);
+              sharedReady = true;
+              window.dispatchEvent(new CustomEvent('eclipse:youtube-ready'));
               event.target.playVideo();
             },
             onStateChange: (event: any) => {
               const state = event.data;
               const isPlaying = state === YT.PlayerState.PLAYING;
               sharedIsPlaying = isPlaying;
-              setPlaying(isPlaying);
-              if (isPlaying) startProgress(); else stopProgress();
               if (state === YT.PlayerState.ENDED) { sharedTrack = null; publishYouTubeStatus(null, false); }
               else publishYouTubeStatus(sharedTrack, isPlaying);
+              window.dispatchEvent(new CustomEvent('eclipse:youtube-state', { detail: { playing: isPlaying } }));
             },
-            onError: (event: any) => setError('YouTube player error ' + event.data + '. This video may not allow embedding.'),
+            onError: (event: any) => window.dispatchEvent(new CustomEvent('eclipse:youtube-error', { detail: 'YouTube player error ' + event.data + '. This video may not allow embedding.' })),
           },
         });
         playerRef.current = sharedPlayer;
@@ -184,6 +185,17 @@ export default function YouTubeMusicPlayer() {
   };
 
   useEffect(() => {
+    const onState = (event: Event) => {
+      const detail = (event as CustomEvent<{playing: boolean}>).detail;
+      setPlaying(Boolean(detail?.playing));
+      if (detail?.playing) startProgress(); else stopProgress();
+    };
+    const onReady = () => setReady(true);
+    const onError = (event: Event) => setError(String((event as CustomEvent<string>).detail || 'YouTube player failed.'));
+    window.addEventListener('eclipse:youtube-state', onState);
+    window.addEventListener('eclipse:youtube-ready', onReady);
+    window.addEventListener('eclipse:youtube-error', onError);
+    if (sharedReady) setReady(true);
     if (sharedPlayer && sharedTrack) {
       playerRef.current = sharedPlayer;
       trackRef.current = sharedTrack;
@@ -191,7 +203,12 @@ export default function YouTubeMusicPlayer() {
       setPlaying(sharedIsPlaying);
       if (sharedIsPlaying) startProgress();
     }
-    return () => { stopProgress(); };
+    return () => {
+      stopProgress();
+      window.removeEventListener('eclipse:youtube-state', onState);
+      window.removeEventListener('eclipse:youtube-ready', onReady);
+      window.removeEventListener('eclipse:youtube-error', onError);
+    };
   }, [startProgress, stopProgress]);
 
   const searchYouTube = () => {
