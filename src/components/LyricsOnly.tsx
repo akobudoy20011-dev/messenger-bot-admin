@@ -53,7 +53,7 @@ function hash(value: string) {
 
 function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind): LyricFragment[] {
   const words = lines.flatMap((line, lineIndex) => {
-    const tokens = line.text.match(/[^\\s]+/g) || [];
+    const tokens = line.text.match(/[^\s]+/g) || [];
     return tokens.map((text, wordIndex) => ({ text, lineIndex, wordIndex, globalIndex: startIndex + lineIndex }));
   });
   if (!words.length) return [];
@@ -106,6 +106,7 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
     ]
   };
   const pattern = presets[layout];
+  const chunks: typeof words[] = [];
   const chunkCount = Math.min(pattern.length, words.length);
   for (let i = 0; i < chunkCount; i++) {
     const from = Math.floor(i * words.length / chunkCount);
