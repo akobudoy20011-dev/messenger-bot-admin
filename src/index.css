@@ -2380,3 +2380,19 @@ button {
  .layout-hero .lyric-support{max-width:48%;font-size:11px}.lyric-support.support-0{top:-26px}.lyric-support.support-1{bottom:-32px}
 }
 @media(prefers-reduced-motion:reduce){.lyrics-composition,.lyrics-only-vinyl.is-spinning,.lyrics-only-beat.is-active i,.lyrics-only-ambient span{animation:none!important}}
+
+/* Reference-driven distributed typography canvas: each lyric fragment is an independent graphic element */
+.lyrics-composition.lyrics-distributed{position:relative;width:100%;height:min(66vh,680px);min-height:360px;max-height:calc(100dvh - 230px);margin:auto;overflow:visible}
+.lyrics-distributed .lyric-fragment{position:absolute;display:block;line-height:.94;letter-spacing:-.065em;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere;transform:translate3d(0,0,0);animation:lyric-fragment-arrive .78s cubic-bezier(.18,.72,.2,1) both;text-shadow:0 1px 1px rgba(0,0,0,.08)}
+.lyrics-distributed .lyric-fragment:nth-child(2n){animation-delay:70ms}
+.lyrics-distributed .lyric-fragment:nth-child(3n){animation-delay:130ms}
+@keyframes lyric-fragment-arrive{from{opacity:0;filter:blur(5px);transform:translate3d(0,12px,0) scale(.97)}to{filter:blur(0);transform:translate3d(0,0,0) scale(1)}}
+.lyrics-distributed.layout-hero .lyric-fragment:nth-child(5n+1),
+.lyrics-distributed.layout-impact .lyric-fragment:nth-child(2){letter-spacing:-.09em}
+.lyrics-distributed.layout-minimal .lyric-fragment{letter-spacing:-.035em}
+.lyrics-distributed.layout-buildup .lyric-fragment{letter-spacing:-.075em}
+@media(max-width:640px){
+ .lyrics-composition.lyrics-distributed{height:min(61vh,570px);min-height:320px;max-height:calc(100dvh - 220px)}
+ .lyrics-distributed .lyric-fragment{line-height:.98;letter-spacing:-.055em}
+}
+@media(prefers-reduced-motion:reduce){.lyrics-distributed .lyric-fragment{animation:none!important}}
