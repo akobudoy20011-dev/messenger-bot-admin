@@ -77,6 +77,9 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   useEffect(() => {
     if (!track) {
       setLines([]);
+      setFallbackReady(false);
+      setYoutubeInput('');
+      setYoutubeVideoId('');
       setStatus('Start a track in Spotify to find its lyrics.');
       setSource('');
       return;
