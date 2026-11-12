@@ -15,7 +15,6 @@ import BurstRoastPanel from './BurstRoastPanel';
 import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import SpotifyPlayer from './SpotifyPlayer';
-import YouTubeMusicPlayer from './YouTubeMusicPlayer';
 import './OperationsHubHealth.css';
 
 type Appearance = { theme: 'eclipse' | 'gold' | 'nebula' | 'custom'; background: string; overlay: number; accent: string; glass: number; compact: boolean };
@@ -336,7 +335,7 @@ function JaidenRecordsOverview({ request, enabled }: {
 
 
 export default function OperationsHub({ dashboardKey, authenticated = false, events = [] }: { dashboardKey: string; authenticated?: boolean; events?: LiveEvent[] }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify' | 'youtube'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -1178,7 +1177,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     { id: 'overview', label: 'Overview', tabs: [['status', 'Status'], ['activity', 'Activity']] },
     { id: 'groups', label: 'Groups', tabs: [['groups', 'Group controls'], ['nicknames', 'Nicknames']] },
     { id: 'messaging', label: 'Messaging', tabs: [['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast']] },
-    { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target'], ['spotify', 'Spotify'], ['youtube', 'YouTube Music']] },
+    { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target'], ['spotify', 'Spotify']] },
     { id: 'safety', label: 'Safety', tabs: [['moderation', 'Moderation queue'], ['security', 'Security']] },
     { id: 'system', label: 'System', tabs: [['system', 'System & diagnostics']] },
   ] as const;
@@ -1226,7 +1225,6 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
       {activeTab === 'spotify' && <div style={{gridColumn:'1 / -1'}}><SpotifyPlayer /></div>}
-      {activeTab === 'youtube' && <div style={{gridColumn:'1 / -1'}}><YouTubeMusicPlayer /></div>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
