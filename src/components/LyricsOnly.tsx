@@ -57,14 +57,6 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
     return tokens.map((text, wordIndex) => ({ text, lineIndex, wordIndex, globalIndex: startIndex + lineIndex }));
   });
   if (!words.length) return [];
-  const chunks: typeof words[] = [];
-  let cursor = 0;
-  while (cursor < words.length) {
-    const remaining = words.length - cursor;
-    const count = remaining === 1 ? 1 : remaining === 2 ? 1 : Math.min(3, remaining);
-    chunks.push(words.slice(cursor, cursor + count));
-    cursor += count;
-  }
   const presets: Record<LayoutKind, Array<{x:number;y:number;width:number;size:number;weight:number;align:'left'|'center'|'right';opacity:number}>> = {
     hero: [
       {x:3,y:8,width:38,size:4.1,weight:850,align:'left',opacity:1},
@@ -114,6 +106,12 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
     ]
   };
   const pattern = presets[layout];
+  const chunkCount = Math.min(pattern.length, words.length);
+  for (let i = 0; i < chunkCount; i++) {
+    const from = Math.floor(i * words.length / chunkCount);
+    const to = Math.floor((i + 1) * words.length / chunkCount);
+    chunks.push(words.slice(from, to));
+  }
   return chunks.map((chunk, index) => {
     const p = pattern[index % pattern.length];
     const text = chunk.map(word => word.text).join(' ');
