@@ -146,11 +146,24 @@ export default function SpotifyPlayer() {
       setProfile(profileData);
       setPlaylists(playlistData?.items || []);
       const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
-      if (active?.id) { setSelectedDevice(active.id); setVolume(active.volume_percent ?? 50); }
+      if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
   }, [api, ensureFreshToken, token]);
 
-  useEffect(() => { if (token) void loadPlayer(); }, [token, loadPlayer]);
+  const loadAccount = useCallback(async () => {
+    if (!token) return;
+    try {
+      await ensureFreshToken();
+      const [profileData, playlistData] = await Promise.all([
+        api('/me').catch(() => null),
+        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
+      ]);
+      setProfile(profileData);
+      setPlaylists(playlistData?.items || []);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify account.'); }
+  }, [api, ensureFreshToken, token]);
+
+  useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); } }, [token, loadPlayer, loadAccount]);
   useEffect(() => {
     if (!token) return;
     const timer = window.setInterval(() => { void loadPlayer(); }, 7000);
