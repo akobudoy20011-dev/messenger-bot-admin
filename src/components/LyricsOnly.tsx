@@ -80,11 +80,6 @@ function parseLyrics(raw: string, synced: boolean): LyricLine[] {
 }
 
 function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind): LyricFragment[] {
-  const words = lines.flatMap((line, lineIndex) => {
-    const tokens = line.text.match(/[^\s]+/g) || [];
-    return tokens.map((text, wordIndex) => ({ text, lineIndex, wordIndex, globalIndex: startIndex + lineIndex }));
-  });
-  if (!words.length) return [];
   const presets: Record<LayoutKind, Array<{x:number;y:number;width:number;size:number;weight:number;align:'left'|'center'|'right';opacity:number}>> = {
     hero: [
       {x:3,y:8,width:38,size:4.1,weight:850,align:'left',opacity:1},
@@ -134,21 +129,17 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
     ]
   };
   const pattern = presets[layout];
-  const chunks: typeof words[] = [];
-  const chunkCount = Math.min(pattern.length, words.length);
-  for (let i = 0; i < chunkCount; i++) {
-    const from = Math.floor(i * words.length / chunkCount);
-    const to = Math.floor((i + 1) * words.length / chunkCount);
-    chunks.push(words.slice(from, to));
-  }
-  return chunks.map((chunk, index) => {
-    const p = pattern[index % pattern.length];
-    const text = chunk.map(word => word.text).join(' ');
-    const emphasis = /[!?]|love|heart|never|always|you|me|gone|stay|feel|know/i.test(text);
+  // One independently tracked visual fragment per lyric line. This is essential:
+  // combining several timed lines into one fragment causes the wrong line to glow.
+  return lines.map((line, lineIndex) => {
+    const p = pattern[lineIndex % pattern.length];
+    const emphasis = /[!?]|love|heart|never|always|you|me|gone|stay|feel|know/i.test(line.text);
     return {
-      text, key: chunk.map(word => word.globalIndex + '-' + word.wordIndex).join('_'),
-      lineIndexes: Array.from(new Set(chunk.map(word => word.globalIndex))),
-      ...p, size: p.size * (emphasis ? 1.08 : 1),
+      text: line.text,
+      key: String(startIndex + lineIndex),
+      lineIndexes: [startIndex + lineIndex],
+      ...p,
+      size: p.size * (emphasis ? 1.08 : 1),
       weight: emphasis ? Math.min(950, p.weight + 100) : p.weight
     };
   });
@@ -256,7 +247,14 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     const target = Math.max(0, page.offsetTop - stage.offsetTop + lineProgress * page.offsetHeight);
     const from = stage.scrollTop;
     const distance = target - from;
-    const duration = 1800;
+    const currentLineTime = allLines[activeIndex]?.time;
+    const nextLineTime = allLines[activeIndex + 1]?.time;
+    const lineIntervalMs = currentLineTime !== null && currentLineTime !== undefined && nextLineTime !== null && nextLineTime !== undefined
+      ? Math.max(250, (nextLineTime - currentLineTime) * 1000)
+      : 4000;
+    // Finish the scroll before the next lyric cue instead of using a fixed 1.8s
+    // animation that can fall behind fast-paced songs.
+    const duration = Math.min(900, Math.max(180, lineIntervalMs * 0.62));
     let frame = 0;
     let startTime = 0;
     const animate = (time: number) => {
@@ -268,7 +266,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, pages.length]);
+  }, [activeIndex, allLines, pages.length]);
 
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
