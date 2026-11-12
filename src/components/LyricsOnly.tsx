@@ -113,6 +113,7 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
     const emphasis = /[!?]|love|heart|never|always|you|me|gone|stay|feel|know/i.test(text);
     return {
       text, key: chunk.map(word => word.globalIndex + '-' + word.wordIndex).join('_'),
+      lineIndexes: Array.from(new Set(chunk.map(word => word.globalIndex))),
       ...p, size: p.size * (emphasis ? 1.08 : 1),
       weight: emphasis ? Math.min(950, p.weight + 100) : p.weight
     };
@@ -240,7 +241,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
       {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
         <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
-          {page.fragments.map(fragment => <span key={fragment.key} className="lyric-fragment" style={{
+          {page.fragments.map(fragment => <span key={fragment.key} className={'lyric-fragment' + (fragment.lineIndexes.includes(activeIndex) ? ' is-current-lyric' : '')} aria-current={fragment.lineIndexes.includes(activeIndex) ? 'true' : undefined} style={{
             left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
             fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
             fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
