@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
@@ -142,6 +142,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   const [fallbackReady, setFallbackReady] = useState(false);
   const [youtubeInput, setYoutubeInput] = useState('');
   const [youtubeVideoId, setYoutubeVideoId] = useState('');
+  const stageRef = useRef<HTMLDivElement>(null);
   const artist = track?.artists.map(a => a.name).join(', ') || '';
   const seconds = progressMs / 1000;
 
@@ -181,8 +182,6 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     let index = allLines.findIndex(line => line.time !== null && line.time! > seconds);
     return index < 0 ? Math.max(0, allLines.length - 1) : Math.max(0, index - 1);
   }, [allLines, seconds, timed]);
-  const phraseStart = Math.max(0, activeIndex - 1);
-  const phraseLines = allLines.slice(phraseStart, Math.min(allLines.length, activeIndex + 3));
   const sectionName = useMemo(() => {
     if (!timed || !allLines.length) return 'LYRIC COMPOSITION';
     const progress = seconds / Math.max(1, track?.duration_ms ? track.duration_ms / 1000 : 180);
@@ -193,26 +192,63 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     return 'OUTRO';
   }, [allLines.length, seconds, timed, track?.duration_ms]);
   const layout = getLayout(sectionName, activeIndex, allLines.length);
-  const compositionKey = sectionName + '-' + activeIndex + '-' + layout;
+  const compositionKey = sectionName;
   const youtubeSearchUrl = track ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.name + ' ' + artist + ' official audio') : 'https://www.youtube.com/results?search_query=music';
   const chooseYouTubeVideo = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const id = extractYouTubeId(youtubeInput); if (id) setYoutubeVideoId(id);
   };
 
-  const fragments = splitIntoFragments(phraseLines, phraseStart, layout);
+  const pages = useMemo(() => {
+    const pageSize = 4;
+    const count = Math.ceil(allLines.length / pageSize);
+    return Array.from({ length: count }, (_, pageIndex) => {
+      const start = pageIndex * pageSize;
+      const pageLines = allLines.slice(start, start + pageSize);
+      const ratio = allLines.length > 1 ? start / (allLines.length - 1) : 0;
+      const pageSection = ratio < .22 ? 'VERSE' : ratio < .34 ? 'PRE-CHORUS' : ratio < .68 ? 'CHORUS' : ratio < .84 ? 'BRIDGE' : 'OUTRO';
+      const pageLayout = getLayout(pageSection, pageIndex, count);
+      return { pageIndex, pageSection, pageLayout, fragments: splitIntoFragments(pageLines, start, pageLayout) };
+    });
+  }, [allLines]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !pages.length) return;
+    const pageIndex = Math.min(pages.length - 1, Math.floor(activeIndex / 4));
+    const page = stage.querySelector<HTMLElement>(`[data-lyric-page="${pageIndex}"]`);
+    if (!page) return;
+    const lineProgress = (activeIndex % 4) / 4;
+    const target = Math.max(0, page.offsetTop - stage.offsetTop + lineProgress * page.offsetHeight);
+    const from = stage.scrollTop;
+    const distance = target - from;
+    const duration = 1800;
+    let frame = 0;
+    let startTime = 0;
+    const animate = (time: number) => {
+      if (!startTime) startTime = time;
+      const progress = Math.min(1, (time - startTime) / duration);
+      const eased = progress < .5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      stage.scrollTop = from + distance * eased;
+      if (progress < 1) frame = requestAnimationFrame(animate);
+    };
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [activeIndex, pages.length]);
 
   return <div className="lyrics-only lyrics-only-dark">
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div>
-    <div className="lyrics-only-stage" key={compositionKey} aria-live="off">
+    <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
       <div className="lyrics-only-section-label">{sectionName} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
-      {!fragments.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
-      {fragments.length > 0 && <div className={'lyrics-composition layout-' + layout + ' lyrics-distributed'}>
-        {fragments.map(fragment => <span key={fragment.key} className="lyric-fragment" style={{
-          left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
-          fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
-          fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
-        }}>{fragment.text}</span>)}
-      </div>}
+      {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
+      {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
+        <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
+          {page.fragments.map(fragment => <span key={fragment.key} className="lyric-fragment" style={{
+            left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
+            fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
+            fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
+          }}>{fragment.text}</span>)}
+        </div>
+      </section>)}
     </div>
     {fallbackReady && track && !usingDemo && !lines.length && <section className="lyrics-fallback">
       <div className="lyrics-fallback-head"><div><p>LYRICS FALLBACK</p><h2>Try YouTube captions</h2></div><a href={youtubeSearchUrl} target="_blank" rel="noreferrer"><Search size={13}/> Search track <ExternalLink size={12}/></a></div>
