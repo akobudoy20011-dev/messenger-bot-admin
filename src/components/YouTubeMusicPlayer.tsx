@@ -165,7 +165,7 @@ export default function YouTubeMusicPlayer() {
               setPlaying(isPlaying);
               if (isPlaying) startProgress(); else stopProgress();
               if (state === YT.PlayerState.ENDED) { sharedTrack = null; publishYouTubeStatus(null, false); }
-              else publishYouTubeStatus(trackRef.current, isPlaying);
+              else publishYouTubeStatus(sharedTrack, isPlaying);
             },
             onError: (event: any) => setError('YouTube player error ' + event.data + '. This video may not allow embedding.'),
           },
