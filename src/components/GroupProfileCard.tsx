@@ -330,10 +330,10 @@ export default function GroupProfileCard({ threadId, groupName, disabled, reques
           </select>
         </label>
         {![3000, 5000, 9000, 15000, 30000, 60000].includes(cycleIntervalMs) && <label style={{ display: 'grid', gap: 6, fontSize: 12 }}>
-          <span>Custom interval (milliseconds)</span>
-          <input type="number" min={1000} max={300000} step={1000} value={cycleIntervalMs}
+          <span>Custom interval (seconds)</span>
+          <input type="number" min={1} max={300} step={1} value={cycleIntervalMs / 1000}
             disabled={off || nameLockBusy}
-            onChange={event => setCycleIntervalMs(Number(event.target.value))}
+            onChange={event => setCycleIntervalMs(Math.round(Number(event.target.value) * 1000))}
             style={{ minWidth: 0, width: '100%', padding: '10px 11px', border: '1px solid var(--gm-line)', borderRadius: 10, background: 'rgba(255,255,255,.04)' }} />
           <span className="gm-note">Allowed range: 1–300 seconds.</span>
         </label>}
