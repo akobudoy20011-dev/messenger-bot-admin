@@ -682,6 +682,24 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
+  const [nowPlaying, setNowPlaying] = useState<{ source: string; title: string; artist: string; playing: boolean; updatedAt?: number } | null>(() => {
+    try { return JSON.parse(localStorage.getItem('eclipse_now_playing_v1') || 'null'); } catch { return null; }
+  });
+
+  useEffect(() => {
+    const sync = (event?: Event) => {
+      const detail = event instanceof CustomEvent ? event.detail : null;
+      if (detail !== undefined && detail !== null) setNowPlaying(detail);
+      else {
+        try { setNowPlaying(JSON.parse(localStorage.getItem('eclipse_now_playing_v1') || 'null')); } catch { setNowPlaying(null); }
+      }
+    };
+    const onStorage = (event: StorageEvent) => { if (event.key === 'eclipse_now_playing_v1') sync(); };
+    window.addEventListener('eclipse:now-playing', sync);
+    window.addEventListener('storage', onStorage);
+    return () => { window.removeEventListener('eclipse:now-playing', sync); window.removeEventListener('storage', onStorage); };
+  }, []);
+
   useEffect(() => {
     // Shared-key login does not depend on cookies, Passkeys, or account sessions.
     setAuthChecked(true);
@@ -1213,6 +1231,12 @@ return (
 
         <div className="deadpool-header-actions">
           <CommandPalette items={commandItems} onSelect={(id) => void handleCommand(id)} />
+          {nowPlaying && <div title={nowPlaying.title + ' · ' + nowPlaying.artist} className="flex max-w-[140px] items-center gap-2 rounded-full sm:max-w-[240px] border border-emerald-300/20 bg-emerald-300/[.07] px-3 py-2 sm:flex">
+            <span className={nowPlaying.playing ? 'h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,.7)]' : 'h-2 w-2 rounded-full bg-white/30'} />
+            <Music2 size={13} className="shrink-0 text-emerald-200/80"/>
+            <span className="min-w-0 truncate text-[9px] font-semibold text-white/75">{nowPlaying.title}</span>
+            <span className="shrink-0 text-[8px] uppercase tracking-wider text-white/35">{nowPlaying.source} · {nowPlaying.playing ? 'LIVE' : 'PAUSED'}</span>
+          </div>}
           <div className={apiReady ? 'deadpool-status is-live' : 'deadpool-status'}>
             <span />
             {apiReady ? 'ONLINE' : 'OFFLINE'}
