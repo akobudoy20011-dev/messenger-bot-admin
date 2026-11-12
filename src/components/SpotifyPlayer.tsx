@@ -1,0 +1,245 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+
+type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
+type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
+type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { name: string; images?: Array<{ url: string }> }; duration_ms: number };
+type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; tracks?: { total: number }; owner?: { display_name: string } };
+type Playback = { is_playing: boolean; progress_ms: number; item?: SpotifyTrack | null; device?: SpotifyDevice | null; shuffle_state?: boolean; repeat_state?: string };
+
+const CLIENT_KEY = 'eclipse_spotify_client_id';
+const TOKEN_KEY = 'eclipse_spotify_token';
+const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative'];
+
+function readToken(): SpotifyToken | null {
+  try { const raw = sessionStorage.getItem(TOKEN_KEY); return raw ? JSON.parse(raw) as SpotifyToken : null; } catch { return null; }
+}
+function saveToken(token: SpotifyToken | null) {
+  if (token) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(token));
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
+function randomString(length: number) {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, byte => chars[byte % chars.length]).join('');
+}
+async function challengeFor(verifier: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function duration(ms = 0) {
+  const seconds = Math.floor(ms / 1000);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+function SpotifyButton({ children, onClick, disabled = false, title }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; title?: string }) {
+  return <button type="button" title={title} disabled={disabled} onClick={onClick} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35">{children}</button>;
+}
+
+export default function SpotifyPlayer() {
+  const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
+  const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
+  const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
+  const [playback, setPlayback] = useState<Playback | null>(null);
+  const [devices, setDevices] = useState<SpotifyDevice[]>([]);
+  const [selectedDevice, setSelectedDevice] = useState('');
+  const [playlists, setPlaylists] = useState<SpotifyPlaylist[]>([]);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SpotifyTrack[]>([]);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [progress, setProgress] = useState(0);
+  const [volume, setVolumeValue] = useState(50);
+
+  const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
+  const authenticated = Boolean(token?.access_token);
+
+  const api = useCallback(async (path: string, method = 'GET', body?: unknown) => {
+    if (!token?.access_token) throw new Error('Connect Spotify first.');
+    const response = await fetch('https://api.spotify.com/v1' + path, {
+      method,
+      headers: { Authorization: 'Bearer ' + ((readToken() || token).access_token), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (response.status === 204) return null;
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error?.message || 'Spotify API returned ' + response.status);
+    return payload;
+  }, [token]);
+
+  const refreshToken = useCallback(async () => {
+    if (!token?.refresh_token) throw new Error('Spotify session expired. Reconnect your account.');
+    const response = await fetch('https://accounts.spotify.com/api/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: token.refresh_token, client_id: clientId }),
+    });
+    const payload = await response.json();
+    if (!response.ok) throw new Error(payload.error_description || 'Could not refresh Spotify session.');
+    const next = { access_token: payload.access_token, refresh_token: payload.refresh_token || token.refresh_token, expires_at: Date.now() + Number(payload.expires_in || 3600) * 1000 };
+    saveToken(next); setToken(next); return next;
+  }, [clientId, token]);
+
+  const ensureFreshToken = useCallback(async () => {
+    if (token && token.expires_at < Date.now() + 60000) await refreshToken();
+  }, [token, refreshToken]);
+
+  const connect = async () => {
+    const id = clientId.trim();
+    if (!id) { setError('Enter your Spotify Client ID first.'); return; }
+    localStorage.setItem(CLIENT_KEY, id);
+    const verifier = randomString(64);
+    const state = randomString(24);
+    sessionStorage.setItem('eclipse_spotify_verifier', verifier);
+    sessionStorage.setItem('eclipse_spotify_state', state);
+    const challenge = await challengeFor(verifier);
+    const url = new URL('https://accounts.spotify.com/authorize');
+    url.search = new URLSearchParams({ response_type: 'code', client_id: id, scope: SCOPES.join(' '), redirect_uri: redirectUri, state, code_challenge_method: 'S256', code_challenge: challenge }).toString();
+    window.location.assign(url.toString());
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    if (!code) {
+      if (params.get('error')) setError('Spotify authorization was cancelled or denied.');
+      return;
+    }
+    const state = params.get('state') || '';
+    const expectedState = sessionStorage.getItem('eclipse_spotify_state') || '';
+    const verifier = sessionStorage.getItem('eclipse_spotify_verifier') || '';
+    const id = localStorage.getItem(CLIENT_KEY) || '';
+    if (!state || state !== expectedState || !verifier || !id) { setError('Spotify sign-in could not be verified. Please connect again.'); return; }
+    let cancelled = false;
+    setBusy('connect');
+    (async () => {
+      const response = await fetch('https://accounts.spotify.com/api/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ client_id: id, grant_type: 'authorization_code', code, redirect_uri: redirectUri, code_verifier: verifier }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error_description || 'Spotify token exchange failed.');
+      if (cancelled) return;
+      const next = { access_token: payload.access_token, refresh_token: payload.refresh_token, expires_at: Date.now() + Number(payload.expires_in || 3600) * 1000 };
+      saveToken(next); setToken(next); setClientId(id);
+      sessionStorage.removeItem('eclipse_spotify_verifier'); sessionStorage.removeItem('eclipse_spotify_state');
+      window.history.replaceState({}, document.title, window.location.pathname);
+      setNotice('Spotify account connected.');
+    })().catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Spotify connection failed.'); }).finally(() => { if (!cancelled) setBusy(''); });
+    return () => { cancelled = true; };
+  }, [redirectUri]);
+
+  const loadPlayer = useCallback(async () => {
+    if (!token) return;
+    try {
+      await ensureFreshToken();
+      const [state, deviceData, profileData, playlistData] = await Promise.all([
+        api('/me/player').catch(() => null),
+        api('/me/player/devices').catch(() => ({ devices: [] })),
+        api('/me').catch(() => null),
+        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
+      ]);
+      setPlayback(state);
+      setProgress(state?.progress_ms || 0);
+      setDevices(deviceData?.devices || []);
+      setProfile(profileData);
+      setPlaylists(playlistData?.items || []);
+      const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
+      if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
+  }, [api, ensureFreshToken, token]);
+
+  const loadAccount = useCallback(async () => {
+    if (!token) return;
+    try {
+      await ensureFreshToken();
+      const [profileData, playlistData] = await Promise.all([
+        api('/me').catch(() => null),
+        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
+      ]);
+      setProfile(profileData);
+      setPlaylists(playlistData?.items || []);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify account.'); }
+  }, [api, ensureFreshToken, token]);
+
+  useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); } }, [token, loadPlayer, loadAccount]);
+  useEffect(() => {
+    if (!token) return;
+    const timer = window.setInterval(() => { void loadPlayer(); }, 7000);
+    return () => window.clearInterval(timer);
+  }, [token, loadPlayer]);
+
+  const run = async (label: string, action: () => Promise<unknown>) => {
+    setBusy(label); setError(''); setNotice('');
+    try { await ensureFreshToken(); await action(); setNotice('Spotify updated.'); await loadPlayer(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Spotify action failed.'); }
+    finally { setBusy(''); }
+  };
+
+  const search = async () => {
+    if (!query.trim()) return;
+    await run('search', async () => {
+      const data = await api('/search?type=track&limit=12&q=' + encodeURIComponent(query.trim()));
+      setResults(data.tracks?.items || []);
+    });
+  };
+
+  const playTrack = (track: SpotifyTrack) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: [track.uri] }));
+  const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
+  const disconnect = () => { saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setResults([]); setNotice('Spotify disconnected from this browser session.'); };
+
+  const current = playback?.item;
+  const total = current?.duration_ms || 0;
+  const image = current?.album?.images?.[0]?.url;
+  const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
+  const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
+  const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
+
+  return <section className="space-y-4">
+    <div className="command-surface overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
+        <span className={authenticated ? 'rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[9px] tracking-widest text-emerald-200' : 'rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[9px] tracking-widest text-white/45'}>{authenticated ? 'ACCOUNT CONNECTED' : 'NOT CONNECTED'}</span>
+      </div>
+      {!authenticated ? <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
+        <p className="text-xs leading-relaxed text-white/55">Connect your Spotify account securely with Spotify OAuth. Your client ID is saved in this browser; access and refresh tokens stay in this browser session and are not sent to the ECLIPSE bot.</p>
+        <label className="mt-4 block text-[9px] uppercase tracking-[.16em] text-white/45">Spotify Client ID</label>
+        <input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Paste your Spotify app Client ID" className="eclipse-input mt-2 w-full"/>
+        <p className="mt-2 break-all text-[10px] text-white/35">Redirect URI to add in Spotify Developer Dashboard: {redirectUri}</p>
+        <button type="button" disabled={busy === 'connect'} onClick={() => void connect()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1ed760] px-4 text-xs font-bold text-black disabled:opacity-50">{busy === 'connect' ? <Loader2 size={15} className="animate-spin"/> : <ExternalLink size={15}/>} Connect Spotify</button>
+      </div> : <>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/60">Connected as <b className="text-white/85">{profile?.display_name || 'Spotify user'}</b></p><SpotifyButton onClick={disconnect}><LogOut size={14}/> Disconnect</SpotifyButton></div>
+        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(230px,.85fr)]">
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <div className="flex gap-3">
+              {image ? <img src={image} alt="" className="h-20 w-20 rounded-xl object-cover"/> : <div className="grid h-20 w-20 place-items-center rounded-xl bg-white/5 text-white/30"><Disc3 size={28}/></div>}
+              <div className="min-w-0 flex-1 self-center"><p className="text-[9px] uppercase tracking-[.18em] text-white/35">NOW PLAYING</p><p className="mt-1 truncate text-sm font-semibold text-white/90">{current?.name || 'Nothing playing'}</p><p className="mt-1 truncate text-xs text-white/50">{current?.artists?.map(a => a.name).join(', ') || 'Start playback from search or a playlist'}</p><p className="mt-1 truncate text-[10px] text-white/35">{current?.album?.name || 'Spotify Connect'}</p></div>
+            </div>
+            <div className="mt-4"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="w-full accent-emerald-400"/><div className="flex justify-between text-[9px] tabular-nums text-white/35"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
+            <div className="mt-3 flex items-center justify-center gap-3"><SpotifyButton onClick={() => void run('previous', () => api('/me/player/previous','POST'))} title="Previous"><SkipBack size={16}/></SpotifyButton><button type="button" disabled={Boolean(busy)} onClick={() => void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play','PUT'))} className="grid h-12 w-12 place-items-center rounded-full bg-[#1ed760] text-black disabled:opacity-40">{busy ? <Loader2 size={18} className="animate-spin"/> : playback?.is_playing ? <Pause size={19}/> : <Play size={19} className="ml-0.5"/>}</button><SpotifyButton onClick={() => void run('next', () => api('/me/player/next','POST'))} title="Next"><SkipForward size={16}/></SpotifyButton></div>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
+            <div className="flex items-center gap-2 text-xs font-semibold text-white/75"><Activity size={14}/> Playback device</div>
+            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}</option>)}</select>
+            <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
+            <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400"/>
+            <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control.</p>
+          </div>
+        </div>
+      </>}
+    </div>
+    {authenticated && <div className="grid gap-4 lg:grid-cols-2">
+      <div className="command-surface">
+        <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Search size={15}/> Search Spotify</div>
+        <form className="mt-3 flex gap-2" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 flex-1"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
+        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={track.album.images?.[2]?.url || track.album.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists.map(a => a.name).join(', ')} · {duration(track.duration_ms)}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton></div>)}</div>
+      </div>
+      <div className="command-surface">
+        <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> Your playlists</div>
+        <div className="mt-3 space-y-2">{playlists.map(playlist => <div key={playlist.id} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={playlist.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{playlist.name}</p><p className="text-[10px] text-white/40">{playlist.tracks?.total ?? 0} tracks</p></div><SpotifyButton onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)} title="Play playlist"><Play size={13}/></SpotifyButton></div>)}{playlists.length === 0 && <p className="py-5 text-center text-[10px] text-white/35">No playlists found.</p>}</div>
+      </div>
+    </div>}
+    {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-[10px] text-rose-200' : 'rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[10px] text-emerald-200'}>{error || notice}</p>}
+  </section>;
+}
