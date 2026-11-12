@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Disc3, ExternalLink, Heart, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
+import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
@@ -49,7 +49,7 @@ export default function SpotifyPlayer() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
-  const [volume, setVolume] = useState(50);
+  const [volume, setVolumeValue] = useState(50);
 
   const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
   const authenticated = Boolean(token?.access_token);
@@ -58,7 +58,7 @@ export default function SpotifyPlayer() {
     if (!token?.access_token) throw new Error('Connect Spotify first.');
     const response = await fetch('https://api.spotify.com/v1' + path, {
       method,
-      headers: { Authorization: 'Bearer ' + token.access_token, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      headers: { Authorization: 'Bearer ' + ((readToken() || token).access_token), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (response.status === 204) return null;
@@ -181,7 +181,7 @@ export default function SpotifyPlayer() {
   const image = current?.album?.images?.[0]?.url;
   const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
   const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
-  const setVolume = (value: number) => { setVolume(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
+  const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
 
   return <section className="space-y-4">
     <div className="command-surface overflow-hidden">
@@ -210,7 +210,7 @@ export default function SpotifyPlayer() {
             <div className="flex items-center gap-2 text-xs font-semibold text-white/75"><Activity size={14}/> Playback device</div>
             <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}</option>)}</select>
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
-            <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e => setVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400"/>
+            <input aria-label="Volume" type="range" min={0} max={100} value={volume} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400"/>
             <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control.</p>
           </div>
         </div>
