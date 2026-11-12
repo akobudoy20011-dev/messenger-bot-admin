@@ -191,8 +191,6 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     if (progress < .84) return 'BRIDGE';
     return 'OUTRO';
   }, [allLines.length, seconds, timed, track?.duration_ms]);
-  const layout = getLayout(sectionName, activeIndex, allLines.length);
-  const compositionKey = sectionName;
   const youtubeSearchUrl = track ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(track.name + ' ' + artist + ' official audio') : 'https://www.youtube.com/results?search_query=music';
   const chooseYouTubeVideo = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault(); const id = extractYouTubeId(youtubeInput); if (id) setYoutubeVideoId(id);
