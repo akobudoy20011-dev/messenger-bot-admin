@@ -103,9 +103,10 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 
-function JaidenForceCountdownPanel({ request, enabled, threadId, groupName }: {
+function JaidenForceCountdownPanel({ request, enabled, authenticated, threadId, groupName }: {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   enabled: boolean;
+  authenticated: boolean;
   threadId: string;
   groupName: string;
 }) {
@@ -1222,7 +1223,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} threadId={selectedGroup} groupName={selectedGroupName} />}
+      {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(225,29,72,.35)",borderRadius:12,background:"rgba(225,29,72,.06)"}}>
