@@ -256,7 +256,6 @@ export default function SpotifyPlayer() {
       setResults(items);
       setSearchOffset(Number.isFinite(Number(page?.offset)) ? Number(page.offset) : offset);
       setSearchTotal(Number.isFinite(Number(page?.total)) ? Number(page.total) : items.length);
-      if (!items.length) setNotice('No tracks found for “' + term + '”. Try the song title or artist name.');
     } catch (err) {
       setResults([]);
       setSearchTotal(0);
@@ -352,9 +351,9 @@ export default function SpotifyPlayer() {
     {authenticated && <div className="grid gap-4 lg:grid-cols-2">
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Search size={15}/> Search Spotify</div>
-        <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 w-full flex-1 sm:w-auto"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
+        <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => { setQuery(e.target.value); setSearchedQuery(''); setResults([]); setSearchOffset(0); setSearchTotal(0); }} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 w-full flex-1 sm:w-auto"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
         <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists?.map(a => a.name).join(', ') || 'Unknown artist'} · {duration(track.duration_ms)}</p></div><div className="flex shrink-0 gap-1"><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><a href={`https://open.spotify.com/track/${encodeURIComponent(track.id)}`} target="_blank" rel="noreferrer" aria-label={`Open ${track.name} in Spotify`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10"><ExternalLink size={13}/></a></div></div>)}
-          {searchedQuery && results.length === 0 && !busy && <p className="rounded-xl border border-white/5 bg-white/[.025] p-4 text-center text-[10px] text-white/45">No tracks found for “{searchedQuery}”. Try another title or artist.</p>}
+          {searchedQuery && results.length === 0 && !busy && !error && <p className="rounded-xl border border-white/5 bg-white/[.025] p-4 text-center text-[10px] text-white/45">No tracks found for “{searchedQuery}”. Try another title or artist.</p>}
           {results.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><p className="text-[10px] text-white/40">Showing {searchOffset + 1}–{Math.min(searchOffset + results.length, searchTotal)} of {searchTotal}</p><div className="flex gap-2"><SpotifyButton onClick={() => void search(Math.max(0, searchOffset - 10))} disabled={Boolean(busy) || searchOffset <= 0}>Previous</SpotifyButton><SpotifyButton onClick={() => void search(searchOffset + 10)} disabled={Boolean(busy) || searchOffset + 10 >= searchTotal}>Next</SpotifyButton></div></div>}
         </div>
       </div>
