@@ -31,6 +31,7 @@ import CommandPalette from '@/components/CommandPalette';
 import LiveEventFeed from '@/components/LiveEventFeed';
 import OperationsHub from '@/components/OperationsHub';
 import SecurityPanel from '@/components/SecurityPanel';
+import SpotifyPlayer from '@/components/SpotifyPlayer';
 import PMCenter from '@/components/PMCenter';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
 import OverviewSurface from '@/components/OverviewSurface';
@@ -1455,7 +1456,7 @@ return (
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
                 <button onClick={() => setActiveSection('overview')}>CLOSE</button>
               </div>
-              <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />
+              {activeSection === 'music' ? <SpotifyPlayer /> : <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />}
             </div>
           )}
 
