@@ -103,6 +103,82 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 
+function JaidenForceCountdownPanel({ request, enabled, authenticated, threadId, groupName }: {
+  request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  enabled: boolean;
+  authenticated: boolean;
+  threadId: string;
+  groupName: string;
+}) {
+  const [status, setStatus] = useState<any>({ active: false });
+  const [message, setMessage] = useState("Choose a group with a configured Jaiden target.");
+  const [busy, setBusy] = useState(false);
+  const refresh = useCallback(async () => {
+    if (!enabled || !threadId) { setStatus({ active: false }); return; }
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/live?thread_id=' + encodeURIComponent(threadId));
+      setStatus(payload.status || { active: false });
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not load countdown status.');
+    }
+  }, [enabled, threadId, request]);
+  useEffect(() => {
+    void refresh();
+    if (!enabled || !threadId) return;
+    const timer = window.setInterval(() => void refresh(), 2000);
+    return () => window.clearInterval(timer);
+  }, [refresh, enabled, threadId]);
+  const forceStart = async () => {
+    if (!threadId || busy) return;
+    if (!window.confirm('Start a forced 1–100 countdown in "' + groupName + '" now? It will ignore the selected target’s messages and continue at 2-second intervals until completion or you stop it.')) return;
+    setBusy(true);
+    setMessage('Starting forced countdown…');
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/force-start', 'POST', { thread_id: threadId });
+      setStatus(payload.status || { active: true, forced: true, completedCount: 0 });
+      setMessage('Forced countdown started. Target activity will be ignored until this run ends.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not start forced countdown.');
+    } finally { setBusy(false); void refresh(); }
+  };
+  const forceStop = async () => {
+    if (!threadId || busy) return;
+    if (!window.confirm('Stop this countdown now and post a partial Lapag Resibo in the selected group?')) return;
+    setBusy(true);
+    setMessage('Stopping countdown and posting partial resibo…');
+    try {
+      const payload = await request('/api/dashboard/jaiden-target-countdown/force-stop', 'POST', { thread_id: threadId });
+      setMessage(payload.message || 'Countdown stopped and partial resibo posted.');
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not stop the countdown.');
+    } finally { setBusy(false); }
+  };
+  const active = Boolean(status.active);
+  const count = Math.max(0, Math.min(100, Number(status.completedCount || 0)));
+  return <section className="ops-panel" style={{gridColumn:'1 / -1',borderColor:'rgba(225,29,72,.28)'}}>
+    <header className="ops-panel-head"><div><p>JAIDEN TARGET / MANUAL CONTROL</p><h3>Force countdown</h3></div><Activity size={18}/></header>
+    <p className="ops-copy">Start the 1–100 sequence immediately without waiting for five minutes of inactivity. A forced run ignores the selected target’s messages—even if they are online or actively chatting—and keeps the normal 2-second interval.</p>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,marginTop:14}}>
+      <div style={{padding:13,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.025)'}}>
+        <p className="ops-eyebrow">SELECTED GROUP</p><strong style={{fontSize:13}}>{groupName || 'No group selected'}</strong>
+        <p className="ops-footnote" style={{overflowWrap:'anywhere'}}>{threadId || 'Choose a group in Group controls.'}</p>
+      </div>
+      <div style={{padding:13,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.025)'}}>
+        <p className="ops-eyebrow">LIVE PROGRESS</p><strong style={{fontSize:22,fontVariantNumeric:'tabular-nums'}}>{active ? count + ' / 100' : '—'}</strong>
+        <div style={{height:6,background:'rgba(255,255,255,.09)',borderRadius:99,overflow:'hidden',marginTop:9}}><div style={{height:'100%',width:(active ? count : 0) + '%',background:'#c75a6a',transition:'width .25s ease'}}/></div>
+        <p className="ops-footnote">{active ? (status.forced ? 'FORCED RUN · target activity ignored' : status.status || 'Countdown active') : 'No active countdown reported for this group.'}</p>
+      </div>
+    </div>
+    <div className="ops-button-row" style={{marginTop:14}}>
+      <button type="button" className="ops-button" onClick={() => void forceStart()} disabled={!authenticated || !threadId || busy || active}><Play size={14}/>{busy ? 'Working…' : 'Force start 1–100'}</button>
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void forceStop()} disabled={!authenticated || !threadId || busy || !active}><Square size={13}/> Stop & lapag resibo</button>
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={!threadId || busy}><RotateCcw size={13}/> Refresh status</button>
+    </div>
+    <p className="ops-footnote" role="status">{message}</p>
+  </section>;
+}
+
 type JaidenRecord = {
   id: number; thread_id: string; thread_name: string; target_user_id: string;
   target_name: string; result: 'WIN' | 'LOSE'; reason: string;
@@ -1147,6 +1223,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
         <div style={{margin:"14px 0",padding:14,border:"1px solid rgba(225,29,72,.35)",borderRadius:12,background:"rgba(225,29,72,.06)"}}>
