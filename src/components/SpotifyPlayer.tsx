@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Activity, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
@@ -7,12 +7,13 @@ type SpotifyDevice = { id: string | null; name: string; type: string; is_active:
 type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { name: string; images?: Array<{ url: string }> }; duration_ms: number };
 type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; items?: { total: number }; tracks?: { total: number }; owner?: { display_name: string } };
 type SpotifyPlaylistEntry = { item?: SpotifyTrack | null; track?: SpotifyTrack | null; is_local?: boolean };
-type SpotifyRecentEntry = { track?: SpotifyTrack | null };
+type SpotifyRecentEntry = { track?: SpotifyTrack | null; played_at?: string };
+type SpotifyArtist = { id: string; name: string; images?: Array<{url:string}>; genres?: string[]; popularity?: number };
 type Playback = { is_playing: boolean; progress_ms: number; item?: SpotifyTrack | null; device?: SpotifyDevice | null; shuffle_state?: boolean; repeat_state?: string };
 
 const CLIENT_KEY = 'eclipse_spotify_client_id';
 const TOKEN_KEY = 'eclipse_spotify_token';
-const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played'];
+const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played','user-top-read'];
 
 function readToken(): SpotifyToken | null {
   try { const raw = sessionStorage.getItem(TOKEN_KEY); return raw ? JSON.parse(raw) as SpotifyToken : null; } catch { return null; }
@@ -52,6 +53,7 @@ function publishSpotifyStatus(playback: Playback | null) {
   } catch {}
 }
 
+function readCustomQueue(): SpotifyTrack[] { try { const value = JSON.parse(localStorage.getItem('eclipse_spotify_custom_queue_v1') || '[]'); return Array.isArray(value) ? value.filter((item: SpotifyTrack) => item?.uri).slice(0, 30) : []; } catch { return []; } }
 function duration(ms = 0) {
   const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -74,6 +76,10 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [playlistItems, setPlaylistItems] = useState<SpotifyTrack[]>([]);
   const [queue, setQueue] = useState<SpotifyTrack[]>([]);
   const [recentTracks, setRecentTracks] = useState<SpotifyTrack[]>([]);
+  const [customQueue, setCustomQueue] = useState<SpotifyTrack[]>(() => readCustomQueue());
+  const [topTracks, setTopTracks] = useState<SpotifyTrack[]>([]);
+  const [topArtists, setTopArtists] = useState<SpotifyArtist[]>([]);
+  const [insightRange, setInsightRange] = useState<'short_term' | 'medium_term' | 'long_term'>('medium_term');
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SpotifyTrack[]>([]);
   const [searchedQuery, setSearchedQuery] = useState('');
@@ -216,7 +222,22 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     } catch { /* Queue/history endpoints can be unavailable for some Spotify accounts. */ }
   }, [api, ensureFreshToken, token]);
 
+  const loadInsights = useCallback(async () => {
+    if (!token) return;
+    try {
+      await ensureFreshToken();
+      const [tracksData, artistsData] = await Promise.all([
+        api('/me/top/tracks?time_range=' + insightRange + '&limit=10').catch(() => null),
+        api('/me/top/artists?time_range=' + insightRange + '&limit=10').catch(() => null),
+      ]);
+      setTopTracks(Array.isArray(tracksData?.items) ? tracksData.items.filter((item: SpotifyTrack) => item?.uri) : []);
+      setTopArtists(Array.isArray(artistsData?.items) ? artistsData.items : []);
+    } catch { /* Spotify top-item insights are optional and may be unavailable. */ }
+  }, [api, ensureFreshToken, insightRange, token]);
+
   useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); void loadQueue(); } }, [token, loadPlayer, loadAccount, loadQueue]);
+  useEffect(() => { if (token) void loadInsights(); }, [token, loadInsights]);
+  useEffect(() => { localStorage.setItem('eclipse_spotify_custom_queue_v1', JSON.stringify(customQueue)); }, [customQueue]);
   useEffect(() => {
     if (!token) return;
     const timer = window.setInterval(() => { void loadQueue(); }, 30000);
@@ -262,9 +283,13 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   });
   const playTrack = (track: SpotifyTrack) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: [track.uri] }));
   const addToQueue = (track: SpotifyTrack) => run('queue', () => api('/me/player/queue?uri=' + encodeURIComponent(track.uri) + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'POST'));
+  const addToCustomQueue = (track: SpotifyTrack) => { setCustomQueue(items => items.some(item => item.uri === track.uri) ? items : [...items, track].slice(0, 30)); setNotice('Added to your ECLIPSE queue.'); };
+  const moveCustomQueue = (index: number, direction: -1 | 1) => setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; });
+  const removeCustomQueue = (index: number) => setCustomQueue(items => items.filter((_, itemIndex) => itemIndex !== index));
+  const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
   const refreshDevices = () => run('devices', async () => { const data = await api('/me/player/devices'); setDevices(data?.devices || []); const active = data?.devices?.find((device: SpotifyDevice) => device.is_active); if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); } });
   const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
-  const disconnect = () => { publishSpotifyStatus(null); saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setQueue([]); setRecentTracks([]); setNotice('Spotify disconnected from this browser session.'); };
+  const disconnect = () => { publishSpotifyStatus(null); saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setQueue([]); setRecentTracks([]); setTopTracks([]); setTopArtists([]); setNotice('Spotify disconnected from this browser session.'); };
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
@@ -353,7 +378,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Search size={15}/> Search Spotify</div>
         <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={e => { e.preventDefault(); void search(); }}><input value={query} onChange={e => { setQuery(e.target.value); setSearchedQuery(''); setResults([]); setSearchOffset(0); setSearchTotal(0); }} placeholder="Search tracks or artists…" className="eclipse-input min-w-0 w-full flex-1 sm:w-auto"/><SpotifyButton onClick={() => void search()} disabled={!query.trim() || Boolean(busy)}><Search size={14}/> Search</SpotifyButton></form>
-        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists?.map(a => a.name).join(', ') || 'Unknown artist'} · {duration(track.duration_ms)}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><SpotifyButton onClick={() => void addToQueue(track)} disabled={Boolean(busy)} title="Add to queue"><ListMusic size={13}/></SpotifyButton></div>)}
+        <div className="mt-3 space-y-2">{results.map(track => <div key={track.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2 sm:flex-nowrap"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[11px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[10px] text-white/40">{track.artists?.map(a => a.name).join(', ') || 'Unknown artist'} · {duration(track.duration_ms)}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={13}/></SpotifyButton><SpotifyButton onClick={() => void addToQueue(track)} disabled={Boolean(busy)} title="Add to Spotify queue"><ListMusic size={13}/></SpotifyButton><SpotifyButton onClick={() => addToCustomQueue(track)} disabled={customQueue.length >= 30} title="Add to ECLIPSE queue"><ListPlus size={13}/></SpotifyButton></div>)}
           {searchedQuery && results.length === 0 && !busy && !error && <p className="rounded-xl border border-white/5 bg-white/[.025] p-4 text-center text-[10px] text-white/45">No tracks found for “{searchedQuery}”. Try another title or artist.</p>}
           {results.length > 0 && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"><p className="text-[10px] text-white/40">Showing {searchOffset + 1}–{Math.min(searchOffset + results.length, searchTotal)} of {searchTotal}</p><div className="flex gap-2"><SpotifyButton onClick={() => void search(Math.max(0, searchOffset - 10))} disabled={Boolean(busy) || searchOffset <= 0}>Previous</SpotifyButton><SpotifyButton onClick={() => void search(searchOffset + 10)} disabled={Boolean(busy) || searchOffset + 10 >= searchTotal}>Next</SpotifyButton></div></div>}
         </div>
@@ -361,13 +386,23 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> Your playlists</div>
         <div className="mt-3 space-y-2">{playlists.map(playlist => <div key={playlist.id} className={selectedPlaylist?.id === playlist.id ? 'flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/[.06] p-2' : 'flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2'}><img src={playlist.images?.[0]?.url || ''} alt="" className="h-10 w-10 rounded-lg object-cover"/><button type="button" onClick={() => void openPlaylist(playlist)} disabled={Boolean(busy)} className="min-w-0 flex-1 text-left"><p className="truncate text-[11px] font-semibold text-white/80">{playlist.name}</p><p className="text-[10px] text-white/40">{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks · Open playlist</p></button><SpotifyButton onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)} title="Play playlist"><Play size={13}/></SpotifyButton></div>)}{playlists.length === 0 && <p className="py-5 text-center text-[10px] text-white/35">No playlists found.</p>}</div>
-        {selectedPlaylist && <div className="mt-4 border-t border-white/10 pt-3"><div className="mb-3 flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-white/80">{selectedPlaylist.name}</p><span className="text-[9px] text-white/35">{playlistItems.length} loaded</span></div><div className="max-h-72 space-y-2 overflow-y-auto">{playlistItems.map((track, index) => <div key={track.id || track.uri || index} className="flex items-center gap-2 rounded-lg bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a => a.name).join(', ')}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={12}/></SpotifyButton><SpotifyButton onClick={() => void addToQueue(track)} disabled={Boolean(busy)} title="Add to queue"><ListMusic size={12}/></SpotifyButton></div>)}{playlistItems.length === 0 && <p className="py-4 text-center text-[10px] text-white/35">No playable items were returned. Spotify may only expose full item lists for playlists you own or collaborate on.</p>}</div></div>}
+        {selectedPlaylist && <div className="mt-4 border-t border-white/10 pt-3"><div className="mb-3 flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-white/80">{selectedPlaylist.name}</p><span className="text-[9px] text-white/35">{playlistItems.length} loaded</span></div><div className="max-h-72 space-y-2 overflow-y-auto">{playlistItems.map((track, index) => <div key={track.id || track.uri || index} className="flex items-center gap-2 rounded-lg bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a => a.name).join(', ')}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={12}/></SpotifyButton><SpotifyButton onClick={() => void addToQueue(track)} disabled={Boolean(busy)} title="Add to Spotify queue"><ListMusic size={12}/></SpotifyButton><SpotifyButton onClick={() => addToCustomQueue(track)} disabled={customQueue.length >= 30} title="Add to ECLIPSE queue"><ListPlus size={12}/></SpotifyButton></div>)}{playlistItems.length === 0 && <p className="py-4 text-center text-[10px] text-white/35">No playable items were returned. Spotify may only expose full item lists for playlists you own or collaborate on.</p>}</div></div>}
       </div>
+    </div>}
+    {authenticated && <div className="command-surface spotify-custom-queue">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> ECLIPSE queue</div><p className="mt-1 text-[10px] text-white/40">A reorderable play sequence saved in this browser. Play starts this ordered list on your selected Spotify device.</p></div><div className="flex gap-2"><SpotifyButton onClick={playCustomQueue} disabled={!customQueue.length || Boolean(busy)}><Play size={12}/> Play queue</SpotifyButton><SpotifyButton onClick={()=>setCustomQueue([])} disabled={!customQueue.length}>Clear</SpotifyButton></div></div>
+      <div className="mt-3 space-y-2">{customQueue.map((track,index)=><div key={track.uri} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><span className="w-5 text-center text-[10px] text-white/35">{index+1}</span><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a=>a.name).join(', ')}</p></div><SpotifyButton onClick={()=>moveCustomQueue(index,-1)} disabled={index===0} title="Move up"><ArrowUp size={12}/></SpotifyButton><SpotifyButton onClick={()=>moveCustomQueue(index,1)} disabled={index===customQueue.length-1} title="Move down"><ArrowDown size={12}/></SpotifyButton><SpotifyButton onClick={()=>removeCustomQueue(index)} title="Remove"><X size={12}/></SpotifyButton></div>)}{!customQueue.length && <p className="py-4 text-center text-[10px] text-white/40">Your ECLIPSE queue is empty. Add tracks from Search or your playlists.</p>}</div>
     </div>}
     {authenticated && <div className="grid gap-4 lg:grid-cols-2 spotify-library-extras">
       <div className="command-surface">
         <div className="flex items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-semibold text-white/80"><ListMusic size={15}/> Up next</div><SpotifyButton onClick={loadQueue} disabled={Boolean(busy)} title="Refresh queue"><Activity size={13}/> Refresh</SpotifyButton></div>
         <div className="mt-3 space-y-2">{queue.map((track,index)=><div key={track.uri || track.id || index} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a=>a.name).join(', ')}</p></div><span className="text-[9px] text-white/30">#{index+1}</span></div>)}{!queue.length && <p className="py-4 text-center text-[10px] text-white/40">Spotify has not returned any upcoming tracks. Add tracks from Search or a playlist.</p>}</div>
+      </div>
+      <div className="command-surface">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Activity size={15}/> Listening insights</div><select aria-label="Analytics period" value={insightRange} onChange={event=>setInsightRange(event.target.value as 'short_term'|'medium_term'|'long_term')} className="eclipse-input !min-h-8 !w-auto !py-1 text-[10px]"><option value="short_term">Last 4 weeks</option><option value="medium_term">Last 6 months</option><option value="long_term">All time (approx.)</option></select></div>
+        <div className="mt-3 grid grid-cols-2 gap-3"><div className="rounded-xl bg-white/[.035] p-3"><p className="text-[9px] uppercase tracking-widest text-white/40">Top tracks</p><p className="mt-1 text-xl font-semibold text-white/85">{topTracks.length}</p></div><div className="rounded-xl bg-white/[.035] p-3"><p className="text-[9px] uppercase tracking-widest text-white/40">Top artists</p><p className="mt-1 text-xl font-semibold text-white/85">{topArtists.length}</p></div></div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2"><div><p className="mb-2 text-[9px] uppercase tracking-widest text-white/40">Your top tracks</p>{topTracks.slice(0,5).map((track,index)=><div key={track.uri} className="mb-2 flex items-center gap-2"><span className="w-4 text-[9px] text-white/30">{index+1}</span><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-8 w-8 rounded-md object-cover"/><div className="min-w-0"><p className="truncate text-[10px] text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a=>a.name).join(', ')}</p></div></div>)}{!topTracks.length && <p className="text-[10px] text-white/40">Spotify has not returned top tracks for this period.</p>}</div><div><p className="mb-2 text-[9px] uppercase tracking-widest text-white/40">Your top artists</p>{topArtists.slice(0,5).map((artist,index)=><div key={artist.id} className="mb-2 flex items-center gap-2"><span className="w-4 text-[9px] text-white/30">{index+1}</span><img src={artist.images?.[2]?.url || artist.images?.[0]?.url || ''} alt="" className="h-8 w-8 rounded-full object-cover"/><div className="min-w-0"><p className="truncate text-[10px] text-white/80">{artist.name}</p><p className="truncate text-[9px] text-white/40">{artist.genres?.slice(0,2).join(' · ') || 'Artist'}</p></div></div>)}{!topArtists.length && <p className="text-[10px] text-white/40">Spotify has not returned top artists for this period.</p>}</div></div>
+        <p className="mt-2 text-[9px] text-white/30">Based on Spotify's ranked top items, not exact listening minutes or a complete play-count report.</p>
       </div>
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Activity size={15}/> Recently played</div>
