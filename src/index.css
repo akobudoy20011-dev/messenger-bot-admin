@@ -2478,3 +2478,9 @@ button {
   .lyrics-scroll-page{height:56vh;min-height:270px;max-height:500px;}
   .lyrics-only-bottom{gap:6px;padding:6px 9px max(6px,env(safe-area-inset-bottom));}
 }
+
+
+/* Lyrics Only borrows a restrained tint from the current album artwork. */
+.lyrics-only[data-lyric-mood] .lyrics-only-ambient:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,rgba(var(--lyric-art-color),.22),transparent 62%);mix-blend-mode:screen;opacity:.8}
+.lyrics-only[data-lyric-mood] .lyrics-edge-lights:before{box-shadow:inset 0 0 24px color-mix(in srgb,var(--lyric-edge) 12%,transparent),inset 0 0 54px rgba(var(--lyric-art-color),.13)}
+.lyrics-only[data-lyric-mood] .lyrics-edge-lights i{background:color-mix(in srgb,var(--lyric-edge) 58%,rgb(var(--lyric-art-color)))}
