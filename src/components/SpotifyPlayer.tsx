@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
@@ -42,6 +42,7 @@ function publishSpotifyStatus(playback: Playback | null) {
       source: 'Spotify',
       title: track.name,
       artist: track.artists?.map(item => item.name).join(', ') || '',
+      image: track.album?.images?.[0]?.url || '',
       playing: Boolean(playback?.is_playing),
       updatedAt: Date.now(),
     };
@@ -59,6 +60,7 @@ function SpotifyButton({ children, onClick, disabled = false, title }: { childre
 }
 
 export default function SpotifyPlayer() {
+  const [expanded, setExpanded] = useState(false);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
   const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
@@ -256,7 +258,24 @@ export default function SpotifyPlayer() {
   const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
   const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
 
-  return <section className="space-y-4">
+  const artistLabel = current?.artists?.map(a => a.name).join(', ') || '';
+  const togglePlayback = () => {
+    if (!current || busy) return;
+    void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT'));
+  };
+
+  return <section className="spotify-dock">
+    <div className="spotify-mini">
+      <button type="button" className="spotify-mini-main" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse Spotify player' : 'Expand Spotify player'}>
+        <span className={playback?.is_playing ? 'spotify-mini-art is-playing' : 'spotify-mini-art'}>{image ? <img src={image} alt="" /> : <Disc3 size={20} />}</span>
+        <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
+        <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/></span>
+        <span className="spotify-mini-chevron">{expanded ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}</span>
+      </button>
+      {authenticated && <button type="button" className="spotify-mini-play" onClick={togglePlayback} disabled={!current || Boolean(busy)} aria-label={playback?.is_playing ? 'Pause playback' : 'Resume playback'}>{busy ? <Loader2 size={15} className="animate-spin"/> : playback?.is_playing ? <Pause size={15}/> : <Play size={15}/>}</button>}
+    </div>
+    <div className={expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!expanded}>
+      <div className="spotify-expanded-inner"><div className="space-y-4">
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
@@ -307,5 +326,7 @@ export default function SpotifyPlayer() {
     </div>}
     {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-[10px] text-rose-200' : 'rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[10px] text-emerald-200'}>{error || notice}</p>}
     {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
+      </div></div>
+    </div>
   </section>;
 }
