@@ -66,7 +66,7 @@ export default function NameReplacementStudio({ names }: { names: string[] }) {
     setResultUrl('');
     if (!next) return;
     if (!next.type.startsWith('image/')) {
-      setMessage('Choose a PNG, JPG, or WebP image.');
+      setMessage('Choose a PNG or JPG image.');
       return;
     }
     if (next.size > MAX_IMAGE_BYTES) {
