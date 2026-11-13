@@ -66,6 +66,15 @@ async function pinterestApi<T>(path: string, method = 'GET'): Promise<T> {
   return payload as T;
 }
 
+function getSafePinLink(pin: PinterestPin) {
+  try {
+    const parsed = new URL(pin.link);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : '';
+  } catch {
+    return '';
+  }
+}
+
 function getPinImage(pin: PinterestPin) {
   const images = pin.media?.images;
   if (!images) return '';
@@ -405,7 +414,7 @@ export default function CreativeStudio() {
                     <p className="text-[8px] font-semibold uppercase tracking-[.12em] text-amber-100/55">Selected source</p>
                     <p className="mt-1 truncate text-[10px] text-white/75">{selectedPinRecord.title || 'Pinterest Pin selected'}</p>
                   </div>
-                  {selectedPinRecord.link && <a href={selectedPinRecord.link} target="_blank" rel="noreferrer" className="shrink-0 text-amber-100/65 hover:text-amber-100" aria-label="Open selected Pin"><ExternalLink size={14} /></a>}
+                  {getSafePinLink(selectedPinRecord) && <a href={getSafePinLink(selectedPinRecord)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-amber-100/65 hover:text-amber-100" aria-label="Open selected Pin"><ExternalLink size={14} /></a>}
                 </div>}
                 {bookmark && <button type="button" disabled={loadingMore} onClick={() => void loadMorePins()} className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-[9px] font-semibold uppercase tracking-[.1em] text-white/55 hover:bg-white/[.04] disabled:opacity-40">
                   {loadingMore && <Loader2 size={12} className="animate-spin" />} Load more Pins
