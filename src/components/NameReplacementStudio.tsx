@@ -20,11 +20,16 @@ async function postImage(path: string, file: File, names?: string[]) {
   const body = new FormData();
   body.append('image', file);
   if (names) body.append('names', JSON.stringify(names));
+  const csrfCookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith('eclipse_dashboard_csrf='));
+  let csrfToken = '';
+  if (csrfCookie) {
+    try { csrfToken = decodeURIComponent(csrfCookie.slice('eclipse_dashboard_csrf='.length)); } catch { csrfToken = ''; }
+  }
   const response = await fetch(path, {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...(csrfToken ? { 'X-ECLIPSE-CSRF-TOKEN': csrfToken } : {}) },
     body,
   });
   const payload = await response.json().catch(() => ({}));
@@ -106,11 +111,16 @@ export default function NameReplacementStudio({ names }: { names: string[] }) {
       const body = new FormData();
       body.append('image', file);
       body.append('regions', JSON.stringify(mapped));
+      const csrfCookie = document.cookie.split(';').map(part => part.trim()).find(part => part.startsWith('eclipse_dashboard_csrf='));
+      let csrfToken = '';
+      if (csrfCookie) {
+        try { csrfToken = decodeURIComponent(csrfCookie.slice('eclipse_dashboard_csrf='.length)); } catch { csrfToken = ''; }
+      }
       const response = await fetch('/api/creative/name-replacement/render', {
         method: 'POST',
         credentials: 'include',
         cache: 'no-store',
-        headers: { Accept: 'application/json' },
+        headers: { Accept: 'application/json', ...(csrfToken ? { 'X-ECLIPSE-CSRF-TOKEN': csrfToken } : {}) },
         body,
       });
       if (!response.ok) {
@@ -144,10 +154,10 @@ export default function NameReplacementStudio({ names }: { names: string[] }) {
       <p className="mt-3 max-w-3xl text-[10px] leading-5 text-white/45">Upload the original banner at full resolution. ECLIPSE will identify text regions, map your lineup, and prepare a preview for approval. Original artwork should remain untouched outside the selected name areas.</p>
 
       <label className="mt-4 flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-black/20 px-4 py-5 text-center transition hover:border-amber-200/30 hover:bg-amber-200/[.025]">
-        <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={event => chooseFile(event.target.files?.[0] || null)} />
+        <input type="file" accept="image/png,image/jpeg" className="sr-only" onChange={event => chooseFile(event.target.files?.[0] || null)} />
         {file ? <ImagePlus size={20} className="text-amber-100/70" /> : <Upload size={20} className="text-white/35" />}
         <span className="mt-2 text-[10px] font-semibold text-white/75">{file ? file.name : 'Upload banner image'}</span>
-        <span className="mt-1 text-[9px] text-white/35">PNG, JPG, or WebP · up to 12 MB</span>
+        <span className="mt-1 text-[9px] text-white/35">PNG or JPG · up to 12 MB</span>
       </label>
 
       {previewUrl && (
