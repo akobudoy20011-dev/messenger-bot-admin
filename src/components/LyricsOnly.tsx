@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 
-type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; duration_ms: number };
+type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; album?: { images?: Array<{ url: string }> }; duration_ms: number };
 type LyricLine = { time: number | null; text: string };
 type LayoutKind = 'hero' | 'split' | 'editorial' | 'minimal' | 'impact' | 'buildup';
 
