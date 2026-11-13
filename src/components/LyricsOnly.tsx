@@ -155,10 +155,11 @@ function getLayout(section: string, phraseIndex: number, phraseCount: number): L
   return ['hero', 'editorial', 'split', 'minimal', 'impact'][phraseIndex % 5] as LayoutKind;
 }
 
-export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
+export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor = '116, 94, 126', onClose }: {
   track: TrackInfo | null;
   progressMs: number;
   isPlaying: boolean;
+  artworkColor?: string;
   onClose: () => void;
 }) {
   const [lines, setLines] = useState<LyricLine[]>([]);
@@ -182,7 +183,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
       return;
     }
     let cancelled = false;
-    setStatus('Finding lyrics…'); setSource(''); setUsingDemo(false); setFallbackReady(false);
+    setStatus('Finding lyrics…'); setSource(''); setUsingDemo(false); setFallbackReady(false); setAutoFollow(true);
     setYoutubeInput(''); setYoutubeVideoId(''); setLines([]);
     const params = new URLSearchParams({ track_name: track.name, artist_name: artist });
     fetch('https://lrclib.net/api/search?' + params.toString(), { headers: { Accept: 'application/json' } })
@@ -287,7 +288,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, allLines, pages.length, timed, autoFollow]);
 
-  return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
+  return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent, '--lyric-art-color': artworkColor } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
       <div className="lyrics-only-section-label">{sectionName} <span>·</span> {palette.label} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
