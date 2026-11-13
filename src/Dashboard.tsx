@@ -48,7 +48,8 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
     </aside>
     <div className="ec-main">
       <header className="ec-topbar">
-        <div><p className="ec-eyebrow">CONTROL CENTER</p><h1>{NAV.find(item => item.id === page)?.label || 'Overview'}</h1></div>
+        <div className="ec-topbar-title"><p className="ec-eyebrow">CONTROL CENTER</p><h1>{NAV.find(item => item.id === page)?.label || 'Overview'}</h1></div>
+        <SpotifyPlayer />
         <div className="ec-topbar-actions">
           <span className={apiReady ? 'ec-connection is-live' : 'ec-connection'}><i />{apiReady ? 'CONNECTED' : 'DISCONNECTED'}</span>
           <button className="ec-refresh" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} /></button>
