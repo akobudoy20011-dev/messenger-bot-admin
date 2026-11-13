@@ -442,7 +442,7 @@ export default function CreativeStudio() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] pt-4">
+      <NameReplacementStudio names={nameList} />\n\n      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[.07] pt-4">
         <div>
           <p className="text-[9px] font-semibold uppercase tracking-[.15em] text-white/35">SDP Generator</p>
           <p className="mt-1 text-[9px] text-white/30">Creative workspace · owner access only</p>
