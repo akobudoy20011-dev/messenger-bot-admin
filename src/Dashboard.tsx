@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import SpotifyPlayer from './components/SpotifyPlayer';
 import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send } from 'lucide-react';
 import './ec.css';
 
