@@ -45,8 +45,11 @@ export default function NameReplacementStudio({ names }: { names: string[] }) {
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  useEffect(() => () => {
     if (resultUrl) URL.revokeObjectURL(resultUrl);
-  }, [previewUrl, resultUrl]);
+  }, [resultUrl]);
 
   const assignedNames = useMemo(() => names.map((name, index) => name.trim() || 'Player ' + (index + 1)).filter(Boolean), [names]);
 
