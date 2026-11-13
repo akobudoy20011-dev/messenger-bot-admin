@@ -59,7 +59,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       </header>
       <main className="ec-content">{children}</main>
       <nav className="ec-mobile-nav" aria-label="Mobile navigation">
-        {visibleNav.filter(item => ['overview','groups','pm','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+        {visibleNav.filter(item => ['overview','groups','pm','moderation','analytics','session','creative'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
       </nav>
     </div>
   </div>;
