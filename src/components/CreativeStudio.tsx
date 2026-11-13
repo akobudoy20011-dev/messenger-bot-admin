@@ -21,7 +21,7 @@ export default function CreativeStudio() {
   const [notice, setNotice] = useState('');
 
   const nameList = useMemo(
-    () => names.split(/\\r?\\n/).map((name) => name.trim()).filter(Boolean),
+    () => names.split(/\r?\n/).map((name) => name.trim()).filter(Boolean),
     [names],
   );
 
