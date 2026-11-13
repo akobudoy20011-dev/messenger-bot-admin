@@ -250,22 +250,35 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     if (!line) return;
     const stageRect = stage.getBoundingClientRect();
     const lineRect = line.getBoundingClientRect();
-    const target = Math.max(0, stage.scrollTop + lineRect.top - stageRect.top - (stage.clientHeight - lineRect.height) * 0.46);
+    const desiredTop = stage.scrollTop + lineRect.top - stageRect.top - (stage.clientHeight - lineRect.height) * 0.46;
+    const maxScrollTop = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    const target = Math.min(maxScrollTop, Math.max(0, desiredTop));
     const from = stage.scrollTop;
     const distance = target - from;
+    if (Math.abs(distance) < 2) return;
+
+    // Respect accessibility settings: reduced-motion users get an immediate,
+    // deterministic position instead of the animated lyric-follow effect.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      stage.scrollTop = target;
+      return;
+    }
+
     const currentLineTime = allLines[activeIndex]?.time;
     const nextLineTime = allLines[activeIndex + 1]?.time;
     const lineIntervalMs = currentLineTime !== null && currentLineTime !== undefined && nextLineTime !== null && nextLineTime !== undefined
       ? Math.max(250, (nextLineTime - currentLineTime) * 1000)
       : 1200;
-    // Follow the actual active line, finishing the movement before its next timestamp.
-    const duration = Math.min(1100, Math.max(220, lineIntervalMs * 0.58));
+    // Ease toward the current lyric, but finish before the next line is due.
+    const duration = Math.min(1000, Math.max(260, lineIntervalMs * 0.58));
     let frame = 0;
     let startTime = 0;
     const animate = (time: number) => {
       if (!startTime) startTime = time;
       const progress = Math.min(1, (time - startTime) / duration);
-      const eased = progress < .5 ? 4 * progress * progress * progress : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      const eased = progress < .5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
       stage.scrollTop = from + distance * eased;
       if (progress < 1) frame = requestAnimationFrame(animate);
     };
