@@ -291,3 +291,30 @@
 .ec-dashboard .spotify-mini-art[data-playing="true"] img,.ec-dashboard .spotify-hero-art[data-playing="true"] img{animation-play-state:running,running}
 .ec-dashboard .spotify-expanded{visibility:hidden;transition:visibility .38s,max-height .38s cubic-bezier(.2,.75,.25,1),opacity .25s ease,transform .3s ease}
 .ec-dashboard .spotify-expanded.is-open{visibility:visible}
+
+
+/* Full Spotify workspace inside Automation > Spotify. */
+.ec-dashboard .spotify-dock.spotify-full-view{display:block;width:100%;max-width:none;min-width:0;flex:none}
+.ec-dashboard .spotify-full-view .spotify-mini{display:none!important}
+.ec-dashboard .spotify-full-view .spotify-expanded{position:relative;inset:auto;width:100%;max-height:none;overflow:visible;opacity:1;transform:none;pointer-events:auto;visibility:visible}
+.ec-dashboard .spotify-full-view .spotify-expanded-inner{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.ec-dashboard .spotify-full-view .spotify-expanded-content{padding:0 0 16px}
+.ec-dashboard .spotify-full-view .spotify-advanced{display:block}
+.ec-dashboard .spotify-full-view .spotify-advanced>summary{display:none}
+.ec-dashboard .spotify-full-view .spotify-advanced>.command-surface{margin-top:0}
+.ec-dashboard .spotify-full-view .spotify-legacy-playback{display:block!important}
+.ec-dashboard .spotify-full-view .spotify-advanced .grid.gap-4{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(230px,.85fr)}
+@media(max-width:700px){.ec-dashboard .spotify-full-view .spotify-advanced .grid.gap-4{grid-template-columns:1fr}}
+/* Lyrics Only vinyl uses the current track artwork while retaining rotation. */
+.lyrics-only-vinyl{overflow:hidden}
+.lyrics-only-vinyl img{position:absolute;z-index:0;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.lyrics-only-vinyl:before{z-index:1}
+.lyrics-only-vinyl span{z-index:2;width:9px;height:9px}
+
+/* The Automation workspace uses the original complete player instead of the compact dock hero. */
+.ec-dashboard .spotify-full-view .spotify-expanded-backdrop,
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-now-playing,
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-progress-wrap,
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-hero-controls,
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-idle-note,
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-connect-inline{display:none!important}

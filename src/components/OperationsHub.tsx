@@ -1224,7 +1224,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
-      {activeTab === 'spotify' && <div style={{gridColumn:'1 / -1'}}><SpotifyPlayer /></div>}
+      {activeTab === 'spotify' && <div className="ops-spotify-full" style={{gridColumn:'1 / -1',minWidth:0}}><SpotifyPlayer view="full" /></div>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
