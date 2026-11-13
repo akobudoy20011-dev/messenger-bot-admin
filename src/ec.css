@@ -287,7 +287,7 @@
 
 
 /* Playback-state-aware rotation: retain the current disc angle while paused */
-.ec-dashboard .spotify-mini-art img,.ec-dashboard .spotify-hero-art img{animation:spotify-art-fade .6s ease both,spotify-art-spin 44s linear infinite;animation-play-state:paused,paused}
+.ec-dashboard .spotify-mini-art img,.ec-dashboard .spotify-hero-art img{animation:spotify-art-fade .6s ease both,spotify-art-spin 44s linear infinite;animation-play-state:running,paused}
 .ec-dashboard .spotify-mini-art[data-playing="true"] img,.ec-dashboard .spotify-hero-art[data-playing="true"] img{animation-play-state:running,running}
 .ec-dashboard .spotify-expanded{visibility:hidden;transition:visibility .38s,max-height .38s cubic-bezier(.2,.75,.25,1),opacity .25s ease,transform .3s ease}
 .ec-dashboard .spotify-expanded.is-open{visibility:visible}
