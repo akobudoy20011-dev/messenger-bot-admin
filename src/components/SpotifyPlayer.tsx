@@ -165,18 +165,16 @@ export default function SpotifyPlayer() {
     if (!token) return;
     try {
       await ensureFreshToken();
-      const [state, deviceData, profileData, playlistData] = await Promise.all([
+      const [state, deviceData, profileData] = await Promise.all([
         api('/me/player').catch(() => null),
         api('/me/player/devices').catch(() => ({ devices: [] })),
         api('/me').catch(() => null),
-        api('/me/playlists?limit=20').catch(() => ({ items: [] })),
       ]);
       setPlayback(state);
       publishSpotifyStatus(state);
       setProgress(state?.progress_ms || 0);
       setDevices(deviceData?.devices || []);
       setProfile(profileData);
-      setPlaylists(playlistData?.items || []);
       const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
       if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
