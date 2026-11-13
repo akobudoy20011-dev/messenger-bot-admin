@@ -10,6 +10,7 @@ import {
   HeartPulse,
   LayoutDashboard,
   Menu,
+  Palette,
   PanelRightClose,
   PanelRightOpen,
   MessageCircle,
@@ -33,6 +34,7 @@ import OperationsHub from '@/components/OperationsHub';
 import SecurityPanel from '@/components/SecurityPanel';
 import PMCenter from '@/components/PMCenter';
 import AnalyticsSurface from '@/components/AnalyticsSurface';
+import CreativeStudio from '@/components/CreativeStudio';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 
@@ -676,7 +678,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity'>('overview');
+  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -1108,6 +1110,7 @@ export default function App() {
   };
 
   const navigateDashboardPage = (page: DashboardPage) => {
+    if (page === 'creative' && accessAccount?.role && accessAccount.role !== 'owner') return;
     if (accessAccount?.role === 'viewer' && !['overview', 'analytics'].includes(page)) return;
     if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security', 'pm'].includes(page)) return;
     if (accessAccount?.role === 'viewer' && page === 'modules') return;
@@ -1118,6 +1121,7 @@ export default function App() {
     else if (page === 'analytics') { setWorkspace('modules'); setActiveSection('analytics'); }
     else if (page === 'session') { setWorkspace('messenger'); setActiveSection('messenger'); }
     else if (page === 'security') { setWorkspace('operations'); setActiveSection('settings'); }
+    else if (page === 'creative') { setWorkspace('creative'); setActiveSection('overview'); }
     else { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'games'); }
     setPanelOpen(true);
     setMobileNavOpen(false);
@@ -1274,7 +1278,7 @@ return (
             </div>
           )}
 
-          <div className="deadpool-hero">
+          <div className="deadpool-hero" style={{ display: workspace === 'creative' ? 'none' : undefined }}>
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
               <h1>Control room.</h1>
@@ -1289,7 +1293,7 @@ return (
             </div>
           </div>
 
-          <div className="deadpool-stat-grid">
+          <div className="deadpool-stat-grid" style={{ display: workspace === 'creative' ? 'none' : undefined }}>
             <div className="deadpool-stat"><span>MESSENGER</span><b>{state.facebook_connected ? 'CONNECTED' : 'OFFLINE'}</b></div>
             <div className="deadpool-stat"><span>BOT</span><b>{state.bot_running ? 'RUNNING' : 'PAUSED'}</b></div>
             <div className="deadpool-stat"><span>DATABASE</span><b>{runtime?.database ? 'HEALTHY' : '—'}</b></div>
@@ -1302,7 +1306,10 @@ return (
             {accessAccount?.role !== 'viewer' && <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'analytics'); }}>Modules</button>}
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>}
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'creative' ? 'is-active' : ''} onClick={() => { setWorkspace('creative'); setDashboardPage('creative'); setActiveSection('overview'); }}>Creative Studio</button>}
           </nav>
+
+          {workspace === 'creative' && (!accessAccount || accessAccount.role === 'owner') && <CreativeStudio />}
 
           {workspace === 'modules' && (
             <nav className="deadpool-module-nav" aria-label="Bot modules">
