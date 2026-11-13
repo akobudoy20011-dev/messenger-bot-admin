@@ -318,3 +318,25 @@
 .ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-hero-controls,
 .ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-idle-note,
 .ec-dashboard .spotify-full-view .spotify-expanded-content>.spotify-connect-inline{display:none!important}
+
+
+/* Spotify listening workspace additions: state-reactive visualizer, queue and history. */
+.ec-dashboard .spotify-visualizer{display:flex;align-items:center;gap:3px;height:17px;margin-top:10px;opacity:.42}
+.ec-dashboard .spotify-visualizer i{display:block;width:3px;height:4px;border-radius:5px;background:rgba(var(--spotify-art-color),1);transform-origin:center;transition:height .2s ease}
+.ec-dashboard .spotify-visualizer.is-active{opacity:.95}
+.ec-dashboard .spotify-visualizer.is-active i{animation:spotify-bars .82s ease-in-out infinite alternate}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(2){animation-delay:-.24s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(3){animation-delay:-.51s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(4){animation-delay:-.12s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(5){animation-delay:-.66s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(6){animation-delay:-.32s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(7){animation-delay:-.57s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(8){animation-delay:-.18s}
+.ec-dashboard .spotify-visualizer.is-active i:nth-child(9){animation-delay:-.43s}
+@keyframes spotify-bars{from{height:3px}to{height:16px}}
+.ec-dashboard .spotify-library-extras{margin-top:2px}
+.lyrics-only-header-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.lyrics-only-line-count{font-size:9px;letter-spacing:.12em;color:rgba(255,255,255,.42);font-variant-numeric:tabular-nums}
+.lyrics-only-follow{min-height:32px;padding:0 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.045);color:rgba(255,255,255,.6);font-size:8px;font-weight:700;letter-spacing:.12em;white-space:nowrap}
+.lyrics-only-follow.is-on{border-color:var(--lyric-edge);color:var(--lyric-accent);box-shadow:0 0 18px color-mix(in srgb,var(--lyric-glow) 22%,transparent)}
+@media(prefers-reduced-motion:reduce){.ec-dashboard .spotify-visualizer.is-active i{animation:none!important}.lyrics-only-follow{transition:none!important}}
