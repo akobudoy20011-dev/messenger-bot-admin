@@ -371,13 +371,13 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       </div>
       <div className="command-surface">
         <div className="flex items-center gap-2 text-xs font-semibold text-white/80"><Activity size={15}/> Recently played</div>
-        <div className="mt-3 space-y-2">{recentTracks.map((track,index)=><div key={track.uri || track.id || index} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a=>a.name).join(', ')}</p></div><SpotifyButton onClick={()=>void playTrack(track)} disabled={Boolean(busy)} title="Play again"><Play size={12}/></SpotifyButton></div>)}{!recentTracks.length && <p className="py-4 text-center text-[10px] text-white/40">Listening history is unavailable for this Spotify session or no recent tracks were returned.</p>}</div>
+        <div className="mt-3 space-y-2">{recentTracks.map((track,index)=><div key={track.uri || track.id || index} className="flex items-center gap-2 rounded-xl border border-white/5 bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a=>a.name).join(', ')}</p></div><SpotifyButton onClick={()=>void playTrack(track)} disabled={Boolean(busy)} title="Play again"><Play size={12}/></SpotifyButton></div>)}{!recentTracks.length && <p className="py-4 text-center text-[10px] text-white/40">No recent tracks returned. If you just added history access, disconnect and reconnect Spotify once to approve the new permission.</p>}</div>
       </div>
     </div>}
           </details>
         </div>
       </div>
     </div>
-    {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
+    {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)}/>}
   </section>;
 }
