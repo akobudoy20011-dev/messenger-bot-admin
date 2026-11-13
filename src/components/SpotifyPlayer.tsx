@@ -271,7 +271,7 @@ export default function SpotifyPlayer() {
 
   return <section className={expanded ? 'spotify-dock is-expanded' : 'spotify-dock'} style={playerStyle}>
     <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
-      <span className={playback?.is_playing ? 'spotify-mini-art is-playing' : 'spotify-mini-art'}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
+      <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
       <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
       <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
       {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
@@ -281,7 +281,7 @@ export default function SpotifyPlayer() {
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
           <div className="spotify-now-playing">
-            <div className={playback?.is_playing ? 'spotify-hero-art is-playing' : 'spotify-hero-art'}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
+            <div className="spotify-hero-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
             <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p></div>
           </div>
           {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress"/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
