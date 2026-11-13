@@ -10,7 +10,6 @@ import {
   HeartPulse,
   LayoutDashboard,
   Menu,
-  Palette,
   PanelRightClose,
   PanelRightOpen,
   MessageCircle,
