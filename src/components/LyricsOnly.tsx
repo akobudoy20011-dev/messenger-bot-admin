@@ -251,7 +251,8 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     const stageRect = stage.getBoundingClientRect();
     const lineRect = line.getBoundingClientRect();
     const desiredTop = stage.scrollTop + lineRect.top - stageRect.top - (stage.clientHeight - lineRect.height) * 0.46;
-    const target = Math.min(stage.scrollHeight - stage.clientHeight, Math.max(0, desiredTop));
+    const maxScrollTop = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    const target = Math.min(maxScrollTop, Math.max(0, desiredTop));
     const from = stage.scrollTop;
     const distance = target - from;
     if (Math.abs(distance) < 2) return;
