@@ -197,7 +197,6 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify account.'); }
   }, [api, ensureFreshToken, token]);
 
-  useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); void loadQueue(); } }, [token, loadPlayer, loadAccount, loadQueue]);
   useEffect(() => {
     if (!token) return;
     const timer = window.setInterval(() => { void loadPlayer(); }, 7000);
@@ -216,6 +215,13 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       setRecentTracks(Array.isArray(recentData?.items) ? recentData.items.map((entry: SpotifyRecentEntry) => entry.track).filter((item: SpotifyTrack | null | undefined): item is SpotifyTrack => Boolean(item?.uri)).slice(0, 8) : []);
     } catch { /* Queue/history endpoints can be unavailable for some Spotify accounts. */ }
   }, [api, ensureFreshToken, token]);
+
+  useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); void loadQueue(); } }, [token, loadPlayer, loadAccount, loadQueue]);
+  useEffect(() => {
+    if (!token) return;
+    const timer = window.setInterval(() => { void loadQueue(); }, 30000);
+    return () => window.clearInterval(timer);
+  }, [token, loadQueue]);
 
   const run = async (label: string, action: () => Promise<unknown>) => {
     setBusy(label); setError(''); setNotice('');
