@@ -5,7 +5,6 @@ import {
   Image as ImageIcon,
   Layers3,
   LockKeyhole,
-  Palette,
   Pin,
   Search,
   Sparkles,
