@@ -168,6 +168,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   const [fallbackReady, setFallbackReady] = useState(false);
   const [youtubeInput, setYoutubeInput] = useState('');
   const [youtubeVideoId, setYoutubeVideoId] = useState('');
+  const [autoFollow, setAutoFollow] = useState(true);
   const stageRef = useRef<HTMLDivElement>(null);
   const artist = track?.artists.map(a => a.name).join(', ') || '';
   const mood = useMemo(() => chooseLyricMood(track, lines), [track?.id, track?.name, artist, lines]);
@@ -245,7 +246,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || !pages.length || activeIndex < 0 || !timed) return;
+    if (!stage || !pages.length || activeIndex < 0 || !timed || !autoFollow) return;
     const line = stage.querySelector<HTMLElement>(`[data-lyric-line="${activeIndex}"]`);
     if (!line) return;
     const stageRect = stage.getBoundingClientRect();
@@ -284,7 +285,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, allLines, pages.length, timed]);
+  }, [activeIndex, allLines, pages.length, timed, autoFollow]);
 
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
@@ -314,6 +315,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
         <div className="lyrics-only-track"><span>NOW PLAYING ON SPOTIFY</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
         <div className={isPlaying ? 'lyrics-only-beat is-active' : 'lyrics-only-beat'} aria-label={isPlaying ? 'Playing' : 'Paused'}>{[0,1,2,3,4].map(i => <i key={i}/>)}</div>
       </div>
+      <div className="lyrics-only-header-actions"><span className="lyrics-only-line-count">{timed && activeIndex >= 0 ? `${activeIndex + 1} / ${allLines.length}` : timed ? `0 / ${allLines.length}` : 'UNSYNCED'}</span><button type="button" onClick={() => setAutoFollow(value => !value)} className={autoFollow ? 'lyrics-only-follow is-on' : 'lyrics-only-follow'} aria-pressed={autoFollow}>{autoFollow ? 'AUTO FOLLOW ON' : 'MANUAL SCROLL'}</button></div>
       <button type="button" onClick={onClose} className="lyrics-only-icon lyrics-only-close" aria-label="Exit fullscreen"><X size={18}/></button>
     </header>
     <footer className="lyrics-only-bottom"><span className={isPlaying ? 'lyrics-only-live is-playing' : 'lyrics-only-live'}>{isPlaying ? 'PLAYING' : 'PAUSED'}</span>
