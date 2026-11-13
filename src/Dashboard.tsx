@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import SpotifyPlayer from './components/SpotifyPlayer';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette } from 'lucide-react';
 import './ec.css';
 
-export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm';
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative';
 
 type Props = {
   page: DashboardPage;
@@ -22,6 +22,7 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'session', label: 'Session', icon: MessageSquare },
   { id: 'modules', label: 'Modules', icon: Layers3 },
+  { id: 'creative', label: 'Creative Studio', icon: Palette },
 ];
 
 export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
@@ -58,7 +59,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       </header>
       <main className="ec-content">{children}</main>
       <nav className="ec-mobile-nav" aria-label="Mobile navigation">
-        {visibleNav.filter(item => ['overview','groups','pm','moderation','analytics','session'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
+        {visibleNav.filter(item => ['overview','groups','pm','moderation','analytics','session','creative'].includes(item.id)).map(({id,label,icon:Icon}) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
       </nav>
     </div>
   </div>;
