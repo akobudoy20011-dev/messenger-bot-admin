@@ -99,6 +99,7 @@ export default function CreativeStudio() {
   const [selectedBoard, setSelectedBoard] = useState('');
   const [selectedPin, setSelectedPin] = useState('');
   const [pinSearch, setPinSearch] = useState('');
+  const [choiceOffset, setChoiceOffset] = useState(0);
   const [bookmark, setBookmark] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
@@ -109,13 +110,13 @@ export default function CreativeStudio() {
     [names],
   );
 
-  const visiblePins = useMemo(() => {
+  const matchingPins = useMemo(() => {
     const query = pinSearch.trim().toLowerCase();
-    const filtered = query
+    return query
       ? pins.filter(pin => [pin.title, pin.description, pin.altText].join(' ').toLowerCase().includes(query))
       : pins;
-    return filtered.slice(0, 3);
   }, [pins, pinSearch]);
+  const visiblePins = matchingPins.slice(choiceOffset, choiceOffset + 3);
 
   const selectedPinRecord = pins.find(pin => pin.id === selectedPin) || null;
 
@@ -189,6 +190,7 @@ export default function CreativeStudio() {
       setBoards([]);
       setPins([]);
       setSelectedPin('');
+      setChoiceOffset(0);
       setSelectedBoard('');
       setBookmark(null);
       setNotice('Pinterest disconnected from ECLIPSE. You can also revoke the app in Pinterest settings.');
@@ -202,6 +204,7 @@ export default function CreativeStudio() {
   const chooseBoard = async (boardId: string) => {
     setSelectedBoard(boardId);
     setSelectedPin('');
+    setChoiceOffset(0);
     setNotice('');
     if (!boardId) {
       try { await loadLibrary(); } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not load Pins.'); }
@@ -388,7 +391,7 @@ export default function CreativeStudio() {
                   </select>
                   <div className="relative">
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
-                    <input value={pinSearch} onChange={event => setPinSearch(event.target.value)} placeholder="Filter your loaded Pins…" className="w-full rounded-xl border border-white/10 bg-black/20 py-2.5 pl-9 pr-3 text-[10px] text-white/75 outline-none placeholder:text-white/25 focus:border-amber-200/30" />
+                    <input value={pinSearch} onChange={event => { setPinSearch(event.target.value); setChoiceOffset(0); }} placeholder="Filter your loaded Pins…" className="w-full rounded-xl border border-white/10 bg-black/20 py-2.5 pl-9 pr-3 text-[10px] text-white/75 outline-none placeholder:text-white/25 focus:border-amber-200/30" />
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2">
@@ -416,8 +419,12 @@ export default function CreativeStudio() {
                   </div>
                   {getSafePinLink(selectedPinRecord) && <a href={getSafePinLink(selectedPinRecord)} target="_blank" rel="noopener noreferrer" className="shrink-0 text-amber-100/65 hover:text-amber-100" aria-label="Open selected Pin"><ExternalLink size={14} /></a>}
                 </div>}
-                {bookmark && <button type="button" disabled={loadingMore} onClick={() => void loadMorePins()} className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-[9px] font-semibold uppercase tracking-[.1em] text-white/55 hover:bg-white/[.04] disabled:opacity-40">
-                  {loadingMore && <Loader2 size={12} className="animate-spin" />} Load more Pins
+                {(choiceOffset + 3 < matchingPins.length || bookmark) && <button type="button" disabled={loadingMore} onClick={() => {
+                  if (choiceOffset + 3 < matchingPins.length) setChoiceOffset(current => current + 3);
+                  else void loadMorePins().then(() => setChoiceOffset(current => current + 3));
+                }} className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-[9px] font-semibold uppercase tracking-[.1em] text-white/55 hover:bg-white/[.04] disabled:opacity-40">
+                  {loadingMore && <Loader2 size={12} className="animate-spin" />}
+                  {choiceOffset + 3 < matchingPins.length ? 'Next 3 choices' : 'Load more Pins'}
                 </button>}
               </>
             )}
