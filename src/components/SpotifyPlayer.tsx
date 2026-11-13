@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Activity, Disc3, ExternalLink, ListMusic, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
@@ -61,6 +61,7 @@ function SpotifyButton({ children, onClick, disabled = false, title }: { childre
 
 export default function SpotifyPlayer() {
   const [expanded, setExpanded] = useState(false);
+  const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
   const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
@@ -252,28 +253,43 @@ export default function SpotifyPlayer() {
     return () => window.clearInterval(timer);
   }, [playback?.is_playing, total, current?.id]);
   const image = current?.album?.images?.[0]?.url;
+  const trackKey = current?.id || current?.uri || 'idle';
+  const progressPercent = total > 0 ? Math.min(100, Math.max(0, progress / total * 100)) : 0;
+  useEffect(() => {
+    if (!image) { setArtworkColor('116, 94, 126'); return; }
+    const cover = new Image(); cover.crossOrigin = 'anonymous';
+    cover.onload = () => { try { const canvas = document.createElement('canvas'); canvas.width = 12; canvas.height = 12; const ctx = canvas.getContext('2d', { willReadFrequently: true }); if (!ctx) return; ctx.drawImage(cover, 0, 0, 12, 12); const px = ctx.getImageData(0, 0, 12, 12).data; let r=0,g=0,b=0,n=0; for(let i=0;i<px.length;i+=4){const l=(px[i]+px[i+1]+px[i+2])/3;if(px[i+3]<128||l<22||l>238)continue;r+=px[i];g+=px[i+1];b+=px[i+2];n++;} if(n)setArtworkColor([Math.round(r/n),Math.round(g/n),Math.round(b/n)].join(', ')); } catch { setArtworkColor('116, 94, 126'); } };
+    cover.src = image;
+  }, [image]);
   const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
   const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
   const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
 
   const artistLabel = current?.artists?.map(a => a.name).join(', ') || '';
-  const togglePlayback = () => {
-    if (!current || busy) return;
-    void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT'));
-  };
+  const togglePlayback = () => { if (!current || busy) return; void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT')); };
+  const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  return <section className="spotify-dock">
-    <div className="spotify-mini">
-      <button type="button" className="spotify-mini-main" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse Spotify player' : 'Expand Spotify player'}>
-        <span className={playback?.is_playing ? 'spotify-mini-art is-playing' : 'spotify-mini-art'}>{image ? <img src={image} alt="" /> : <Disc3 size={20} />}</span>
-        <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
-        <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/></span>
-        <span className="spotify-mini-chevron">{expanded ? <ChevronUp size={15}/> : <ChevronDown size={15}/>}</span>
-      </button>
-      {authenticated && <button type="button" className="spotify-mini-play" onClick={togglePlayback} disabled={!current || Boolean(busy)} aria-label={playback?.is_playing ? 'Pause playback' : 'Resume playback'}>{busy ? <Loader2 size={15} className="animate-spin"/> : playback?.is_playing ? <Pause size={15}/> : <Play size={15}/>}</button>}
-    </div>
+  return <section className={expanded ? 'spotify-dock is-expanded' : 'spotify-dock'} style={playerStyle}>
+    <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
+      <span className={playback?.is_playing ? 'spotify-mini-art is-playing' : 'spotify-mini-art'}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
+      <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
+      <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
+      {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
+    </button>
     <div className={expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!expanded}>
-      <div className="spotify-expanded-inner"><div className="space-y-4">
+      <div className="spotify-expanded-inner">
+        {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
+        <div className="spotify-expanded-content">
+          <div className="spotify-now-playing">
+            <div className={playback?.is_playing ? 'spotify-hero-art is-playing' : 'spotify-hero-art'}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
+            <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p></div>
+          </div>
+          {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress"/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
+          <div className="spotify-hero-controls"><button type="button" className="spotify-control" onClick={() => void run('previous', () => api('/me/player/previous','POST'))} disabled={Boolean(busy)} aria-label="Previous track"><SkipBack size={17}/></button><button type="button" className="spotify-control spotify-control-primary" onClick={togglePlayback} disabled={Boolean(busy)} aria-label={playback?.is_playing ? 'Pause' : 'Play'}>{busy ? <Loader2 size={17} className="animate-spin"/> : playback?.is_playing ? <Pause size={18}/> : <Play size={18}/>}</button><button type="button" className="spotify-control" onClick={() => void run('next', () => api('/me/player/next','POST'))} disabled={Boolean(busy)} aria-label="Next track"><SkipForward size={17}/></button></div></>}
+          {authenticated && !current && <p className="spotify-idle-note">Start playback on one of your Spotify Connect devices.</p>}
+          {!authenticated && <div className="spotify-connect-inline"><input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID" className="eclipse-input"/><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 size={14} className="animate-spin"/> : <ExternalLink size={14}/>} Connect</button><p>Redirect URI: {redirectUri}</p></div>}
+          {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
+          <details className="spotify-advanced"><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
@@ -322,9 +338,10 @@ export default function SpotifyPlayer() {
         {selectedPlaylist && <div className="mt-4 border-t border-white/10 pt-3"><div className="mb-3 flex items-center justify-between gap-2"><p className="truncate text-xs font-semibold text-white/80">{selectedPlaylist.name}</p><span className="text-[9px] text-white/35">{playlistItems.length} loaded</span></div><div className="max-h-72 space-y-2 overflow-y-auto">{playlistItems.map((track, index) => <div key={track.id || track.uri || index} className="flex items-center gap-2 rounded-lg bg-white/[.025] p-2"><img src={track.album?.images?.[2]?.url || track.album?.images?.[0]?.url || ''} alt="" className="h-9 w-9 rounded-md object-cover"/><div className="min-w-0 flex-1"><p className="truncate text-[10px] font-semibold text-white/80">{track.name}</p><p className="truncate text-[9px] text-white/40">{track.artists?.map(a => a.name).join(', ')}</p></div><SpotifyButton onClick={() => void playTrack(track)} disabled={Boolean(busy)} title="Play track"><Play size={12}/></SpotifyButton></div>)}{playlistItems.length === 0 && <p className="py-4 text-center text-[10px] text-white/35">No playable items were returned. Spotify may only expose full item lists for playlists you own or collaborate on.</p>}</div></div>}
       </div>
     </div>}
-    {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-[10px] text-rose-200' : 'rounded-xl border border-emerald-300/20 bg-emerald-300/5 p-3 text-[10px] text-emerald-200'}>{error || notice}</p>}
-    {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
-      </div></div>
+          </details>
+        </div>
+      </div>
     </div>
+    {lyricsOnlyOpen && <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} onClose={() => setLyricsOnlyOpen(false)}/>}
   </section>;
 }
