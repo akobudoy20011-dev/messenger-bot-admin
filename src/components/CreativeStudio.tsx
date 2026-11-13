@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -110,7 +110,7 @@ export default function CreativeStudio() {
 
   const selectedPinRecord = pins.find(pin => pin.id === selectedPin) || null;
 
-  async function loadLibrary() {
+  const loadLibrary = useCallback(async () => {
     const [boardPayload, pinPayload] = await Promise.all([
       pinterestApi<{ items?: PinterestBoard[] }>('/api/creative/pinterest/boards'),
       pinterestApi<{ items?: PinterestPin[]; bookmark?: string | null }>('/api/creative/pinterest/pins'),
@@ -118,7 +118,7 @@ export default function CreativeStudio() {
     setBoards(Array.isArray(boardPayload.items) ? boardPayload.items : []);
     setPins(Array.isArray(pinPayload.items) ? pinPayload.items : []);
     setBookmark(pinPayload.bookmark || null);
-  }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -156,7 +156,7 @@ export default function CreativeStudio() {
       .finally(() => { if (active) setLoading(false); });
 
     return () => { active = false; };
-  }, []);
+  }, [loadLibrary]);
 
   const connectPinterest = async () => {
     setConnecting(true);
