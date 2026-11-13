@@ -143,3 +143,54 @@
   .ec-dashboard .deadpool-module-nav-grid { gap: 7px; }
   .ec-dashboard .deadpool-module-nav-grid button { min-height: 48px; padding: 9px; }
 }
+
+
+/* Unified Spotify mini-player dock */
+.ec-dashboard .ec-topbar{position:relative;z-index:40;overflow:visible}
+.ec-dashboard .ec-topbar-title{flex:0 0 auto;min-width:0}
+.ec-dashboard .spotify-dock{position:relative;z-index:45;display:flex;flex:1 1 280px;justify-content:flex-end;min-width:0}
+.ec-dashboard .spotify-mini{display:flex;align-items:center;gap:7px;max-width:360px;min-width:0;padding:5px 6px 5px 7px;border:1px solid rgba(255,255,255,.11);border-radius:999px;background:linear-gradient(135deg,rgba(35,36,43,.92),rgba(15,16,21,.94));box-shadow:0 8px 28px rgba(0,0,0,.25);backdrop-filter:blur(18px)}
+.ec-dashboard .spotify-mini-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1;padding:0 2px;border:0;background:transparent;color:#f3f3f5;text-align:left;cursor:pointer}
+.ec-dashboard .spotify-mini-art{width:36px;height:36px;display:grid;place-items:center;flex:0 0 36px;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.07);color:#d8d8df}
+.ec-dashboard .spotify-mini-art img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.ec-dashboard .spotify-mini-art.is-playing img{animation:spotify-art-spin 12s linear infinite}
+@keyframes spotify-art-spin{to{transform:rotate(360deg)}}
+.ec-dashboard .spotify-mini-copy{display:grid;min-width:0;gap:3px}
+.ec-dashboard .spotify-mini-title{overflow:hidden;color:#f0f0f3;font-size:11px;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.ec-dashboard .spotify-mini-artist{overflow:hidden;color:#9295a0;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.ec-dashboard .spotify-mini-eq{height:17px;display:flex;align-items:center;gap:2px;flex:0 0 auto;opacity:.35}
+.ec-dashboard .spotify-mini-eq i{width:2px;height:5px;border-radius:3px;background:#c75a6a}
+.ec-dashboard .spotify-mini-eq.is-active{opacity:1}
+.ec-dashboard .spotify-mini-eq.is-active i{animation:spotify-eq .8s ease-in-out infinite alternate}
+.ec-dashboard .spotify-mini-eq.is-active i:nth-child(2){animation-delay:-.45s}
+.ec-dashboard .spotify-mini-eq.is-active i:nth-child(3){animation-delay:-.2s}
+.ec-dashboard .spotify-mini-eq.is-active i:nth-child(4){animation-delay:-.6s}
+@keyframes spotify-eq{from{height:4px}to{height:16px}}
+.ec-dashboard .spotify-mini-chevron{display:grid;place-items:center;color:#777d89}
+.ec-dashboard .spotify-mini-play{width:31px;height:31px;display:grid;place-items:center;flex:0 0 31px;border:0;border-radius:50%;background:#f0f0f2;color:#111217;cursor:pointer;transition:transform .18s,background .18s}
+.ec-dashboard .spotify-mini-play:hover:not(:disabled){transform:scale(1.06);background:#fff}
+.ec-dashboard .spotify-mini-play:disabled{opacity:.4;cursor:not-allowed}
+.ec-dashboard .spotify-expanded{position:absolute;top:calc(100% + 10px);right:0;width:min(680px,calc(100vw - 32px));max-height:0;overflow:hidden;opacity:0;transform:translateY(-7px);pointer-events:none;transition:max-height .32s ease,opacity .22s ease,transform .25s ease}
+.ec-dashboard .spotify-expanded.is-open{max-height:min(78vh,760px);overflow-y:auto;opacity:1;transform:translateY(0);pointer-events:auto}
+.ec-dashboard .spotify-expanded-inner{padding:3px 4px 8px;border:1px solid rgba(255,255,255,.11);border-radius:18px;background:rgba(12,13,18,.98);box-shadow:0 24px 70px rgba(0,0,0,.58);backdrop-filter:blur(24px)}
+.ec-dashboard .spotify-expanded .command-surface{background:rgba(18,19,25,.98)!important}
+@media(max-width:850px){
+ .ec-dashboard .ec-topbar{gap:8px}
+ .ec-dashboard .ec-topbar-title{flex:0 1 auto}
+ .ec-dashboard .ec-topbar-title h1{font-size:15px}
+ .ec-dashboard .spotify-dock{flex:1 1 auto;min-width:0}
+ .ec-dashboard .spotify-mini{max-width:100%;gap:5px;padding:4px 5px}
+ .ec-dashboard .spotify-mini-main{gap:7px}
+ .ec-dashboard .spotify-mini-art{width:31px;height:31px;flex-basis:31px}
+ .ec-dashboard .spotify-mini-title{max-width:105px;font-size:10px}
+ .ec-dashboard .spotify-mini-artist{max-width:105px;font-size:8px}
+ .ec-dashboard .spotify-mini-eq{display:none}
+ .ec-dashboard .spotify-mini-play{width:28px;height:28px;flex-basis:28px}
+ .ec-dashboard .spotify-expanded{right:-55px;width:min(640px,calc(100vw - 24px))}
+ .ec-dashboard .ec-topbar-actions{gap:5px}
+ .ec-dashboard .ec-connection{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ .ec-dashboard .spotify-mini-art.is-playing img,.ec-dashboard .spotify-mini-eq.is-active i{animation:none}
+ .ec-dashboard .spotify-expanded,.ec-dashboard .spotify-mini-play{transition:none}
+}
