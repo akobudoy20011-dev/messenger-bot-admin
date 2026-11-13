@@ -231,8 +231,10 @@ export default function CreativeStudio() {
       const result = await pinterestApi<{ items?: PinterestPin[]; bookmark?: string | null }>(path);
       setPins(current => [...current, ...(Array.isArray(result.items) ? result.items : [])]);
       setBookmark(result.bookmark || null);
+      return true;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not load more Pins.');
+      return false;
     } finally {
       setLoadingMore(false);
     }
@@ -421,7 +423,7 @@ export default function CreativeStudio() {
                 </div>}
                 {(choiceOffset + 3 < matchingPins.length || bookmark) && <button type="button" disabled={loadingMore} onClick={() => {
                   if (choiceOffset + 3 < matchingPins.length) setChoiceOffset(current => current + 3);
-                  else void loadMorePins().then(() => setChoiceOffset(current => current + 3));
+                  else void loadMorePins().then(loaded => { if (loaded) setChoiceOffset(matchingPins.length); });
                 }} className="mt-3 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-white/10 text-[9px] font-semibold uppercase tracking-[.1em] text-white/55 hover:bg-white/[.04] disabled:opacity-40">
                   {loadingMore && <Loader2 size={12} className="animate-spin" />}
                   {choiceOffset + 3 < matchingPins.length ? 'Next 3 choices' : 'Load more Pins'}
