@@ -243,6 +243,14 @@ export default function SpotifyPlayer() {
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
+  // Spotify's API progress is a snapshot; advance it locally between 7s server refreshes.
+  useEffect(() => {
+    if (!playback?.is_playing) return;
+    const timer = window.setInterval(() => {
+      setProgress(value => Math.min(total || Number.MAX_SAFE_INTEGER, value + 200));
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [playback?.is_playing, total, current?.id]);
   const image = current?.album?.images?.[0]?.url;
   const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
   const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };

@@ -191,7 +191,11 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
         const title = normalize(track.name); const artists = normalize(artist);
         const matches = (items || []).filter(item => normalize(item.trackName || '') === title &&
           (normalize(item.artistName || '').includes(artists) || artists.includes(normalize(item.artistName || ''))));
-        const candidate = matches.sort((a, b) => Math.abs((a.duration || 0) * 1000 - track.duration_ms) - Math.abs((b.duration || 0) * 1000 - track.duration_ms))[0];
+        // Prefer genuinely timestamped lyrics first; only use plain text if no synced match exists.
+        const candidate = matches.sort((a, b) => {
+          const syncedDifference = Number(Boolean(b.syncedLyrics)) - Number(Boolean(a.syncedLyrics));
+          return syncedDifference || Math.abs((a.duration || 0) * 1000 - track.duration_ms) - Math.abs((b.duration || 0) * 1000 - track.duration_ms);
+        })[0];
         const raw = candidate?.syncedLyrics || candidate?.plainLyrics || '';
         if (!raw) { setStatus('LRCLIB has no matching lyrics. YouTube captions can be used as a fallback when available.'); setFallbackReady(true); return; }
         const parsed = parseLyrics(raw, Boolean(candidate?.syncedLyrics));
@@ -206,12 +210,14 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
   const allLines = useMemo(() => usingDemo ? parseLyrics(DEMO_LYRICS, false) : lines, [usingDemo, lines]);
   const timed = allLines.some(line => line.time !== null);
   const activeIndex = useMemo(() => {
-    if (!timed) return allLines.length ? Math.min(allLines.length - 1, Math.floor(seconds / 4) % allLines.length) : 0;
-    let index = allLines.findIndex(line => line.time !== null && line.time! > seconds);
-    return index < 0 ? Math.max(0, allLines.length - 1) : Math.max(0, index - 1);
+    if (!timed || !allLines.length) return -1;
+    const nextIndex = allLines.findIndex(line => line.time !== null && line.time! > seconds);
+    // Do not light the first line before its actual timestamp.
+    if (nextIndex === 0) return -1;
+    return nextIndex < 0 ? allLines.length - 1 : nextIndex - 1;
   }, [allLines, seconds, timed]);
   const sectionName = useMemo(() => {
-    if (!timed || !allLines.length) return 'LYRIC COMPOSITION';
+    if (!timed || !allLines.length) return allLines.length ? 'UNSYNCED LYRICS' : 'LYRIC COMPOSITION';
     const progress = seconds / Math.max(1, track?.duration_ms ? track.duration_ms / 1000 : 180);
     if (progress < .22) return 'VERSE';
     if (progress < .34) return 'PRE-CHORUS';
@@ -239,22 +245,21 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || !pages.length) return;
-    const pageIndex = Math.min(pages.length - 1, Math.floor(activeIndex / 4));
-    const page = stage.querySelector<HTMLElement>(`[data-lyric-page="${pageIndex}"]`);
-    if (!page) return;
-    const lineProgress = (activeIndex % 4) / 4;
-    const target = Math.max(0, page.offsetTop - stage.offsetTop + lineProgress * page.offsetHeight);
+    if (!stage || !pages.length || activeIndex < 0 || !timed) return;
+    const line = stage.querySelector<HTMLElement>(`[data-lyric-line="${activeIndex}"]`);
+    if (!line) return;
+    const stageRect = stage.getBoundingClientRect();
+    const lineRect = line.getBoundingClientRect();
+    const target = Math.max(0, stage.scrollTop + lineRect.top - stageRect.top - (stage.clientHeight - lineRect.height) * 0.46);
     const from = stage.scrollTop;
     const distance = target - from;
     const currentLineTime = allLines[activeIndex]?.time;
     const nextLineTime = allLines[activeIndex + 1]?.time;
     const lineIntervalMs = currentLineTime !== null && currentLineTime !== undefined && nextLineTime !== null && nextLineTime !== undefined
       ? Math.max(250, (nextLineTime - currentLineTime) * 1000)
-      : 4000;
-    // Finish the scroll before the next lyric cue instead of using a fixed 1.8s
-    // animation that can fall behind fast-paced songs.
-    const duration = Math.min(900, Math.max(180, lineIntervalMs * 0.62));
+      : 1200;
+    // Follow the actual active line, finishing the movement before its next timestamp.
+    const duration = Math.min(1100, Math.max(220, lineIntervalMs * 0.58));
     let frame = 0;
     let startTime = 0;
     const animate = (time: number) => {
@@ -266,7 +271,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [activeIndex, allLines, pages.length]);
+  }, [activeIndex, allLines, pages.length, timed]);
 
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
@@ -275,7 +280,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
       {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
         <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
-          {page.fragments.map(fragment => <span key={fragment.key} className={'lyric-fragment' + (fragment.lineIndexes.includes(activeIndex) ? ' is-current-lyric' : '')} aria-current={fragment.lineIndexes.includes(activeIndex) ? 'true' : undefined} style={{
+          {page.fragments.map(fragment => <span key={fragment.key} data-lyric-line={fragment.lineIndexes[0]} className={'lyric-fragment' + (fragment.lineIndexes.includes(activeIndex) ? ' is-current-lyric' : '')} aria-current={fragment.lineIndexes.includes(activeIndex) ? 'true' : undefined} style={{
             left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
             fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
             fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
