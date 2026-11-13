@@ -310,7 +310,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, onClose }: {
     </section>}
     <header className="lyrics-only-top">
       <button type="button" onClick={onClose} className="lyrics-only-icon" aria-label="Close Lyrics Only"><ArrowLeft size={18}/></button>
-      <div className="lyrics-only-now-playing"><div className={isPlaying ? 'lyrics-only-vinyl is-spinning' : 'lyrics-only-vinyl'} aria-hidden="true"><span/></div>
+      <div className="lyrics-only-now-playing"><div className={isPlaying ? 'lyrics-only-vinyl is-spinning' : 'lyrics-only-vinyl'} aria-hidden="true">{track?.album?.images?.[0]?.url && <img src={track.album.images[0].url} alt=""/>}<span/></div>
         <div className="lyrics-only-track"><span>NOW PLAYING ON SPOTIFY</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
         <div className={isPlaying ? 'lyrics-only-beat is-active' : 'lyrics-only-beat'} aria-label={isPlaying ? 'Playing' : 'Paused'}>{[0,1,2,3,4].map(i => <i key={i}/>)}</div>
       </div>
