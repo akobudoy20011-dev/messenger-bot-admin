@@ -59,7 +59,7 @@ function SpotifyButton({ children, onClick, disabled = false, title }: { childre
   return <button type="button" title={title} disabled={disabled} onClick={onClick} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35">{children}</button>;
 }
 
-export default function SpotifyPlayer() {
+export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full' } = {}) {
   const [expanded, setExpanded] = useState(false);
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
@@ -269,14 +269,14 @@ export default function SpotifyPlayer() {
   const togglePlayback = () => { if (!current || busy) return; void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT')); };
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  return <section className={expanded ? 'spotify-dock is-expanded' : 'spotify-dock'} style={playerStyle}>
-    <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
+  return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '')} style={playerStyle}>
+    {view !== 'full' && <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
       <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
       <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
       <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
       {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
-    </button>
-    <div className={expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!expanded}>
+    </button>}
+    <div className={view === 'full' || expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={view !== 'full' && !expanded}>
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
@@ -289,7 +289,7 @@ export default function SpotifyPlayer() {
           {authenticated && !current && <p className="spotify-idle-note">Start playback on one of your Spotify Connect devices.</p>}
           {!authenticated && <div className="spotify-connect-inline"><input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID" className="eclipse-input"/><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 size={14} className="animate-spin"/> : <ExternalLink size={14}/>} Connect</button><p>Redirect URI: {redirectUri}</p></div>}
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
-          <details className="spotify-advanced"><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
+          <details className="spotify-advanced" open={view === 'full'}><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
