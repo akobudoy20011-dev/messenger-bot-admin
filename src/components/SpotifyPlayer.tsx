@@ -3,7 +3,7 @@ import { Activity, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pa
 import LyricsOnly from './LyricsOnly';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
-type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
+type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; is_restricted?: boolean; supports_volume?: boolean; volume_percent: number | null };
 type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { name: string; images?: Array<{ url: string }> }; duration_ms: number };
 type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; items?: { total: number }; tracks?: { total: number }; owner?: { display_name: string } };
 type SpotifyPlaylistEntry = { item?: SpotifyTrack | null; track?: SpotifyTrack | null; is_local?: boolean };
@@ -179,16 +179,14 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     playerPollInFlightRef.current = true;
     try {
       await ensureFreshToken();
-      const [state, deviceData, profileData] = await Promise.all([
+      const [state, deviceData] = await Promise.all([
         api('/me/player').catch(() => null),
         api('/me/player/devices').catch(() => ({ devices: [] })),
-        api('/me').catch(() => null),
       ]);
       setPlayback(state);
       publishSpotifyStatus(state);
       setProgress(state?.progress_ms || 0);
       setDevices(deviceData?.devices || []);
-      setProfile(profileData);
       const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
       if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
@@ -339,7 +337,10 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
 
   const artistLabel = current?.artists?.map(a => a.name).join(', ') || '';
   const togglePlayback = () => { if (!current || busy) return; void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT')); };
+  const activeDevice = devices.find(device => device.id === selectedDevice) || devices.find(device => device.is_active);
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
+  const deviceRestricted = Boolean(activeDevice?.is_restricted);
+  const volumeSupported = activeDevice?.supports_volume !== false;
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
   return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '')} style={playerStyle}>
@@ -355,7 +356,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         <div className="spotify-expanded-content">
           <div className="spotify-now-playing">
             <div className="spotify-hero-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
-            <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p><div className={playback?.is_playing ? 'spotify-visualizer is-active' : 'spotify-visualizer'} aria-label={playback?.is_playing ? 'Playback visualizer' : 'Playback paused'}>{Array.from({length:9},(_,index)=><i key={index}/>)}</div></div>
+            <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p>{current?.album?.name && <p className="spotify-hero-album">{current.album.name}</p>}<div className={playback?.is_playing ? 'spotify-visualizer is-active' : 'spotify-visualizer'} aria-label={playback?.is_playing ? 'Playback visualizer' : 'Playback paused'}>{Array.from({length:9},(_,index)=><i key={index}/>)}</div></div>
           </div>
           {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress"/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
           <div className="spotify-hero-controls"><button type="button" className="spotify-control" onClick={() => void run('previous', () => api('/me/player/previous','POST'))} disabled={Boolean(busy)} aria-label="Previous track"><SkipBack size={17}/></button><button type="button" className="spotify-control spotify-control-primary" onClick={togglePlayback} disabled={Boolean(busy)} aria-label={playback?.is_playing ? 'Pause' : 'Play'}>{busy ? <Loader2 size={17} className="animate-spin"/> : playback?.is_playing ? <Pause size={18}/> : <Play size={18}/>}</button><button type="button" className="spotify-control" onClick={() => void run('next', () => api('/me/player/next','POST'))} disabled={Boolean(busy)} aria-label="Next track"><SkipForward size={17}/></button></div></>}
@@ -388,11 +389,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
             <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/75"><span className="flex items-center gap-2"><Activity size={14}/> Playback device</span><SpotifyButton onClick={refreshDevices} disabled={Boolean(busy)} title="Refresh devices"><Activity size={13}/> Refresh</SpotifyButton></div>
-            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}</option>)}</select>
-            <p className="mt-2 text-[10px] text-white/40">{devices.length ? (hasActiveDevice ? 'A Spotify Connect device is active.' : 'No active device. Open Spotify on a device, then refresh.') : 'No devices found. Open Spotify on a phone, desktop, or speaker, then refresh.'}</p>
+            <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}{d.is_restricted ? ' · RESTRICTED' : ''}</option>)}</select>
+            <p className="mt-2 text-[10px] text-white/40">{deviceRestricted ? 'Spotify marks this device as restricted, so playback controls may not be available.' : devices.length ? (hasActiveDevice ? 'A Spotify Connect device is active.' : 'No active device. Open Spotify on a device, then refresh.') : 'No devices found. Open Spotify on a phone, desktop, or speaker, then refresh.'}</p>
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
-            <input aria-label="Volume" type="range" min={0} max={100} value={volume} disabled={!hasActiveDevice} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400 disabled:opacity-30"/>
-            <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control. The visualizer is a playback-state animation; Spotify does not expose live audio-frequency data through this player.</p>
+            <input aria-label="Volume" type="range" min={0} max={100} value={volume} disabled={!hasActiveDevice || deviceRestricted || !volumeSupported} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400 disabled:opacity-30"/>
+            <p className="mt-4 text-[10px] leading-relaxed text-white/35">{!volumeSupported ? 'Volume control is not supported by the selected Spotify device. ' : ''}Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control. The visualizer is a playback-state animation; Spotify does not expose live audio-frequency data through this player.</p>
           </div>
         </div>
       </>}
