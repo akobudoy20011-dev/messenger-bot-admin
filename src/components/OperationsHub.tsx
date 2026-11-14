@@ -695,24 +695,31 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
   }, [dashboardKey, request, selectedGroup]);
 
   const refreshLiveHealth = useCallback(async () => {
-    if (!API_URL) {
-      setHealthError('Bot API URL is not configured.');
+    if (!authenticated || !API_URL) {
+      setLiveHealth(null);
+      setHealthError(API_URL ? 'Unlock the dashboard to inspect live process health.' : 'Bot API URL is not configured.');
       return;
     }
     try {
-      const response = await fetch(API_URL + '/health', { cache: 'no-store' });
-      const payload = await response.json().catch(() => null) as LiveHealth | null;
-      if (!payload || typeof payload.ok !== 'boolean') {
-        throw new Error('Health endpoint returned an unreadable response.');
+      const payload = await request('/api/dashboard/health');
+      const runtime = payload.runtime;
+      if (typeof payload.ok !== 'boolean' || !runtime || !runtime.watchdog ||
+          (typeof runtime.database !== 'boolean' && runtime.database !== null)) {
+        throw new Error('Authenticated health endpoint returned an unreadable response.');
       }
-      setLiveHealth(payload);
+      setLiveHealth({
+        ok: payload.ok,
+        database: runtime.database,
+        uptime: runtime.uptime_seconds,
+        watchdog: runtime.watchdog,
+      } as LiveHealth);
       setHealthCheckedAt(new Date().toISOString());
-      setHealthError(response.ok ? '' : 'Health endpoint reports a degraded service (HTTP ' + response.status + ').');
+      setHealthError('');
     } catch (error) {
       setLiveHealth(null);
       setHealthError(error instanceof Error ? error.message : 'Live health check failed.');
     }
-  }, []);
+  }, [authenticated, request]);
 
   const refreshLiveChatStats = useCallback(async () => {
     if (!authenticated || !API_URL) {
@@ -731,7 +738,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       setLiveChatStats(null);
       setLiveChatStatsError(error instanceof Error ? error.message : 'LiveChat runtime stats are unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [authenticated, dashboardKey, request]);
 
   const refreshDeliveryAnalytics = useCallback(async () => {
     if (!authenticated || !API_URL) {
@@ -748,7 +755,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     } catch (error) {
       setDeliveryAnalyticsError(error instanceof Error ? error.message : 'Delivery analytics are unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [authenticated, dashboardKey, request]);
 
   const refreshDeployment = useCallback(async () => {
     if (!authenticated || !API_URL) {
@@ -762,7 +769,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     } catch (error) {
       setDeploymentStatus(error instanceof Error ? error.message : 'Deployment status unavailable.');
     }
-  }, [dashboardKey, request]);
+  }, [authenticated, dashboardKey, request]);
 
   useEffect(() => {
     document.documentElement.style.setProperty('--ops-overlay', String(appearance.overlay / 100));
