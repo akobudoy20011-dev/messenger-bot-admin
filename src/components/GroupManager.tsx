@@ -23,6 +23,7 @@ export type Group = {
   target_set_at?: string | null;
   archived?: boolean;
   left?: boolean;
+  metadata_unavailable?: boolean;
 };
 export type GroupMember = { user_id: string; name: string };
 type SettingKey = 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled';
@@ -84,7 +85,7 @@ function Chip({ on, onClick, disabled, children, title }: {
 
 export default function GroupManager(p: Props) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<'all' | 'active' | 'inbox' | 'archived'>('active');
+  const [filter, setFilter] = useState<'all' | 'active' | 'inbox' | 'archived'>('all');
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [targetNotice, setTargetNotice] = useState('');
@@ -111,7 +112,7 @@ export default function GroupManager(p: Props) {
 
   const visible = useMemo(() => p.groups.filter(g => {
     // Empty thread records are often partial/stale Messenger metadata, not usable groups.
-    if (g.participant_count <= 0 && !g.archived) return false;
+    if (g.participant_count <= 0 && !g.archived && !g.metadata_unavailable) return false;
     if (filter === 'archived') {
       if (!g.archived) return false;
     } else {
@@ -162,7 +163,7 @@ export default function GroupManager(p: Props) {
           <div className="gm-head">
             <button type="button" className="gm-name" onClick={() => p.onSelect(group.thread_id)} aria-expanded={open}>
               <strong>{group.name}</strong>
-              <small>{group.participant_count} members · {timeAgo(group.last_seen_at)}</small>
+              <small>{group.metadata_unavailable ? 'Saved settings · Messenger details unavailable' : group.participant_count + ' members · ' + timeAgo(group.last_seen_at)}</small>
             </button>
             <Switch on={botOn} disabled={off} label={'Bot in ' + group.name}
               onClick={() => p.onToggle(group, 'bot_enabled', 'main bot')} />
