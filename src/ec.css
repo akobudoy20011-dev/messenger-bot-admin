@@ -340,3 +340,18 @@
 .lyrics-only-follow{min-height:32px;padding:0 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.045);color:rgba(255,255,255,.6);font-size:8px;font-weight:700;letter-spacing:.12em;white-space:nowrap}
 .lyrics-only-follow.is-on{border-color:var(--lyric-edge);color:var(--lyric-accent);box-shadow:0 0 18px color-mix(in srgb,var(--lyric-glow) 22%,transparent)}
 @media(prefers-reduced-motion:reduce){.ec-dashboard .spotify-visualizer.is-active i{animation:none!important}.lyrics-only-follow{transition:none!important}}
+
+
+/* Smooth song-finished handoff: keyed track metadata and artwork ease into the next song. */
+.ec-dashboard .spotify-mini-title,
+.ec-dashboard .spotify-mini-artist{animation:spotify-track-fade .42s cubic-bezier(.2,.7,.25,1) both}
+.ec-dashboard .spotify-expanded-backdrop{animation:spotify-backdrop-enter .8s ease both,spotify-glow-breathe 9s ease-in-out infinite alternate}
+@keyframes spotify-backdrop-enter{
+  from{filter:blur(58px) saturate(.62);transform:scale(1.15)}
+  to{filter:blur(48px) saturate(.72);transform:scale(1.08)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ec-dashboard .spotify-mini-title,
+  .ec-dashboard .spotify-mini-artist,
+  .ec-dashboard .spotify-expanded-backdrop{animation:none!important}
+}
