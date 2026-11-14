@@ -692,7 +692,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     } catch (error) {
       setApiError(error instanceof Error ? error.message : 'Could not read SetNN status.');
     }
-  }, [dashboardKey, request, selectedGroup]);
+  }, [authenticated, dashboardKey, request, selectedGroup]);
 
   const refreshLiveHealth = useCallback(async () => {
     if (!authenticated || !API_URL) {
@@ -1016,7 +1016,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     } catch (error) {
       setRemoveNNStatus(error instanceof Error ? error.message : 'Could not read nickname-removal status.');
     }
-  }, [selectedGroup, dashboardKey, request]);
+  }, [authenticated, selectedGroup, dashboardKey, request]);
 
   useEffect(() => {
     void refreshRemoveNNJob();
