@@ -103,13 +103,28 @@ async function eclipseApi(path: string, method = 'GET', dashboardKey = '', body?
   // tab's session and sent on every protected dashboard API request.
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (dashboardKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = dashboardKey;
-  const response = await fetch(`${path}`, {
-    method,
-    headers,
-    credentials: 'include',
-    cache: 'no-store',
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  // Never leave the dashboard on its initialization screen indefinitely when
+  // the backend is asleep, unreachable, or the preview proxy cannot connect.
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 30000);
+  let response: Response;
+  try {
+    response = await fetch(`${path}`, {
+      method,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error('ECLIPSE API request timed out after 30 seconds. Check that Mess Bot 1 is awake and reachable.');
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
