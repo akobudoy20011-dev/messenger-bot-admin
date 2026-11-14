@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Activity, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 
@@ -90,6 +90,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
+  const progressRef = useRef(0);
+  const playerPollInFlightRef = useRef(false);
   const [volume, setVolumeValue] = useState(50);
   const [lyricsOnlyOpen, setLyricsOnlyOpen] = useState(false);
 
@@ -173,7 +175,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   }, [redirectUri]);
 
   const loadPlayer = useCallback(async () => {
-    if (!token) return;
+    if (!token || playerPollInFlightRef.current) return;
+    playerPollInFlightRef.current = true;
     try {
       await ensureFreshToken();
       const [state, deviceData, profileData] = await Promise.all([
@@ -189,6 +192,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       const active = deviceData?.devices?.find((d: SpotifyDevice) => d.is_active);
       if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); }
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify.'); }
+    finally { playerPollInFlightRef.current = false; }
   }, [api, ensureFreshToken, token]);
 
   const loadAccount = useCallback(async () => {
@@ -204,11 +208,27 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not load Spotify account.'); }
   }, [api, ensureFreshToken, token]);
 
+  useEffect(() => { progressRef.current = progress; }, [progress]);
+
+  // Poll more closely near the end of a track so the next-song handoff is not left waiting for a full 7-second cycle.
   useEffect(() => {
     if (!token) return;
-    const timer = window.setInterval(() => { void loadPlayer(); }, 7000);
-    return () => window.clearInterval(timer);
-  }, [token, loadPlayer]);
+    let cancelled = false;
+    let timer: number | undefined;
+    const schedule = () => {
+      const remaining = (playback?.item?.duration_ms || 0) - progressRef.current;
+      const delay = playback?.is_playing && remaining > 0
+        ? (remaining <= 12000 ? 2500 : Math.min(7000, Math.max(1000, remaining - 10000)))
+        : 7000;
+      timer = window.setTimeout(async () => {
+        if (cancelled) return;
+        await loadPlayer();
+        if (!cancelled) schedule();
+      }, delay);
+    };
+    schedule();
+    return () => { cancelled = true; if (timer !== undefined) window.clearTimeout(timer); };
+  }, [token, loadPlayer, playback?.is_playing, playback?.item?.id, playback?.item?.duration_ms]);
 
   const loadQueue = useCallback(async () => {
     if (!token) return;
@@ -325,7 +345,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '')} style={playerStyle}>
     {view !== 'full' && <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
       <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
-      <span className="spotify-mini-copy"><span className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
+      <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
       <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
       {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
     </button>}
