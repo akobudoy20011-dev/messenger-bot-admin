@@ -535,7 +535,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
-  }, [dashboardKey, request]);
+  }, [authenticated, dashboardKey, request]);
 
   const archiveGroup = async (group: Group, archived: boolean) => {
     setBusy(true);
