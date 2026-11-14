@@ -526,7 +526,11 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       const next = Array.isArray(payload.groups) ? payload.groups as Group[] : [];
       setGroups(next);
       setSelectedGroup(current => current && next.some(group => group.thread_id === current) ? current : (next[0]?.thread_id || ''));
-      setGroupStatus(next.length ? 'Group list updated.' : 'No group conversations have been seen by the live listener yet.');
+      setGroupStatus(payload.messenger_connected === false
+        ? (next.length
+          ? 'Messenger is offline. Showing saved group settings; names and member details will refresh after Facebook login.'
+          : 'Messenger is offline and no saved group settings were found yet. Facebook login is needed to discover groups.')
+        : (next.length ? 'Group list updated.' : 'No group conversations have been seen by the live listener yet.'));
       setApiError('');
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
