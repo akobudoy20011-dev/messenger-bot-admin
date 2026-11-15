@@ -524,7 +524,7 @@
 }
 
 .ec-dashboard .spotify-control.is-active{color:#1ed760!important;background:rgba(30,215,96,.09)!important}
-.ec-dashboard .spotify-repeat-state{position:absolute;font-size:8px;font-weight:800;line-height:1;transform:translate(6px,6px)}
+.ec-dashboard .spotify-control{position:relative}\n.ec-dashboard .spotify-repeat-state{position:absolute;right:7px;bottom:7px;font-size:8px;font-weight:800;line-height:1}
 @media(max-width:850px){
   .ec-dashboard .spotify-hero-controls{gap:clamp(8px,3vw,16px)}
   .ec-dashboard .spotify-control{min-width:44px;min-height:44px}
