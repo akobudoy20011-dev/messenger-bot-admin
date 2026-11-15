@@ -462,3 +462,18 @@
 @media(prefers-reduced-motion:reduce){
   .lyrics-only-stage.lyrics-scroll-stage{scroll-behavior:auto}
 }
+
+@media(max-width:850px){
+  .ec-dashboard .gm button{min-height:44px}
+  .ec-dashboard .gm .gm-switch{width:48px;height:44px;min-height:44px}
+  .ec-dashboard .gm .gm-switch span{top:12px}
+  .ec-dashboard .gm .gm-filters button,
+  .ec-dashboard .gm .gm-chip,
+  .ec-dashboard .gm .gm-btn,
+  .ec-dashboard .gm .gm-members button,
+  .ec-dashboard .gm .gm-link{min-height:44px}
+  .ec-dashboard .spotify-mini{min-height:44px}
+  .ec-dashboard .spotify-expanded button{min-height:44px}
+  .ec-dashboard .spotify-progress-wrap input[type=range],
+  .ec-dashboard .spotify-legacy-playback input[type=range]{min-height:44px}
+}
