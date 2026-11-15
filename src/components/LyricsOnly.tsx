@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; album?: { images?: Array<{ url: string }> }; duration_ms: number };
@@ -342,8 +342,8 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
             return <span key={fragment.key} data-lyric-line={lineIndex} className={'lyric-fragment' + (isCurrent ? ' is-current-lyric' : '') + (isPast ? ' is-past-lyric' : '')} aria-label={fragment.text} aria-current={isCurrent ? 'true' : undefined} style={{
               left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
               fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
-              fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
-            }}>{fragment.words.map((word, wordIndex) => <React.Fragment key={wordIndex}><span className="w" data-start-ms={word.startMs ?? undefined} aria-hidden="true">{word.text}</span>{wordIndex < fragment.words.length - 1 ? ' ' : ''}</React.Fragment>)}</span>;
+              fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity * (activeIndex < 0 ? 0.7 : Math.max(0.22, 1 - Math.abs(lineIndex - activeIndex) * 0.16))
+            }}>{fragment.words.map((word, wordIndex) => <Fragment key={wordIndex}><span className="w" data-start-ms={word.startMs ?? undefined} aria-hidden="true">{word.text}</span>{wordIndex < fragment.words.length - 1 ? ' ' : ''}</Fragment>)}</span>;
           })}
         </div>
       </section>)}
