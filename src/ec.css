@@ -444,11 +444,10 @@
 .ec-dashboard .spotify-legacy-playback input[type=range]{accent-color:#1ed760!important}
 .ec-dashboard .spotify-legacy-playback input[type=range]::-webkit-slider-thumb{
   width:13px;height:13px;border-radius:50%;background:#1ed760;border:0;
-  -webkit-appearance:none;appearance:none;box-shadow:0 0 0 3px rgba(30,215,96,.15)
+  -webkit-appearance:none;appearance:none
 }
 .ec-dashboard .spotify-legacy-playback input[type=range]::-moz-range-thumb{
-  width:13px;height:13px;border-radius:50%;background:#1ed760;border:0;
-  box-shadow:0 0 0 3px rgba(30,215,96,.15)
+  width:13px;height:13px;border-radius:50%;background:#1ed760;border:0
 }
 @media(max-width:400px){
   .lyrics-only-top{gap:6px!important;padding-left:8px!important;padding-right:8px!important}
@@ -522,4 +521,13 @@
 }
 @media(prefers-reduced-motion:reduce){
   .lyrics-distributed .lyric-fragment .w{transition:none!important}
+}
+
+.ec-dashboard .spotify-control.is-active{color:#1ed760!important;background:rgba(30,215,96,.09)!important}
+.ec-dashboard .spotify-repeat-state{position:absolute;font-size:8px;font-weight:800;line-height:1;transform:translate(6px,6px)}
+@media(max-width:850px){
+  .ec-dashboard .spotify-hero-controls{gap:clamp(8px,3vw,16px)}
+  .ec-dashboard .spotify-control{min-width:44px;min-height:44px}
+  .ec-dashboard .spotify-control-primary{min-width:48px;min-height:48px}
+  .ec-dashboard .spotify-expanded button{min-width:44px;min-height:44px}
 }
