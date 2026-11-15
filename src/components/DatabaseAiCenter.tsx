@@ -313,7 +313,7 @@ export default function DatabaseAiCenter({ request, dashboardKey }: { request: R
     <section className="ops-panel">
       <header className="ops-panel-head"><div><p>AI / PROVIDERS</p><h3>AI configuration</h3></div><Cpu size={18}/></header>
       <p className="ops-copy">Choose a provider and model, manage its key, and enable or disable AI without editing Render variables for every change.</p>
-      <label className="ops-check"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)}/> Enable AI replies</label>
+      <label className="ops-check"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={enabled} onChange={event => setEnabled(event.target.checked)}/> Enable AI replies</label>
       <label className="ops-label">Active provider
         <select value={provider} onChange={event => changeProvider(event.target.value as ProviderId)}>
           {PROVIDERS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}

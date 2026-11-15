@@ -200,7 +200,7 @@ export default function JaidenBanatEditor({ request, enabled }: { request: Reque
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',padding:'12px 14px',border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.025)'}}>
         <div><strong style={{fontSize:13,color:'#edf0f5'}}>{activeMeta.label} category</strong><p className="ops-footnote" style={{marginTop:3}}>{activeMeta.hint} · {currentLines.length} lines</p></div>
         <label style={{display:'inline-flex',alignItems:'center',gap:8,fontSize:11,color:'#c7cbd4'}}>
-          <input type="checkbox" checked={settings.enabledCategories[activeCategory]} onChange={event => toggleCategory(event.target.checked)}/>
+          <input className="ec-pill-toggle" type="checkbox" role="switch" checked={settings.enabledCategories[activeCategory]} onChange={event => toggleCategory(event.target.checked)}/>
           Category enabled
         </label>
       </div>

@@ -671,6 +671,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       setGroups(current => current.map(item => item.thread_id === selectedGroup
         ? { ...item, target_user_id: null, bang_enabled: false, jaiden_interval_seconds: 3, jaiden_cooldown_mode: 'extend', jaiden_reply_mode: 'always', jaiden_typing_enabled: true, target_set_at: null }
         : item));
+      setSelectedTargetId('');
       setSelectedBangEnabled(false);
       setJaidenIntervalSeconds(3);
       setJaidenCooldownMode('extend');
@@ -1260,7 +1261,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
           ] as const).map(([id,label,value,setter]) => (
             <label key={id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.07)",fontSize:12,color:"rgba(255,255,255,.82)"}}>
               <span>{label}</span>
-              <input type="checkbox" checked={value} disabled={!personalityEnabled && !newBanatEnabled && id !== "personality" && id !== "newBanat"} onChange={event => setter(event.target.checked)} />
+              <input className="ec-pill-toggle" type="checkbox" role="switch" checked={value} disabled={!personalityEnabled && !newBanatEnabled && id !== "personality" && id !== "newBanat"} onChange={event => setter(event.target.checked)} />
             </label>
           ))}
           <p className="ops-footnote">New Banat Lines use the enabled categories in the editor below. Turn off original Jaiden Banat lines to use only your New Banat Lines. The 1–100 sequence timing is unchanged.</p>
@@ -1533,8 +1534,8 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       <Panel title="Reaction engine" eyebrow="MESSENGER / BANAT" icon={Smile}>
         <p className="ops-copy">Choose which allowed ECLIPSE messages receive a reaction. The selection is stored on the bot and survives dashboard/browser changes and bot restarts.</p>
         <div className="grid gap-2 md:grid-cols-2">
-          <label className="ops-check"><input type="checkbox" checked={reactionConfig.owner_messages} onChange={e => setReactionConfig(p => ({...p, owner_messages:e.target.checked}))}/> Owner messages</label>
-          <label className="ops-check"><input type="checkbox" checked={reactionConfig.eclipse_messages} onChange={e => setReactionConfig(p => ({...p, eclipse_messages:e.target.checked}))}/> ECLIPSE messages</label>
+          <label className="ops-check"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={reactionConfig.owner_messages} onChange={e => setReactionConfig(p => ({...p, owner_messages:e.target.checked}))}/> Owner messages</label>
+          <label className="ops-check"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={reactionConfig.eclipse_messages} onChange={e => setReactionConfig(p => ({...p, eclipse_messages:e.target.checked}))}/> ECLIPSE messages</label>
         </div>
         <label className="ops-label">Reaction
           <select value={reactionConfig.reaction} onChange={e => setReactionConfig(p => ({...p, reaction:e.target.value}))}>
@@ -1570,7 +1571,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         </>}
         <label className="ops-label">Background shading <strong>{appearance.overlay}%</strong><input type="range" min={35} max={95} value={appearance.overlay} onChange={e => setAppearance(p => ({...p, overlay:Number(e.target.value)}))}/></label>
         <label className="ops-label">Panel transparency <strong>{100 - appearance.glass}%</strong><input type="range" min={45} max={95} value={appearance.glass} onChange={e => setAppearance(p => ({...p, glass:Number(e.target.value)}))}/></label>
-        <label className="ops-check"><input type="checkbox" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
+        <label className="ops-check"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={appearance.compact} onChange={e => setAppearance(p => ({...p, compact:e.target.checked}))}/> Compact panel spacing</label>
         <div className="ops-button-row"><button className="ops-button ops-button-muted" onClick={() => setAppearance(defaults)}><RotateCcw size={13}/> Reset to Eclipse Dark</button></div>
         <p className="ops-footnote" role="status">{appearanceSyncStatus}</p>
       </Panel>

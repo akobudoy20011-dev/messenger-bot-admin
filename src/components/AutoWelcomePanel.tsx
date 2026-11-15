@@ -76,7 +76,7 @@ export default function AutoWelcomePanel({ selectedGroup, groups, onSelectGroup,
         {groups.filter(group => !group.archived && !group.left).map(group => <option key={group.thread_id} value={group.thread_id}>{group.name} · {group.participant_count ?? 0} members</option>)}
       </select>
     </label>
-    <label className="ops-label ops-inline-control"><input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)} /> Enable Auto Welcome for this group</label>
+    <label className="ops-label ops-inline-control"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={enabled} onChange={event => setEnabled(event.target.checked)} /> Enable Auto Welcome for this group</label>
     <label className="ops-label">Greeting template
       <textarea value={message} maxLength={1000} onChange={event => setMessage(event.target.value)} rows={3} placeholder="Welcome {{NAME}}!" />
     </label>
