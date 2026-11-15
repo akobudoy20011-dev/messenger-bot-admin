@@ -464,8 +464,8 @@
 
 @media(max-width:850px){
   .ec-dashboard .gm button{min-height:44px}
-  .ec-dashboard .gm .gm-switch{width:48px;height:44px;min-height:44px}
-  .ec-dashboard .gm .gm-switch span{top:12px}
+  .ec-dashboard .gm-switch{width:48px;height:44px;min-height:44px}
+  .ec-dashboard .gm-switch span{top:12px}
   .ec-dashboard .gm .gm-filters button,
   .ec-dashboard .gm .gm-chip,
   .ec-dashboard .gm .gm-btn,
@@ -536,7 +536,7 @@
 /* Mobile group switches: keep a generous touch target without turning the
    visible track into a square/circle on iPhone. */
 @media (max-width: 850px) {
-  .ec-dashboard .gm .gm-switch {
+  .ec-dashboard .gm-switch {
     box-sizing: border-box;
     position: relative;
     flex: 0 0 50px;
@@ -549,7 +549,7 @@
     background: transparent !important;
     box-shadow: none !important;
   }
-  .ec-dashboard .gm .gm-switch::before {
+  .ec-dashboard .gm-switch::before {
     content: "";
     position: absolute;
     left: 0;
@@ -562,7 +562,7 @@
     background: rgba(255,255,255,.12);
     transition: background .2s, border-color .2s;
   }
-  .ec-dashboard .gm .gm-switch span {
+  .ec-dashboard .gm-switch span {
     top: 12px !important;
     left: 4px;
     width: 20px;
@@ -572,11 +572,11 @@
     background: #d7d9df;
     z-index: 1;
   }
-  .ec-dashboard .gm .gm-switch[aria-checked="true"]::before {
+  .ec-dashboard .gm-switch[aria-checked="true"]::before {
     border-color: rgba(255,70,90,.65);
     background: rgba(255,70,90,.28);
   }
-  .ec-dashboard .gm .gm-switch[aria-checked="true"] span {
+  .ec-dashboard .gm-switch[aria-checked="true"] span {
     transform: translateX(22px);
     background: #fff;
   }
