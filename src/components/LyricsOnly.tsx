@@ -291,7 +291,6 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent, '--lyric-art-color': artworkColor } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
-      <div className="lyrics-only-section-label">{sectionName} <span>·</span> {palette.label} <span>·</span> {source || 'LIVE TYPOGRAPHY'}</div>
       {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
         <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
@@ -313,14 +312,18 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     <header className="lyrics-only-top">
       <button type="button" onClick={onClose} className="lyrics-only-icon" aria-label="Close Lyrics Only"><ArrowLeft size={18}/></button>
       <div className="lyrics-only-now-playing"><div className={isPlaying ? 'lyrics-only-vinyl is-spinning' : 'lyrics-only-vinyl'} aria-hidden="true">{track?.album?.images?.[0]?.url && <img src={track.album.images[0].url} alt=""/>}<span/></div>
-        <div className="lyrics-only-track"><span>NOW PLAYING ON SPOTIFY</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
+        <div className="lyrics-only-track"><span>PLAYING</span><strong>{track?.name || 'No track selected'}</strong><small>{artist || 'Connect Spotify and start playback'}</small></div>
         <div className={isPlaying ? 'lyrics-only-beat is-active' : 'lyrics-only-beat'} aria-label={isPlaying ? 'Playing' : 'Paused'}>{[0,1,2,3,4].map(i => <i key={i}/>)}</div>
       </div>
-      <div className="lyrics-only-header-actions"><span className="lyrics-only-line-count">{timed && activeIndex >= 0 ? `${activeIndex + 1} / ${allLines.length}` : timed ? `0 / ${allLines.length}` : 'UNSYNCED'}</span><button type="button" onClick={() => setAutoFollow(value => !value)} className={autoFollow ? 'lyrics-only-follow is-on' : 'lyrics-only-follow'} aria-pressed={autoFollow}>{autoFollow ? 'AUTO FOLLOW ON' : 'MANUAL SCROLL'}</button></div>
       <button type="button" onClick={onClose} className="lyrics-only-icon lyrics-only-close" aria-label="Exit fullscreen"><X size={18}/></button>
     </header>
-    <footer className="lyrics-only-bottom"><span className={isPlaying ? 'lyrics-only-live is-playing' : 'lyrics-only-live'}>{isPlaying ? 'PLAYING' : 'PAUSED'}</span>
-      <span>{source || (usingDemo ? 'Original demo text' : 'Editorial kinetic typography')}</span>
+    <footer className="lyrics-only-bottom">
+      <div className="lyrics-only-footer-meta">
+        <span className="lyrics-only-source-pill">{sectionName} · {palette.label} · {source || 'LIVE TYPOGRAPHY'}</span>
+        <span className="lyrics-only-line-count">{timed && activeIndex >= 0 ? `${activeIndex + 1} / ${allLines.length}` : timed ? `0 / ${allLines.length}` : 'UNSYNCED'}</span>
+        <button type="button" onClick={() => setAutoFollow(value => !value)} className={autoFollow ? 'lyrics-only-follow is-on' : 'lyrics-only-follow'} aria-pressed={autoFollow}>{autoFollow ? 'AUTO FOLLOW' : 'MANUAL'}</button>
+      </div>
+      <span className={isPlaying ? 'lyrics-only-live is-playing' : 'lyrics-only-live'}>{isPlaying ? 'PLAYING' : 'PAUSED'}</span>
       <button type="button" onClick={() => { setUsingDemo(true); setStatus('Previewing original demo text.'); }} className="lyrics-only-demo">Preview animation</button>
       <small>Lyrics provider terms apply</small>
     </footer>
