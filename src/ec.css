@@ -434,7 +434,7 @@
 }
 .lyrics-only-line-count{flex:0 0 auto;font-size:9px;letter-spacing:.08em}
 .lyrics-only-follow{flex:0 0 auto;min-height:44px!important;padding:0 10px!important;font-size:8px}
-.lyrics-only-follow.is-on{border-color:rgba(30,215,96,.48)!important;color:#1ed760!important;box-shadow:0 0 14px rgba(30,215,96,.13)!important}
+.lyrics-only-follow.is-on{border-color:rgba(30,215,96,.48)!important;color:#1ed760!important}
 .lyrics-only-live.is-playing{color:#1ed760!important;border-color:rgba(30,215,96,.55)!important}
 .lyrics-only-demo{min-height:44px;padding:0 6px;color:#1ed760}
 .lyrics-only-bottom small{font-size:8px}
@@ -480,16 +480,46 @@
 
 .ec-dashboard .spotify-progress::-webkit-slider-thumb{
   width:12px;height:12px;appearance:none;border:0;border-radius:50%;
-  background:#1ed760;opacity:1;box-shadow:0 0 0 3px rgba(30,215,96,.14)
+  background:#1ed760;opacity:1
 }
 .ec-dashboard .spotify-progress::-moz-range-thumb{
   width:12px;height:12px;border:0;border-radius:50%;
   background:#1ed760;opacity:1;box-shadow:0 0 0 3px rgba(30,215,96,.14)
 }
 .lyrics-only-beat i{background:#1ed760!important}
-.lyrics-only-beat.is-active i{opacity:1;box-shadow:0 0 8px rgba(30,215,96,.45)}
+.lyrics-only-beat.is-active i{opacity:1}
 @media(max-width:850px){
   .ec-dashboard .spotify-control{width:44px;height:44px}
   .ec-dashboard .spotify-control-primary{width:48px;height:48px}
   .ec-dashboard .spotify-expanded button{min-width:44px}
+}
+
+
+/* Per-word karaoke sweep: LRCLIB provides line timing; word timing is estimated. */
+.lyrics-distributed .lyric-fragment{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  text-shadow:none;
+  overflow-wrap:anywhere;word-break:normal;
+}
+.lyrics-distributed .lyric-fragment.is-current-lyric{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+.lyrics-distributed .lyric-fragment .w{
+  display:inline;color:rgba(226,216,220,.42);
+  transition:color 180ms ease,text-shadow 220ms ease;
+}
+.lyrics-distributed .lyric-fragment .w.sung,
+.lyrics-distributed .lyric-fragment.is-past-lyric .w{
+  color:rgba(255,240,235,.84);
+  text-shadow:none;
+}
+.lyrics-distributed .lyric-fragment .w.active{
+  color:#fff!important;
+  text-shadow:0 0 6px rgba(255,110,90,.88),0 0 16px rgba(255,90,70,.48);
+}
+.lyrics-distributed .lyric-fragment.is-current-lyric .w:not(.active):not(.sung){
+  color:rgba(226,216,220,.42);
+}
+@media(prefers-reduced-motion:reduce){
+  .lyrics-distributed .lyric-fragment .w{transition:none!important}
 }
