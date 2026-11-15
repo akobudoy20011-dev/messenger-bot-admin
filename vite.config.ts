@@ -19,7 +19,7 @@ export default defineConfig({
     // cookies are then stored as first-party cookies by Safari and other browsers.
     proxy: {
       '/api': {
-        target: process.env.ECLIPSE_BACKEND_ORIGIN || 'https://mess-bot-volq.onrender.com',
+        target: process.env.ECLIPSE_BACKEND_ORIGIN || 'https://mess-bot-1-yvzh.onrender.com',
         changeOrigin: true,
         secure: true,
       },
