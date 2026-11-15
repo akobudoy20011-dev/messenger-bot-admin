@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ExternalLink, Search, X } from 'lucide-react';
 
 type TrackInfo = { id: string; name: string; artists: Array<{ name: string }>; album?: { images?: Array<{ url: string }> }; duration_ms: number };
@@ -38,7 +38,7 @@ function chooseLyricMood(track: TrackInfo | null, lyrics: LyricLine[]): LyricMoo
   return choices[Math.abs(hash) % choices.length];
 }
 
-type LyricFragment = { text: string; key: string; lineIndexes: number[]; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
+type LyricFragment = { text: string; key: string; lineIndexes: number[]; words: Array<{ text: string; startMs: number | null }>; x: number; y: number; width: number; size: number; weight: number; align: 'left' | 'center' | 'right'; opacity: number };
 
 const DEMO_LYRICS = `I keep the quiet close
 Let the little moments fall
@@ -79,7 +79,7 @@ function parseLyrics(raw: string, synced: boolean): LyricLine[] {
   return lines.sort((a, b) => (a.time || 0) - (b.time || 0));
 }
 
-function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind): LyricFragment[] {
+function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: LayoutKind, allLines: LyricLine[], trackDurationMs?: number): LyricFragment[] {
   const presets: Record<LayoutKind, Array<{x:number;y:number;width:number;size:number;weight:number;align:'left'|'center'|'right';opacity:number}>> = {
     hero: [
       {x:3,y:8,width:38,size:4.1,weight:850,align:'left',opacity:1},
@@ -138,6 +138,28 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
       text: line.text,
       key: String(startIndex + lineIndex),
       lineIndexes: [startIndex + lineIndex],
+      words: (() => {
+        const words = line.text.trim().split(/\\s+/).filter(Boolean);
+        if (line.time === null) return words.map(text => ({ text, startMs: null }));
+        const lineStartMs = line.time * 1000;
+        // LRCLIB supplies line timestamps, not word timestamps. Word starts are
+        // estimates weighted by each word's character count across this line.
+        const nextTimedLine = allLines.slice(startIndex + lineIndex + 1).find(candidate => candidate.time !== null);
+        const lineEndMs = nextTimedLine?.time !== null && nextTimedLine?.time !== undefined
+          ? nextTimedLine.time * 1000
+          : trackDurationMs;
+        if (lineEndMs === undefined || lineEndMs === null || lineEndMs <= lineStartMs) {
+          return words.map(text => ({ text, startMs: null }));
+        }
+        const totalLength = words.reduce((sum, word) => sum + word.length, 0) || 1;
+        const durationMs = lineEndMs - lineStartMs;
+        let elapsedLength = 0;
+        return words.map(text => {
+          const startMs = lineStartMs + (elapsedLength / totalLength) * durationMs;
+          elapsedLength += text.length;
+          return { text, startMs };
+        });
+      })(),
       ...p,
       size: p.size * (emphasis ? 1.08 : 1),
       weight: emphasis ? Math.min(950, p.weight + 100) : p.weight
@@ -241,9 +263,28 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
       const ratio = allLines.length > 1 ? start / (allLines.length - 1) : 0;
       const pageSection = ratio < .22 ? 'VERSE' : ratio < .34 ? 'PRE-CHORUS' : ratio < .68 ? 'CHORUS' : ratio < .84 ? 'BRIDGE' : 'OUTRO';
       const pageLayout = getLayout(pageSection, pageIndex, count);
-      return { pageIndex, pageSection, pageLayout, fragments: splitIntoFragments(pageLines, start, pageLayout) };
+      return { pageIndex, pageSection, pageLayout, fragments: splitIntoFragments(pageLines, start, pageLayout, allLines, track?.duration_ms) };
     });
-  }, [allLines]);
+  }, [allLines, track?.duration_ms]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !timed || activeIndex < 0) return;
+    const line = stage.querySelector<HTMLElement>(`[data-lyric-line="${activeIndex}"]`);
+    if (!line) return;
+    const words = Array.from(line.querySelectorAll<HTMLElement>('.w'));
+    const statefulLine = line as HTMLElement & { _activeWordIndex?: number };
+    const currentWordIndex = words.reduce((lastIndex, word, index) => {
+      const startMs = Number(word.dataset.startMs);
+      return Number.isFinite(startMs) && progressMs >= startMs ? index : lastIndex;
+    }, -1);
+    if (currentWordIndex === statefulLine._activeWordIndex) return;
+    statefulLine._activeWordIndex = currentWordIndex;
+    words.forEach((word, index) => {
+      word.classList.toggle('sung', index < currentWordIndex);
+      word.classList.toggle('active', index === currentWordIndex);
+    });
+  }, [activeIndex, progressMs, timed, pages]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -294,11 +335,16 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
       {!pages.length && <div className="lyrics-only-empty"><span>LYRICS ONLY</span><p>{status}</p></div>}
       {pages.map(page => <section key={page.pageIndex} data-lyric-page={page.pageIndex} className="lyrics-scroll-page">
         <div className={'lyrics-composition layout-' + page.pageLayout + ' lyrics-distributed'}>
-          {page.fragments.map(fragment => <span key={fragment.key} data-lyric-line={fragment.lineIndexes[0]} className={'lyric-fragment' + (fragment.lineIndexes.includes(activeIndex) ? ' is-current-lyric' : '')} aria-current={fragment.lineIndexes.includes(activeIndex) ? 'true' : undefined} style={{
-            left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
-            fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
-            fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
-          }}>{fragment.text}</span>)}
+          {page.fragments.map(fragment => {
+            const lineIndex = fragment.lineIndexes[0];
+            const isCurrent = lineIndex === activeIndex;
+            const isPast = activeIndex >= 0 && lineIndex < activeIndex;
+            return <span key={fragment.key} data-lyric-line={lineIndex} className={'lyric-fragment' + (isCurrent ? ' is-current-lyric' : '') + (isPast ? ' is-past-lyric' : '')} aria-label={fragment.text} aria-current={isCurrent ? 'true' : undefined} style={{
+              left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
+              fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
+              fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity
+            }}>{fragment.words.map((word, wordIndex) => <React.Fragment key={wordIndex}><span className="w" data-start-ms={word.startMs ?? undefined} aria-hidden="true">{word.text}</span>{wordIndex < fragment.words.length - 1 ? ' ' : ''}</React.Fragment>)}</span>;
+          })}
         </div>
       </section>)}
     </div>
