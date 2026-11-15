@@ -58,8 +58,8 @@ function duration(ms = 0) {
   const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
-function SpotifyButton({ children, onClick, disabled = false, title }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; title?: string }) {
-  return <button type="button" title={title} disabled={disabled} onClick={onClick} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.055] px-3 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35">{children}</button>;
+function SpotifyButton({ children, onClick, disabled = false, title, pressed }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; title?: string; pressed?: boolean }) {
+  return <button type="button" title={title} aria-pressed={pressed} disabled={disabled} onClick={onClick} className={'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ' + (pressed ? 'border-emerald-400/40 bg-emerald-400/10 text-[#1ed760]' : 'border-white/10 bg-white/[.055] text-white/75 hover:bg-white/10')}>{children}</button>;
 }
 
 export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full' } = {}) {
@@ -404,12 +404,12 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             <button type="button" onClick={() => setLyricsOnlyOpen(true)} disabled={!current} className="mt-4 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.045] text-[10px] font-semibold tracking-[.16em] text-white/65 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-30"><Sparkles size={14}/> LYRICS ONLY</button>
           </div>
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">
-            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/75"><span className="flex items-center gap-2"><Activity size={14}/> Playback device</span><SpotifyButton onClick={refreshDevices} disabled={Boolean(busy)} title="Refresh devices"><Activity size={13}/> Refresh</SpotifyButton></div>
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-white/75"><span className="flex items-center gap-2" title="Spotify Premium is required for Web API playback control. The mini-player equalizer reflects playback state, not live audio-frequency analysis."><Activity size={14}/> Playback device</span><SpotifyButton onClick={refreshDevices} disabled={Boolean(busy)} title="Refresh devices"><Activity size={13}/> Refresh</SpotifyButton></div>
             <select value={selectedDevice} onChange={e => chooseDevice(e.target.value)} className="eclipse-input mt-3 w-full"><option value="">Active device (automatic)</option>{devices.map(d => <option key={d.id || d.name} value={d.id || ''}>{d.name} · {d.type}{d.is_active ? ' · ACTIVE' : ''}</option>)}</select>
             <p className="mt-2 text-[10px] text-white/40">{devices.length ? (hasActiveDevice ? 'A Spotify Connect device is active.' : 'No active device. Open Spotify on a device, then refresh.') : 'No devices found. Open Spotify on a phone, desktop, or speaker, then refresh.'}</p>
             <div className="mt-4 flex items-center justify-between text-[10px] text-white/45"><span className="flex items-center gap-2">{volume === 0 ? <VolumeX size={14}/> : <Volume2 size={14}/>} Volume</span><b className="text-white/70">{volume}%</b></div>
             <input aria-label="Volume" type="range" min={0} max={100} value={volume} disabled={!hasActiveDevice} onChange={e => changeVolume(Number(e.target.value))} className="mt-2 w-full accent-emerald-400 disabled:opacity-30"/>
-            <p className="mt-4 text-[10px] leading-relaxed text-white/35">Playback commands use your Spotify Connect devices. Spotify Premium is required for Web API playback control. The visualizer is a playback-state animation; Spotify does not expose live audio-frequency data through this player.</p>
+            <span className="sr-only" title="Spotify Premium is required for Web API playback control. The mini-player equalizer reflects playback state; Spotify does not expose live audio-frequency data through this player.">Playback details</span>
           </div>
         </div>
       </>}
