@@ -144,7 +144,7 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
         const lineStartMs = line.time * 1000;
         // LRCLIB supplies line timestamps, not word timestamps. Word starts are
         // estimates weighted by each word's character count across this line.
-        const nextTimedLine = allLines.slice(startIndex + lineIndex + 1).find(candidate => candidate.time !== null);
+        const nextTimedLine = allLines.slice(startIndex + lineIndex + 1).find(candidate => candidate.time !== null && candidate.time * 1000 > lineStartMs);
         const lineEndMs = nextTimedLine?.time !== null && nextTimedLine?.time !== undefined
           ? nextTimedLine.time * 1000
           : trackDurationMs;
