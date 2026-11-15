@@ -356,7 +356,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
             const lineIndex = fragment.lineIndexes[0];
             const isCurrent = lineIndex === activeIndex;
             const isPast = activeIndex >= 0 && lineIndex < activeIndex;
-            return <span key={fragment.key} data-lyric-line={lineIndex} className={'lyric-fragment' + (isCurrent ? ' is-current-lyric' : '') + (isPast ? ' is-past-lyric' : '')} aria-label={fragment.text} aria-current={isCurrent ? 'true' : undefined} style={{
+            return <span key={fragment.key} data-lyric-line={lineIndex} className={'lyric-fragment' + (isCurrent ? ' is-current-lyric' : '') + (isPast ? ' is-past-lyric' : '')} role="text" aria-label={fragment.text} aria-current={isCurrent ? 'true' : undefined} style={{
               left: fragment.x + '%', top: fragment.y + '%', width: fragment.width + '%',
               fontSize: 'clamp(13px, ' + fragment.size + 'vw, ' + Math.round(fragment.size * 16) + 'px)',
               fontWeight: fragment.weight, textAlign: fragment.align, opacity: fragment.opacity * (activeIndex < 0 ? 0.7 : Math.max(0.22, 1 - Math.abs(lineIndex - activeIndex) * 0.16))
