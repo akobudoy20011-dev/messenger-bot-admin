@@ -355,3 +355,179 @@
   .ec-dashboard .spotify-mini-artist,
   .ec-dashboard .spotify-expanded-backdrop{animation:none!important}
 }
+
+ 
+/* iPhone safe-area and mobile navigation corrections. */
+@media(max-width:850px){
+  .ec-dashboard{box-sizing:border-box;padding-top:0!important;padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
+  .ec-dashboard .ec-topbar{
+    position:sticky;top:0;z-index:50;box-sizing:border-box;
+    height:auto;min-height:calc(72px + env(safe-area-inset-top,0px));
+    padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;
+    background:rgba(12,13,17,.98)!important;
+    border-bottom:1px solid rgba(255,255,255,.09);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  }
+  .ec-dashboard .ec-content{padding-top:14px}
+  .ec-dashboard .ec-mobile-nav{
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    gap:2px;padding:6px 5px calc(7px + env(safe-area-inset-bottom,0px));
+    min-height:calc(64px + env(safe-area-inset-bottom,0px));
+    box-sizing:border-box;
+  }
+  .ec-dashboard .ec-mobile-nav button{
+    box-sizing:border-box;min-width:0;min-height:48px;padding:4px 1px;
+    display:grid;justify-items:center;align-content:center;gap:3px;
+    font-size:9px;line-height:1.1;white-space:nowrap;
+  }
+  .ec-dashboard .ec-mobile-nav button svg{width:19px;height:19px}
+  .ec-mobile-more-menu{
+    position:absolute;right:8px;bottom:calc(100% + 9px);z-index:40;
+    display:grid;gap:5px;width:min(220px,calc(100vw - 24px));
+    padding:8px;border:1px solid rgba(255,255,255,.12);border-radius:14px;
+    background:rgba(15,16,22,.98);box-shadow:0 16px 48px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  }
+  .ec-dashboard .ec-mobile-nav .ec-mobile-more-menu button{
+    display:flex;align-items:center;justify-content:flex-start;gap:10px;
+    min-height:48px;padding:0 12px;border-radius:10px;font-size:12px;
+  }
+}
+@media(min-width:851px){.ec-mobile-more-menu{display:none!important}}
+
+/* Lyrics is a true full-screen surface: no workspace navigation over its footer. */
+.ec-dashboard:has(.lyrics-only) .ec-mobile-nav{display:none!important}
+.lyrics-only{--lyrics-header-height:60px;--lyrics-footer-height:108px}
+.lyrics-only-top{
+  box-sizing:border-box;min-height:calc(var(--lyrics-header-height) + env(safe-area-inset-top,0px));
+  padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px!important;
+  gap:8px!important;background:rgba(7,7,12,.96)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);
+}
+.lyrics-only-icon{width:44px!important;min-width:44px;min-height:44px!important;height:44px}
+.lyrics-only-now-playing{min-width:0;max-width:none;flex:1 1 auto;padding:6px 8px!important;gap:8px!important}
+.lyrics-only-track{min-width:0;flex:1 1 auto}
+.lyrics-only-track span{font-size:7px;line-height:1;white-space:nowrap;letter-spacing:.16em}
+.lyrics-only-track strong{display:block;min-width:0;max-width:100%;font-size:11px;line-height:1.25}
+.lyrics-only-track small{display:none}
+.lyrics-only-stage.lyrics-scroll-stage{
+  box-sizing:border-box;top:0;bottom:0;overflow-x:hidden;overflow-y:auto;
+  padding:calc(var(--lyrics-header-height) + env(safe-area-inset-top,0px) + 16px) 16px calc(var(--lyrics-footer-height) + env(safe-area-inset-bottom,0px) + 14px)!important;
+  -webkit-mask-image:linear-gradient(to bottom,transparent,black 12%,black 88%,transparent);
+  mask-image:linear-gradient(to bottom,transparent,black 12%,black 88%,transparent);
+}
+.lyrics-scroll-stage .lyrics-scroll-page{scroll-snap-align:center}
+.lyrics-only-bottom{
+  box-sizing:border-box;min-height:calc(var(--lyrics-footer-height) + env(safe-area-inset-bottom,0px));
+  padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px))!important;
+  gap:7px 10px!important;justify-content:space-between;
+  background:rgba(7,7,12,.97)!important;
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+  opacity:1!important;
+}
+.lyrics-only-footer-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+.lyrics-only-source-pill{
+  min-width:0;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  padding:6px 9px;border:1px solid rgba(255,255,255,.13);border-radius:999px;
+  background:rgba(255,255,255,.055);color:rgba(255,255,255,.72);
+  font-size:7px;letter-spacing:.1em
+}
+.lyrics-only-line-count{flex:0 0 auto;font-size:9px;letter-spacing:.08em}
+.lyrics-only-follow{flex:0 0 auto;min-height:44px!important;padding:0 10px!important;font-size:8px}
+.lyrics-only-follow.is-on{border-color:rgba(30,215,96,.48)!important;color:#1ed760!important}
+.lyrics-only-live.is-playing{color:#1ed760!important;border-color:rgba(30,215,96,.55)!important}
+.lyrics-only-demo{min-height:44px;padding:0 6px;color:#1ed760}
+.lyrics-only-bottom small{font-size:8px}
+.ec-dashboard .spotify-control-primary{background:#1ed760!important;color:#071108!important}
+.ec-dashboard .spotify-control-primary:hover:not(:disabled){background:#39e879!important}
+.ec-dashboard .spotify-progress,
+.ec-dashboard .spotify-legacy-playback input[type=range]{accent-color:#1ed760!important}
+.ec-dashboard .spotify-legacy-playback input[type=range]::-webkit-slider-thumb{
+  width:13px;height:13px;border-radius:50%;background:#1ed760;border:0;
+  -webkit-appearance:none;appearance:none
+}
+.ec-dashboard .spotify-legacy-playback input[type=range]::-moz-range-thumb{
+  width:13px;height:13px;border-radius:50%;background:#1ed760;border:0
+}
+@media(max-width:400px){
+  .lyrics-only-top{gap:6px!important;padding-left:8px!important;padding-right:8px!important}
+  .lyrics-only-icon{width:44px!important;min-width:44px}
+  .lyrics-only-vinyl{width:28px;height:28px;flex-basis:28px}
+  .lyrics-only-track strong{font-size:10px}
+  .lyrics-only-source-pill{max-width:52%;font-size:6px}
+  .lyrics-only-follow{padding:0 8px!important}
+  .lyrics-only-bottom{gap:5px 7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .lyrics-only-stage.lyrics-scroll-stage{scroll-behavior:auto}
+}
+
+@media(max-width:850px){
+  .ec-dashboard .gm button{min-height:44px}
+  .ec-dashboard .gm .gm-switch{width:48px;height:44px;min-height:44px}
+  .ec-dashboard .gm .gm-switch span{top:12px}
+  .ec-dashboard .gm .gm-filters button,
+  .ec-dashboard .gm .gm-chip,
+  .ec-dashboard .gm .gm-btn,
+  .ec-dashboard .gm .gm-members button,
+  .ec-dashboard .gm .gm-link{min-height:44px}
+  .ec-dashboard .spotify-mini{min-height:44px}
+  .ec-dashboard .spotify-expanded button{min-height:44px}
+  .ec-dashboard .spotify-progress-wrap input[type=range],
+  .ec-dashboard .spotify-legacy-playback input[type=range]{min-height:44px}
+}
+
+.ec-dashboard .spotify-progress::-webkit-slider-thumb{
+  width:12px;height:12px;appearance:none;border:0;border-radius:50%;
+  background:#1ed760;opacity:1
+}
+.ec-dashboard .spotify-progress::-moz-range-thumb{
+  width:12px;height:12px;border:0;border-radius:50%;
+  background:#1ed760;opacity:1;box-shadow:0 0 0 3px rgba(30,215,96,.14)
+}
+.lyrics-only-beat i{background:#1ed760!important}
+.lyrics-only-beat.is-active i{opacity:1}
+@media(max-width:850px){
+  .ec-dashboard .spotify-control{width:44px;height:44px}
+  .ec-dashboard .spotify-control-primary{width:48px;height:48px}
+  .ec-dashboard .spotify-expanded button{min-width:44px}
+}
+
+
+/* Per-word karaoke sweep: LRCLIB provides line timing; word timing is estimated. */
+.lyrics-distributed .lyric-fragment{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  text-shadow:none;
+  overflow-wrap:anywhere;word-break:normal;
+}
+.lyrics-distributed .lyric-fragment.is-current-lyric{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+}
+.lyrics-distributed .lyric-fragment .w{
+  display:inline;color:rgba(226,216,220,.42);
+  transition:color 180ms ease,text-shadow 220ms ease;
+}
+.lyrics-distributed .lyric-fragment .w.sung,
+.lyrics-distributed .lyric-fragment.is-past-lyric .w{
+  color:rgba(255,240,235,.84);
+  text-shadow:none;
+}
+.lyrics-distributed .lyric-fragment .w.active{
+  color:#fff!important;
+  text-shadow:0 0 6px rgba(255,110,90,.88),0 0 16px rgba(255,90,70,.48);
+}
+.lyrics-distributed .lyric-fragment.is-current-lyric .w:not(.active):not(.sung){
+  color:rgba(226,216,220,.42);
+}
+@media(prefers-reduced-motion:reduce){
+  .lyrics-distributed .lyric-fragment .w{transition:none!important}
+}
+
+.ec-dashboard .spotify-control.is-active{color:#1ed760!important;background:rgba(30,215,96,.09)!important}
+.ec-dashboard .spotify-control{position:relative}\n.ec-dashboard .spotify-repeat-state{position:absolute;right:7px;bottom:7px;font-size:8px;font-weight:800;line-height:1}
+@media(max-width:850px){
+  .ec-dashboard .spotify-hero-controls{gap:clamp(8px,3vw,16px)}
+  .ec-dashboard .spotify-control{min-width:44px;min-height:44px}
+  .ec-dashboard .spotify-control-primary{min-width:48px;min-height:48px}
+  .ec-dashboard .spotify-expanded button{min-width:44px;min-height:44px}
+}
