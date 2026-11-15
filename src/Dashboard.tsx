@@ -34,7 +34,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       ? NAV.filter((item) => ['overview', 'analytics', 'modules'].includes(item.id))
       : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   const primaryNav = visibleNav.filter((item) => ['overview', 'groups', 'pm', 'moderation', 'analytics'].includes(item.id));
-  const moreNav = visibleNav.filter((item) => ['session', 'creative'].includes(item.id));
+  const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules'].includes(item.id));
   return <div className="ec-dashboard">
     <aside className="ec-sidebar">
       <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
