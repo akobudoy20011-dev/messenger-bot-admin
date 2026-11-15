@@ -339,7 +339,7 @@ export default function PMCenter({ request }: Props) {
             <div className="space-y-3 rounded-2xl border border-white/10 bg-black/25 p-5">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-sm font-semibold text-white">Self-laugh reaction</h3>
-                <label className="flex items-center gap-2 text-xs text-white/65"><input type="checkbox" checked={selfLaughEnabled} onChange={event => setSelfLaughEnabled(event.target.checked)} className="accent-violet-300"/> Enabled</label>
+                <label className="flex items-center gap-2 text-xs text-white/65"><input className="ec-pill-toggle" type="checkbox" role="switch" checked={selfLaughEnabled} onChange={event => setSelfLaughEnabled(event.target.checked)}/> Enabled</label>
               </div>
               <p className="text-xs text-white/45">React to the bot’s own opening message and each comeback using that exact sent message ID. Delay: randomized 1–3 seconds.</p>
               <label className="block text-xs text-white/55">Reaction
