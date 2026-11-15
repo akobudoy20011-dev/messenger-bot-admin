@@ -671,6 +671,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       setGroups(current => current.map(item => item.thread_id === selectedGroup
         ? { ...item, target_user_id: null, bang_enabled: false, jaiden_interval_seconds: 3, jaiden_cooldown_mode: 'extend', jaiden_reply_mode: 'always', jaiden_typing_enabled: true, target_set_at: null }
         : item));
+      setSelectedTargetId('');
       setSelectedBangEnabled(false);
       setJaidenIntervalSeconds(3);
       setJaidenCooldownMode('extend');
