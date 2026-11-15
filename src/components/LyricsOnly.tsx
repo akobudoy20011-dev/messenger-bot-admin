@@ -139,7 +139,7 @@ function splitIntoFragments(lines: LyricLine[], startIndex: number, layout: Layo
       key: String(startIndex + lineIndex),
       lineIndexes: [startIndex + lineIndex],
       words: (() => {
-        const words = line.text.trim().split(/\\s+/).filter(Boolean);
+        const words = line.text.trim().split(/\s+/).filter(Boolean);
         if (line.time === null) return words.map(text => ({ text, startMs: null }));
         const lineStartMs = line.time * 1000;
         // LRCLIB supplies line timestamps, not word timestamps. Word starts are
@@ -267,11 +267,28 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     });
   }, [allLines, track?.duration_ms]);
 
+  const activeLineRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || !timed || activeIndex < 0) return;
+    if (!stage || !timed) return;
+    if (activeIndex < 0) {
+      activeLineRef.current?.querySelectorAll<HTMLElement>('.w').forEach(word => {
+        word.classList.remove('sung', 'active');
+      });
+      activeLineRef.current = null;
+      return;
+    }
     const line = stage.querySelector<HTMLElement>(`[data-lyric-line="${activeIndex}"]`);
     if (!line) return;
+    const previousLine = activeLineRef.current;
+    if (previousLine && previousLine !== line) {
+      previousLine.querySelectorAll<HTMLElement>('.w').forEach(word => {
+        word.classList.remove('active');
+        word.classList.add('sung');
+      });
+    }
+    activeLineRef.current = line;
     const words = Array.from(line.querySelectorAll<HTMLElement>('.w'));
     const statefulLine = line as HTMLElement & { _activeWordIndex?: number };
     const currentWordIndex = words.reduce((lastIndex, word, index) => {
