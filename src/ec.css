@@ -863,3 +863,37 @@
 .ec-dashboard .gm .gm-chip {
   border-radius: 999px !important;
 }
+
+
+/* Group Manager in the Deadpool dashboard is mounted under
+   .deadpool-dashboard (not .ec-dashboard). Give EVERY filter option
+   the same capsule treatment as the / Banat, \\ Banat and Games chips. */
+.deadpool-dashboard .gm .gm-filters button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 44px !important;
+  padding: 0 18px !important;
+  border: 1px solid rgba(255,255,255,.12) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: rgba(230,225,230,.85) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+.deadpool-dashboard .gm .gm-filters button:is(.is-on,.is-active,.active,[aria-selected="true"],[aria-pressed="true"]) {
+  border-color: rgba(255,255,255,.12) !important;
+  background: rgba(255,255,255,.06) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.deadpool-dashboard .gm .gm-filters button:focus-visible {
+  outline: 2px solid rgba(255,255,255,.4) !important;
+  outline-offset: 2px !important;
+}
+
+.deadpool-dashboard .gm .gm-chip {
+  border-radius: 999px !important;
+}
