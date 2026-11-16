@@ -725,3 +725,98 @@
     transform: translateX(22px);
   }
 }
+
+/* Automod accordion header: isolate the mobile switch hit-area from the
+   visible track so inherited active-state button styling cannot form a halo. */
+@media (max-width: 850px) {
+  .ec-dashboard .cp-head > .cp-header-switch,
+  .eclipse-shell .cp-head > .cp-header-switch {
+    box-sizing: border-box !important;
+    position: relative !important;
+    display: inline-block !important;
+    flex: 0 0 50px !important;
+    width: 50px !important;
+    min-width: 50px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    outline: 0 !important;
+    transform: none !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch::before,
+  .eclipse-shell .cp-head > .cp-header-switch::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0 auto;
+    width: 50px;
+    height: 28px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.16);
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+    box-shadow: none !important;
+    transition: background .18s ease, border-color .18s ease;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch[aria-checked="true"],
+  .eclipse-shell .cp-head > .cp-header-switch[aria-checked="true"] {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch[aria-checked="true"]::before,
+  .eclipse-shell .cp-head > .cp-header-switch[aria-checked="true"]::before {
+    border-color: rgba(255,90,110,.68);
+    background: rgba(255,90,110,.32);
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch span,
+  .eclipse-shell .cp-head > .cp-header-switch span {
+    position: absolute !important;
+    top: 12px !important;
+    left: 4px !important;
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #d7d9df !important;
+    box-shadow: none !important;
+    transform: none;
+    z-index: 1;
+    transition: transform .18s ease, background .18s ease;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch[aria-checked="true"] span,
+  .eclipse-shell .cp-head > .cp-header-switch[aria-checked="true"] span {
+    transform: translateX(22px);
+    background: #fff !important;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch:focus-visible,
+  .eclipse-shell .cp-head > .cp-header-switch:focus-visible {
+    outline: 2px solid rgba(255,150,165,.9) !important;
+    outline-offset: 2px !important;
+    border-radius: 999px !important;
+  }
+
+  .ec-dashboard .cp-head > .cp-header-switch:active,
+  .eclipse-shell .cp-head > .cp-header-switch:active {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+}
+
