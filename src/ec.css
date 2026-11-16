@@ -828,3 +828,30 @@
   }
 }
 
+
+
+/* Group manager pills: active state uses a quiet neutral fill, never the red switch accent. */
+.ec-dashboard .gm .gm-filters button,
+.ec-dashboard .gm .gm-chip {
+  border: 1px solid rgba(255,255,255,.12);
+  background: transparent;
+  color: rgba(230,225,230,.85);
+  box-shadow: none;
+  outline: none;
+}
+
+.ec-dashboard .gm .gm-filters button.is-on,
+.ec-dashboard .gm .gm-chip.is-on {
+  border-color: rgba(255,255,255,.12);
+  background: rgba(255,255,255,.06);
+  color: #fff;
+  box-shadow: none;
+  outline: none;
+}
+
+.ec-dashboard .gm .gm-filters button:focus-visible,
+.ec-dashboard .gm .gm-chip:focus-visible {
+  outline: 2px solid rgba(255,255,255,.4);
+  outline-offset: 2px;
+  box-shadow: none;
+}
