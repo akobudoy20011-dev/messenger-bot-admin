@@ -830,85 +830,20 @@
 
 
 
-/* Group manager pills: active state uses a quiet neutral fill, never the red switch accent. */
-.ec-dashboard .gm .gm-filters button,
-.ec-dashboard .gm .gm-chip {
-  border: 1px solid rgba(255,255,255,.12);
-  background: transparent;
-  color: rgba(230,225,230,.85);
-  box-shadow: none;
-  outline: none;
-}
-
-.ec-dashboard .gm .gm-filters button.is-on,
-.ec-dashboard .gm .gm-chip.is-on {
-  border-color: rgba(255,255,255,.12);
-  background: rgba(255,255,255,.06);
-  color: #fff;
-  box-shadow: none;
-  outline: none;
+/* Group Manager: neutralize only the selected filter/chip state.
+   Leave every pill's default styling untouched. */
+.ec-dashboard .gm .gm-filters button:is(.is-on,.is-active,.active,[aria-selected="true"],[aria-pressed="true"]),
+.ec-dashboard .gm .gm-chip:is(.is-on,.is-active,.active,[aria-selected="true"],[aria-pressed="true"]) {
+  background: rgba(255,255,255,.06) !important;
+  border-color: rgba(255,255,255,.12) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  outline: none !important;
+  text-shadow: none !important;
 }
 
 .ec-dashboard .gm .gm-filters button:focus-visible,
 .ec-dashboard .gm .gm-chip:focus-visible {
-  outline: 2px solid rgba(255,255,255,.4);
-  outline-offset: 2px;
-  box-shadow: none;
-}
-
-/* Dashboard-wide neutral active treatment for navigation, tabs and selectable
-   chips. Boolean switches and live playback controls are intentionally excluded. */
-.ec-dashboard .nav-chip,
-.ec-dashboard .ec-nav button,
-.ec-dashboard .ec-mobile-nav button,
-.ec-dashboard .deadpool-workspace-tabs button,
-.ec-dashboard .deadpool-nav-grid button,
-.ec-dashboard .deadpool-module-nav-grid button,
-.ec-dashboard .ops-tab,
-.ec-dashboard .ops-category-nav button,
-.ec-dashboard .ops-setnn-modes button,
-.ec-dashboard .gm .gm-filters button,
-.ec-dashboard .gm .gm-chip,
-.ec-dashboard .gm .gm-members button {
-  box-shadow: none !important;
-}
-
-.ec-dashboard .nav-chip.is-active,
-.ec-dashboard .ec-nav button.is-active,
-.ec-dashboard .ec-mobile-nav button.is-active,
-.ec-dashboard .deadpool-workspace-tabs button.is-active,
-.ec-dashboard .deadpool-nav-grid button.is-active,
-.ec-dashboard .deadpool-module-nav-grid button.is-active,
-.ec-dashboard .ops-tab.is-active,
-.ec-dashboard .ops-tab[aria-selected="true"],
-.ec-dashboard .ops-category-nav button.is-active,
-.ec-dashboard .ops-category-nav button[aria-selected="true"],
-.ec-dashboard .ops-setnn-modes button.active,
-.ec-dashboard .ops-setnn-modes button[aria-pressed="true"],
-.ec-dashboard .gm .gm-filters button.is-on,
-.ec-dashboard .gm .gm-filters button[aria-selected="true"],
-.ec-dashboard .gm .gm-chip.is-on,
-.ec-dashboard .gm .gm-chip[aria-pressed="true"],
-.ec-dashboard .gm .gm-members button.is-picked {
-  color: #fff !important;
-  background: rgba(255,255,255,.06) !important;
-  border-color: rgba(255,255,255,.12) !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-}
-
-.ec-dashboard .nav-chip:focus-visible,
-.ec-dashboard .ec-nav button:focus-visible,
-.ec-dashboard .ec-mobile-nav button:focus-visible,
-.ec-dashboard .deadpool-workspace-tabs button:focus-visible,
-.ec-dashboard .deadpool-nav-grid button:focus-visible,
-.ec-dashboard .deadpool-module-nav-grid button:focus-visible,
-.ec-dashboard .ops-tab:focus-visible,
-.ec-dashboard .ops-category-nav button:focus-visible,
-.ec-dashboard .ops-setnn-modes button:focus-visible,
-.ec-dashboard .gm .gm-filters button:focus-visible,
-.ec-dashboard .gm .gm-chip:focus-visible,
-.ec-dashboard .gm .gm-members button:focus-visible {
   outline: 2px solid rgba(255,255,255,.4) !important;
   outline-offset: 2px;
   box-shadow: none !important;
