@@ -96,7 +96,7 @@
 .ec-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 .ec-dashboard textarea,
 .ec-dashboard select,
-.ec-dashboard .ops-label input:not([type="range"]):not([type="color"]) {
+.ec-dashboard .ops-label input:not([type="range"]):not([type="color"]):not([type="checkbox"]) {
   color: #f0f1f4 !important;
   background: #0b0c10 !important;
   border-color: rgba(255,255,255,.12) !important;
@@ -665,10 +665,18 @@
   opacity: .45;
   cursor: not-allowed;
 }
+.ec-dashboard input.ec-pill-toggle[type="checkbox"]:focus,
+.ec-dashboard input.ec-pill-toggle[type="checkbox"]:active {
+  outline: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
 .ec-dashboard input.ec-pill-toggle[type="checkbox"]:focus-visible,
 .ec-dashboard .gm-switch:focus-visible {
-  outline: 2px solid rgba(255,150,165,.9);
-  outline-offset: 3px;
+  outline: 1px solid rgba(255,150,165,.72);
+  outline-offset: 2px;
+  box-shadow: none !important;
+  filter: none !important;
 }
 @media (max-width: 850px) {
   .ec-dashboard .gm-switch {
