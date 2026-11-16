@@ -15,8 +15,8 @@
 .ops-copy code,.ops-code-preview code { color:rgba(255,255,255,.9); font-family:ui-monospace,SFMono-Regular,Menlo,monospace; }
 .ops-label { display:block; margin-top:11px; color:rgba(255,255,255,.48); font-size:9px; font-weight:700; }
 .ops-label strong { float:right; color:rgba(255,255,255,.82); }
-.ops-label input:not([type=range]):not([type=color]) { display:block; width:100%; height:37px; margin-top:6px; padding:0 10px; border:1px solid rgba(255,255,255,.12); border-radius:9px; outline:none; background:rgba(0,0,0,.42); color:white; font-size:11px; }
-.ops-label input:focus { border-color:rgba(255,255,255,.42); }
+.ops-label input:not([type=range]):not([type=color]):not([type=checkbox]) { display:block; width:100%; height:37px; margin-top:6px; padding:0 10px; border:1px solid rgba(255,255,255,.12); border-radius:9px; outline:none; background:rgba(0,0,0,.42); color:white; font-size:11px; }
+.ops-label input:not([type=checkbox]):focus { border-color:rgba(255,255,255,.42); }
 .ops-label input[type=range] { display:block; width:100%; margin:10px 0 0; accent-color:var(--ops-accent,#e8e8e8); }
 .ops-code-preview { margin-top:12px; padding:10px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:rgba(0,0,0,.36); }
 .ops-code-preview span { display:block; margin-bottom:5px; color:rgba(255,255,255,.3); font-size:7px; font-weight:900; letter-spacing:.15em; }
