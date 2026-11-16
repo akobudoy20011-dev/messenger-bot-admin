@@ -848,3 +848,18 @@
   outline-offset: 2px;
   box-shadow: none !important;
 }
+
+
+/* Shared pill geometry: match the rounded capsule shape used by the
+   Group Manager / Banat / Games chips. Only pill-style navigation and
+   filter controls are included; Spotify controls and boolean switches
+   are intentionally outside this selector set. */
+.ec-dashboard .nav-chip,
+.ec-dashboard .deadpool-workspace-tabs button,
+.ec-dashboard .ops-tab,
+.ec-dashboard .ops-category-nav button,
+.ec-dashboard .ops-setnn-modes button,
+.ec-dashboard .gm .gm-filters button,
+.ec-dashboard .gm .gm-chip {
+  border-radius: 999px !important;
+}
