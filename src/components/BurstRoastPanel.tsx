@@ -155,7 +155,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       }
       const appliedMode = payload.content_mode === 'dogmode' ? 'Dogmode Spam' : payload.content_mode === 'custom' ? 'Custom Text' : 'Normal Spam';
       const appliedCount = mode === 'burst' ? Number(payload.messages_per_burst) : 1;
-      setStatus((mode === 'burst' ? 'Burst accepted' : 'Roast accepted') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', ' + payload.delay_seconds + 's delay' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
+      setStatus((mode === 'burst' ? 'Burst accepted' : 'Roast accepted') + ' in ' + payload.groups + ' group(s). ' + appliedMode + '; ' + appliedCount + ' message(s) per group' + (mode === 'burst' ? ', randomized up to ' + payload.delay_seconds + 's between messages' : '') + '. Cooldown: ' + payload.cooldown_seconds + 's per group.');
       recordAudit((mode === 'burst' ? 'Started Burst' : 'Started Roast') + ' in ' + targetGroups.length + ' group(s)');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not start Burst & Roast.');
