@@ -554,11 +554,12 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       const payload = await request('/api/groups/clean-cache', 'POST');
       const refreshed = await refreshGroups();
       const removed = Math.max(0, Math.floor(Number(payload.removedCount) || 0));
+      const expired = Math.max(0, Math.floor(Number(payload.expiredCount) || 0));
       const preserved = Math.max(0, Math.floor(Number(payload.preservedCount) || 0));
       const loaded = Math.max(0, Math.floor(Number(payload.loadedCount) || 0));
-      const summary = 'Removed ' + removed + ' stale default records · Preserved ' + preserved + ' customized settings · Loaded ' + loaded + ' live groups · Old group history expires after 7 days';
+      const summary = 'Removed ' + removed + ' stale default records · Expired ' + expired + ' old GC history entries · Preserved ' + preserved + ' customized settings · Loaded ' + loaded + ' live groups · 7-day expiry';
       setGroupCacheStatus(refreshed ? summary : summary + ' · Refresh failed; use Refresh groups.');
-      recordAudit('Force-cleaned ' + removed + ' stale default group records; preserved ' + preserved + ' customized groups; loaded ' + loaded + ' live groups');
+      recordAudit('Force-cleaned ' + removed + ' stale default records and expired ' + expired + ' old GC history entries; preserved ' + preserved + ' customized settings; loaded ' + loaded + ' live groups');
     } catch (error) {
       setGroupCacheStatus(error instanceof Error ? error.message : 'Could not clean the group cache.');
     } finally {
