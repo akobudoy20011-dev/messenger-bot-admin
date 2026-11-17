@@ -192,9 +192,9 @@ export default function GroupManager(p: Props) {
                 <span className="gm-target-picker-meta">{p.members.length} members <span aria-hidden="true">›</span></span>
               </button>
               <div className="gm-actions">
-                <button type="button" className="gm-btn is-primary" onClick={() => p.onSaveTarget()}
+                <button type="button" className="gm-btn is-primary gm-action-pill" onClick={() => p.onSaveTarget()}
                   disabled={off || !p.selectedTargetId}>Set target</button>
-                <button type="button" className="gm-text-link" onClick={p.onClearTarget}
+                <button type="button" className="gm-text-link gm-action-pill" onClick={p.onClearTarget}
                   disabled={off || !hasTarget}>Clear</button>
               </div>
               <Row label="! Jaiden mode">
