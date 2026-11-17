@@ -104,6 +104,69 @@ function Panel({ title, eyebrow, icon: Icon, children }: {
 }
 
 
+function MessengerProxySettings({ request, authenticated }: {
+  request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  authenticated: boolean;
+}) {
+  const [settings, setSettings] = useState<any>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("Loading Messenger network mode…");
+
+  const refresh = useCallback(async () => {
+    if (!authenticated) {
+      setStatus("Owner authentication is required to manage Messenger network mode.");
+      return;
+    }
+    try {
+      const payload = await request("/api/dashboard/messenger-proxy/settings");
+      setSettings(payload);
+      setStatus(payload.restart_required
+        ? "Saved mode differs from the active mode. Restart Render to apply it."
+        : "Saved mode is active.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not load Messenger network mode.");
+    }
+  }, [authenticated, request]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const save = async (enabled: boolean) => {
+    if (busy || !authenticated) return;
+    setBusy(true);
+    setStatus("Saving network mode…");
+    try {
+      const payload = await request("/api/dashboard/messenger-proxy/settings", "PUT", { enabled });
+      await refresh();
+      setStatus(payload.message || "Network mode saved.");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "Could not save Messenger network mode.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enabled = settings?.enabled !== false;
+  const activeEnabled = settings?.active_enabled !== false;
+  return <Panel title="Messenger proxy" eyebrow="NETWORK ROUTING" icon={ShieldCheck}>
+    <p className="ops-copy">Choose how Messenger login, HTTPS requests and the MQTT listener connect. Proxy is the default and stays enabled unless you deliberately switch it off.</p>
+    <div className="ops-status-row"><span>Selected mode</span><b>{enabled ? "PROXY" : "RENDER DIRECT"}</b></div>
+    <div className="ops-status-row"><span>Currently active</span><b>{activeEnabled ? "PROXY" : "RENDER DIRECT"}</b></div>
+    <div className="ops-button-row" style={{marginTop:12}}>
+      <button type="button" className="ops-button" onClick={() => void save(!enabled)} disabled={!authenticated || busy || !settings}>
+        {busy ? <Clock3 size={14}/> : <Activity size={14}/>}
+        {busy ? "Saving…" : enabled ? "Disable proxy" : "Enable proxy"}
+      </button>
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={busy}>
+        <RotateCcw size={13}/> Refresh
+      </button>
+    </div>
+    {settings?.restart_required && <p className="ops-footnote" role="status">A Render service restart is required. The current Messenger listener will keep using its existing network until restart.</p>}
+    <p className="ops-footnote" role="status">{status}</p>
+    <p className="ops-footnote">Proxy OFF deliberately uses Render’s outbound IP. It is never an automatic fallback. Proxy ON fails closed if the configured proxy cannot be reached.</p>
+  </Panel>;
+}
+
+
 function JaidenForceCountdownPanel({ request, enabled, authenticated, threadId, groupName }: {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   enabled: boolean;
@@ -1265,7 +1328,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !authenticated} request={request} />}
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
-      {activeTab === 'system' && <DatabaseAiCenter request={request} dashboardKey={dashboardKey} />}
+      {activeTab === 'system' && <><MessengerProxySettings request={request} authenticated={authenticated} /><DatabaseAiCenter request={request} dashboardKey={dashboardKey} /></>}
       {activeTab === 'spotify' && <div className="ops-spotify-full" style={{gridColumn:'1 / -1',minWidth:0}}><SpotifyPlayer view="full" /></div>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
