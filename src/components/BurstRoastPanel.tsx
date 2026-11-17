@@ -86,7 +86,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
 
   const startSchedule = async () => {
     if (!scheduleGroupId || scheduleBusy) return;
-    const messages = scheduleMessages.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    const messages = scheduleMessages.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     if (messages.length > 700) { setScheduleMessage('Maximum 700 messages per schedule.'); return; }
     if (messages.some(message => message.length > 2000)) { setScheduleMessage('Each message must be 2,000 characters or fewer.'); return; }
     if (!Number.isFinite(scheduleBaseMinutes) || scheduleBaseMinutes < 0.001 || scheduleBaseMinutes > 60) {
@@ -239,7 +239,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       </label>
       <label className="ops-label">Message list
         <textarea rows={7} maxLength={1400000} value={scheduleMessages} onChange={event => setScheduleMessages(event.target.value)} placeholder={'One message per line…\nFirst message\nSecond message\nThird message'} />
-        <span className="ops-footnote">{scheduleMessages.split(/\\r?\\n/).filter(line => line.trim()).length} messages entered · maximum 700 · 2,000 characters each</span>
+        <span className="ops-footnote">{scheduleMessages.split(/\r?\n/).filter(line => line.trim()).length} messages entered · maximum 700 · 2,000 characters each</span>
       </label>
       <div className="ops-button-row">
         <button type="button" className="ops-button" onClick={() => void startSchedule()} disabled={scheduleBusy || !scheduleGroupId}><Play size={14}/>{scheduleBusy ? 'Working…' : scheduleStatus?.remaining > 0 ? 'Start / Resume batch' : 'Start schedule'}</button>
