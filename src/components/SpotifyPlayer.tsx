@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Activity, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
+import SpotifyListeningRoom from './SpotifyListeningRoom';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
@@ -94,6 +95,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const playerPollInFlightRef = useRef(false);
   const [volume, setVolumeValue] = useState(50);
   const [lyricsOnlyOpen, setLyricsOnlyOpen] = useState(false);
+  const [roomRole, setRoomRole] = useState<'host' | 'participant' | null>(null);
 
   const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
   const authenticated = Boolean(token?.access_token);
@@ -268,6 +270,10 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   }, [token, loadQueue]);
 
   const run = async (label: string, action: () => Promise<unknown>) => {
+    if (roomRole === 'participant' && ['play', 'queue', 'custom-queue', 'toggle', 'previous', 'next', 'seek', 'shuffle', 'repeat', 'volume', 'device'].includes(label)) {
+      setError('Only the listening room host can control shared playback.');
+      return;
+    }
     setBusy(label); setError(''); setNotice('');
     try { await ensureFreshToken(); await action(); setNotice('Spotify updated.'); await Promise.all([loadPlayer(), loadQueue()]); }
     catch (err) { setError(err instanceof Error ? err.message : 'Spotify action failed.'); }
@@ -306,9 +312,13 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   });
   const playTrack = (track: SpotifyTrack) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: [track.uri] }));
   const addToQueue = (track: SpotifyTrack) => run('queue', () => api('/me/player/queue?uri=' + encodeURIComponent(track.uri) + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'POST'));
-  const addToCustomQueue = (track: SpotifyTrack) => { setCustomQueue(items => items.some(item => item.uri === track.uri) ? items : [...items, track].slice(0, 30)); setNotice('Added to your ECLIPSE queue.'); };
-  const moveCustomQueue = (index: number, direction: -1 | 1) => setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; });
-  const removeCustomQueue = (index: number) => setCustomQueue(items => items.filter((_, itemIndex) => itemIndex !== index));
+  const addToCustomQueue = (track: SpotifyTrack) => {
+    if (roomRole === 'participant') { setError('Only the listening room host can change the shared queue.'); return; }
+    setCustomQueue(items => items.some(item => item.uri === track.uri) ? items : [...items, track].slice(0, 30));
+    setNotice('Added to your ECLIPSE queue.');
+  };
+  const moveCustomQueue = (index: number, direction: -1 | 1) => { if (roomRole === 'participant') return; setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; }); };
+  const removeCustomQueue = (index: number) => { if (roomRole === 'participant') return; setCustomQueue(items => items.filter((_, itemIndex) => itemIndex !== index)); };
   const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
   const refreshDevices = () => run('devices', async () => { const data = await api('/me/player/devices'); setDevices(data?.devices || []); const active = data?.devices?.find((device: SpotifyDevice) => device.is_active); if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); } });
   const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
@@ -316,6 +326,22 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
+  const applyRemoteRoomState = useCallback(async (state: { track?: { uri: string } | null; is_playing?: boolean; progress_ms?: number; updated_at?: string }) => {
+    if (!token || !state.track?.uri) return;
+    await ensureFreshToken();
+    const updatedAt = state.updated_at ? new Date(state.updated_at).getTime() : Date.now();
+    const targetPosition = Math.max(0, Math.floor((Number(state.progress_ms) || 0) + (state.is_playing ? Math.max(0, Date.now() - updatedAt) : 0)));
+    const deviceQuery = selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : '';
+    if (playback?.item?.uri !== state.track.uri) {
+      await api('/me/player/play' + deviceQuery, 'PUT', { uris: [state.track.uri], position_ms: targetPosition });
+      await loadPlayer();
+      return;
+    }
+    if (state.is_playing && playback?.is_playing !== true) await api('/me/player/play' + deviceQuery, 'PUT');
+    else if (!state.is_playing && playback?.is_playing === true) await api('/me/player/pause' + deviceQuery, 'PUT');
+    if (Math.abs(progress - targetPosition) > 4000) await api('/me/player/seek?position_ms=' + targetPosition + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT');
+    await loadPlayer();
+  }, [api, ensureFreshToken, loadPlayer, playback?.is_playing, playback?.item?.uri, progress, selectedDevice, token]);
   // Spotify's API progress is a snapshot; advance it locally between 7s server refreshes.
   useEffect(() => {
     if (!playback?.is_playing) return;
@@ -373,6 +399,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
           {authenticated && !current && <p className="spotify-idle-note">Start playback on one of your Spotify Connect devices.</p>}
           {!authenticated && <div className="spotify-connect-inline"><input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID" className="eclipse-input"/><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 size={14} className="animate-spin"/> : <ExternalLink size={14}/>} Connect</button><p>Redirect URI: {redirectUri}</p></div>}
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
+          {authenticated && <SpotifyListeningRoom authenticated={authenticated} spotifyName={profile?.display_name || 'Spotify listener'} playback={playback} progress={progress} queue={customQueue} onApplyRemoteState={applyRemoteRoomState} onRoleChange={setRoomRole} />}
           <details className="spotify-advanced" open={view === 'full'}><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
