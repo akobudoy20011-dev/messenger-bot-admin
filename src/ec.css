@@ -895,6 +895,7 @@
 .ec-dashboard .gm .gm-chips > .gm-chip {
   height: 32px !important;
   min-height: 32px !important;
+  padding-block: 6px !important;
   line-height: 18px !important;
   box-shadow: none !important;
   filter: none !important;
