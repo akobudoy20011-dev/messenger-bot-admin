@@ -994,3 +994,78 @@
   border-color: #c81e3a !important;
   background: rgba(200, 30, 58, 0.08) !important;
 }
+
+
+/* Groups panel: keep the Automod header switch identical to the GC protection capsule. */
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 3px !important;
+  border: 1px solid #3d3238 !important;
+  border-radius: 9999px !important;
+  background: #272024 !important;
+  background-image: none !important;
+  background-clip: padding-box !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"]::before,
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"]::after {
+  content: none !important;
+  display: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"] span {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  display: block !important;
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  transform: translateX(0) !important;
+  transition: transform .2s ease !important;
+}
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"][aria-checked="true"] {
+  border-color: #c81e3a !important;
+  border-radius: 9999px !important;
+  background: #c81e3a !important;
+  box-shadow: none !important;
+}
+.ec-dashboard .cp-head > .cp-header-switch[aria-label="Automod"][aria-checked="true"] span {
+  transform: translateX(20px) !important;
+}
+
+/* Leave group uses the same crimson capsule treatment as the other group actions. */
+.ec-dashboard .gm .gm-meta-actions > .gm-link.is-danger {
+  box-sizing: border-box;
+  border: 1px solid #c81e3a !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.16) !important;
+  padding: 8px 16px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .gm .gm-meta-actions > .gm-link.is-danger:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.2) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
