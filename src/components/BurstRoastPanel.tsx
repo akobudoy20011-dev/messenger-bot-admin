@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Clock3, Save, Zap, Laugh, RefreshCw, Play, Square } from 'lucide-react';
 
 type Settings = { messages_per_burst: number; delay_seconds: number; cooldown_seconds: number; content_mode: 'normal' | 'dogmode' | 'custom'; custom_message: string; emoji: string; suffix_names: string[] };
@@ -67,7 +67,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     return () => { cancelled = true; };
   }, [request]);
 
-  const refreshScheduleStatus = async () => {
+  const refreshScheduleStatus = useCallback(async () => {
     if (!scheduleGroupId) { setScheduleStatus(null); return; }
     try {
       const payload = await request('/api/dashboard/schedule/status?thread_id=' + encodeURIComponent(scheduleGroupId));
@@ -75,14 +75,14 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     } catch (error) {
       setScheduleMessage(error instanceof Error ? error.message : 'Could not load scheduler status.');
     }
-  };
+  }, [scheduleGroupId, request]);
 
   useEffect(() => {
     if (!scheduleGroupId) { setScheduleStatus(null); return; }
     void refreshScheduleStatus();
     const timer = window.setInterval(() => void refreshScheduleStatus(), 2000);
     return () => window.clearInterval(timer);
-  }, [scheduleGroupId, request]);
+  }, [scheduleGroupId, refreshScheduleStatus]);
 
   const startSchedule = async () => {
     if (!scheduleGroupId || scheduleBusy) return;
