@@ -129,7 +129,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const startSchedule = async () => {
     if (!scheduleGroupId || scheduleBusy) return;
     const messages = scheduleMessages.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    if (messages.length > 700) { setScheduleMessage('Maximum 700 messages per schedule.'); return; }
+    if (messages.length > scheduleMaxMessages) { setScheduleMessage('Maximum ' + scheduleMaxMessages + ' items for this queue.'); return; }
     if (messages.some(message => message.length > 2000)) { setScheduleMessage('Each message must be 2,000 characters or fewer.'); return; }
     if (!Number.isInteger(scheduleMaxMessages) || scheduleMaxMessages < 1 || scheduleMaxMessages > 700) {
       setScheduleMessage('Queue limit must be between 1 and 700 items.');
