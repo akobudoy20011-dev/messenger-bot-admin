@@ -546,18 +546,19 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       setGroupCacheStatus(API_URL ? 'Unlock the dashboard before cleaning the group cache.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
-    if (!window.confirm('Force clean stale group cache entries? Active groups, saved settings, disabled features, targets, Automod, and moderation records will be preserved.')) return;
+    if (!window.confirm('Force clean stale default group records and reload the connected Messenger inbox? Customized settings, disabled switches, targets, Automod rules, bans, and archived groups will be preserved. Messenger must return a valid inbox before persistent cleanup is allowed.')) return;
 
     setGroupCacheCleaning(true);
-    setGroupCacheStatus('Cleaning stale group entries…');
+    setGroupCacheStatus('Refreshing Messenger inbox and removing stale default group records…');
     try {
       const payload = await request('/api/groups/clean-cache', 'POST');
       const refreshed = await refreshGroups();
       const removed = Math.max(0, Math.floor(Number(payload.removedCount) || 0));
       const preserved = Math.max(0, Math.floor(Number(payload.preservedCount) || 0));
-      const summary = 'Cleaned ' + removed + ' stale groups · Preserved ' + preserved + ' configured groups';
+      const loaded = Math.max(0, Math.floor(Number(payload.loadedCount) || 0));
+      const summary = 'Removed ' + removed + ' stale default records · Preserved ' + preserved + ' customized groups · Loaded ' + loaded + ' live groups';
       setGroupCacheStatus(refreshed ? summary : summary + ' · Refresh failed; use Refresh groups.');
-      recordAudit('Force-cleaned ' + removed + ' stale group cache entries; preserved ' + preserved + ' configured groups');
+      recordAudit('Force-cleaned ' + removed + ' stale default group records; preserved ' + preserved + ' customized groups; loaded ' + loaded + ' live groups');
     } catch (error) {
       setGroupCacheStatus(error instanceof Error ? error.message : 'Could not clean the group cache.');
     } finally {
