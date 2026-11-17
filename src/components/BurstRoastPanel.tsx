@@ -19,7 +19,9 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const [busy, setBusy] = useState(false);
   const [running, setRunning] = useState(false);
   const [scheduleGroupId, setScheduleGroupId] = useState('');
-  const [scheduleBaseMinutes, setScheduleBaseMinutes] = useState(2);
+  const [scheduleMaxMessages, setScheduleMaxMessages] = useState(700);
+  const [scheduleMaxMinutes, setScheduleMaxMinutes] = useState(5);
+  const [enableTimeCheck, setEnableTimeCheck] = useState(false);
   const [scheduleMessages, setScheduleMessages] = useState('');
   const [scheduleStatus, setScheduleStatus] = useState<any>(null);
   const [scheduleBusy, setScheduleBusy] = useState(false);
@@ -127,10 +129,14 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const startSchedule = async () => {
     if (!scheduleGroupId || scheduleBusy) return;
     const messages = scheduleMessages.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-    if (messages.length > 700) { setScheduleMessage('Maximum 700 messages per schedule.'); return; }
+    if (messages.length > scheduleMaxMessages) { setScheduleMessage('Maximum ' + scheduleMaxMessages + ' items for this queue.'); return; }
     if (messages.some(message => message.length > 2000)) { setScheduleMessage('Each message must be 2,000 characters or fewer.'); return; }
-    if (!Number.isFinite(scheduleBaseMinutes) || scheduleBaseMinutes < 0.001 || scheduleBaseMinutes > 60) {
-      setScheduleMessage('Base interval must be between 0.001 and 60 minutes.');
+    if (!Number.isInteger(scheduleMaxMessages) || scheduleMaxMessages < 1 || scheduleMaxMessages > 700) {
+      setScheduleMessage('Queue limit must be between 1 and 700 items.');
+      return;
+    }
+    if (!Number.isFinite(scheduleMaxMinutes) || scheduleMaxMinutes < 1 || scheduleMaxMinutes > 10) {
+      setScheduleMessage('Maximum interval must be between 1 and 10 minutes.');
       return;
     }
     setScheduleBusy(true);
@@ -138,12 +144,14 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     try {
       const payload = await request('/api/dashboard/schedule/start', 'POST', {
         thread_id: scheduleGroupId,
-        base_minutes: scheduleBaseMinutes,
+        max_messages: scheduleMaxMessages,
+        max_minutes: scheduleMaxMinutes,
+        enable_time_check: enableTimeCheck,
         messages,
       });
       if (!payload?.ok || payload.started !== true) throw new Error(payload?.error || 'Bot did not confirm the schedule start.');
       if (messages.length) setScheduleMessages('');
-      setScheduleMessage('Schedule started. Up to 20 messages will be sent in this batch.');
+      setScheduleMessage('Schedule started. Up to 20 announcements per run; remaining items stay queued.');
       recordAudit('Started message scheduler in group ' + scheduleGroupId);
       await refreshScheduleStatus();
     } catch (error) {
@@ -268,17 +276,26 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
 
     <div style={{marginTop:22,paddingTop:18,borderTop:'1px solid rgba(255,255,255,.08)'}}>
       <header className="ops-panel-head"><div><p>MESSAGE SCHEDULER</p><h3>Sequential group queue</h3></div><Clock3 size={18}/></header>
-      <p className="ops-copy">Send up to 700 separate messages to one selected group. Each start sends at most 20 messages; use Start again to continue the remaining queue. The bot's existing group directory and authenticated dashboard session are used.</p>
+      <p className="ops-copy">Queue up to 700 operator-authored announcements for one selected group. Each run is capped at 20 sends; remaining items stay queued for a later start. The bot uses its existing live group directory and authenticated dashboard session.</p>
       <label className="ops-label">Group Chat
         <select value={scheduleGroupId} onChange={event => setScheduleGroupId(event.target.value)}>
           <option value="">Select a group chat</option>
           {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name || group.thread_id}</option>)}
         </select>
       </label>
-      <label className="ops-label">Base interval (minutes)
-        <input type="number" min={0.001} max={60} step={0.1} value={scheduleBaseMinutes} onChange={event => setScheduleBaseMinutes(Number(event.target.value))}/>
-        <span className="ops-footnote">Randomized delay: 0.5×–1.5× the base interval.</span>
+      <label className="ops-label">Queue limit (items)
+        <input type="number" min={1} max={700} step={1} value={scheduleMaxMessages} onChange={event => setScheduleMaxMessages(Number(event.target.value))}/>
+        <span className="ops-footnote">Choose how many items may be added to this queue, up to 700. Each run still sends no more than 20.</span>
       </label>
+      <label className="ops-label">Maximum interval (minutes)
+        <input type="range" min={1} max={10} step={1} value={scheduleMaxMinutes} onChange={event => setScheduleMaxMinutes(Number(event.target.value))}/>
+        <span className="ops-footnote">{scheduleMaxMinutes} minute maximum · randomized wait is 30 seconds to this limit.</span>
+      </label>
+      <label className="ops-label" style={{display:'flex',alignItems:'center',gap:10,cursor:'pointer'}}>
+        <input type="checkbox" checked={enableTimeCheck} onChange={event => setEnableTimeCheck(event.target.checked)} />
+        <span>Time Check (Philippine time)</span>
+      </label>
+      <p className="ops-footnote">When enabled, at most one optional Time Check may be posted per run.</p>
       <label className="ops-label">Message list
         <textarea rows={7} maxLength={1400000} value={scheduleMessages} onChange={event => setScheduleMessages(event.target.value)} placeholder={'One message per line…\nFirst message\nSecond message\nThird message'} />
         <span className="ops-footnote">{scheduleMessages.split(/\r?\n/).filter(line => line.trim()).length} messages entered · maximum 700 · 2,000 characters each</span>
@@ -295,6 +312,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
           ['REMAINING', String(scheduleStatus?.remaining ?? scheduleStatus?.pending ?? 0)],
           ['FAILED', String(scheduleStatus?.failed || 0)],
           ['BATCH', String(scheduleStatus?.sentThisBatch || 0) + ' / 20'],
+          ['TIME CHECK', scheduleStatus?.timeCheckActive ? 'ACTIVE' : String(scheduleStatus?.timeChecksThisBatch || 0) + ' sent'],
         ].map(([label,value]) => <div key={label} style={{padding:11,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.025)'}}>
           <p className="ops-eyebrow">{label}</p><strong style={{display:'block',marginTop:5,fontSize:14,fontVariantNumeric:'tabular-nums'}}>{value}</strong>
         </div>)}
