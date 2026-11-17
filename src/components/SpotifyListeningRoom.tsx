@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Headphones, Link2, LogOut, Radio, Users, X } from 'lucide-react';
+import { getDashboardSessionHeaders } from '@/lib/dashboardSession';
 
 type RoomTrack = { id?: string; uri: string; name: string; artists: string[]; album: string; image: string; duration_ms: number };
 type RoomState = { track: RoomTrack | null; is_playing: boolean; progress_ms: number; duration_ms: number; queue: RoomTrack[]; version: number; updated_at: string };
@@ -26,7 +27,7 @@ async function roomRequest(path: string, method = 'GET', body?: unknown) {
   const csrf = csrfCookie();
   const response = await fetch(path, {
     method, credentials: 'include', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', ...(csrf && method !== 'GET' ? { 'X-ECLIPSE-CSRF-TOKEN': csrf } : {}) },
+    headers: { 'Content-Type': 'application/json', ...getDashboardSessionHeaders(method), ...(csrf && method !== 'GET' ? { 'X-ECLIPSE-CSRF-TOKEN': csrf } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const payload = await response.json().catch(() => ({}));
