@@ -374,6 +374,8 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
   const [job, setJob] = useState<Job | null>(null);
   const [jobProgress, setJobProgress] = useState<{ total: number; next_index: number; blocked_until: number | null } | null>(null);
   const [groupStatus, setGroupStatus] = useState('Connecting to the bot…');
+  const [groupCacheCleaning, setGroupCacheCleaning] = useState(false);
+  const [groupCacheStatus, setGroupCacheStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [deployment, setDeployment] = useState<{ configured: boolean; restart_enabled: boolean; message: string; version?: string | null; uptime_seconds?: number } | null>(null);
   const [deploymentStatus, setDeploymentStatus] = useState('Checking bot status…');
@@ -519,7 +521,7 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
   const refreshGroups = useCallback(async () => {
     if (!authenticated || !API_URL) {
       setGroupStatus(API_URL ? 'Unlock the dashboard to load groups.' : 'Set the bot API URL in the dashboard deployment settings.');
-      return;
+      return false;
     }
     try {
       const payload = await request('/api/dashboard/groups');
@@ -532,10 +534,36 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
           : 'Messenger is offline and no saved group settings were found yet. Facebook login is needed to discover groups.')
         : (next.length ? 'Group list updated.' : 'No group conversations have been seen by the live listener yet.'));
       setApiError('');
+      return true;
     } catch (error) {
       setGroupStatus(error instanceof Error ? error.message : 'Could not load groups.');
+      return false;
     }
   }, [authenticated, dashboardKey, request]);
+
+  const forceCleanGroupCache = async () => {
+    if (!authenticated || !API_URL) {
+      setGroupCacheStatus(API_URL ? 'Unlock the dashboard before cleaning the group cache.' : 'Set the bot API URL in the dashboard deployment settings.');
+      return;
+    }
+    if (!window.confirm('Force clean stale group cache entries? Active groups, saved settings, disabled features, targets, Automod, and moderation records will be preserved.')) return;
+
+    setGroupCacheCleaning(true);
+    setGroupCacheStatus('Cleaning stale group entries…');
+    try {
+      const payload = await request('/api/groups/clean-cache', 'POST');
+      const refreshed = await refreshGroups();
+      const removed = Math.max(0, Math.floor(Number(payload.removedCount) || 0));
+      const preserved = Math.max(0, Math.floor(Number(payload.preservedCount) || 0));
+      const summary = 'Cleaned ' + removed + ' stale groups · Preserved ' + preserved + ' configured groups';
+      setGroupCacheStatus(refreshed ? summary : summary + ' · Refresh failed; use Refresh groups.');
+      recordAudit('Force-cleaned ' + removed + ' stale group cache entries; preserved ' + preserved + ' configured groups');
+    } catch (error) {
+      setGroupCacheStatus(error instanceof Error ? error.message : 'Could not clean the group cache.');
+    } finally {
+      setGroupCacheCleaning(false);
+    }
+  };
 
   const archiveGroup = async (group: Group, archived: boolean) => {
     setBusy(true);
@@ -1470,6 +1498,9 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
           targetStatus={targetStatus}
           groupStatus={groupStatus}
           onRefresh={() => void refreshGroups()}
+          onForceClean={() => void forceCleanGroupCache()}
+          cleaningCache={groupCacheCleaning}
+          cacheStatus={groupCacheStatus}
           onArchive={(group, archived) => void archiveGroup(group, archived)}
           onLeave={group => void leaveGroup(group)}
           onOpenChat={group => setChatFor(group)}

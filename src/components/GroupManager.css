@@ -701,3 +701,29 @@
 .gm .gm-switch[aria-checked="true"] span {
   transform: translateX(20px) !important;
 }
+
+
+/* Owner-triggered group cache cleanup sits beside the normal refresh action. */
+.gm-refresh-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.gm .gm-clean-cache {
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-clean-cache:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-cache-status {
+  margin: 7px 0 0;
+}

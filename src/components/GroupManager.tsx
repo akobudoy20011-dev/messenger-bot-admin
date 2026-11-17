@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
 import type { CSSProperties, ReactNode } from 'react';
-import { Archive, Check, LogOut, MessageCircle, RotateCcw, Search, X } from 'lucide-react';
+import { Archive, Check, LogOut, MessageCircle, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import './GroupManager.css';
 
 export type Group = {
@@ -52,6 +52,9 @@ type Props = {
   targetStatus: string;
   groupStatus: string;
   onRefresh: () => void;
+  onForceClean: () => void;
+  cleaningCache: boolean;
+  cacheStatus: string;
   onArchive: (group: Group, archived: boolean) => void;
   onLeave: (group: Group) => void;
   onOpenChat?: (group: Group) => void;
@@ -284,8 +287,15 @@ export default function GroupManager(p: Props) {
           </ul>
         </section>
       </div>}
-    <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy}>
-      <RotateCcw size={13} /> Refresh groups
-    </button>
+    <div className="gm-refresh-actions">
+      <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy || p.cleaningCache}>
+        <RotateCcw size={13} /> Refresh groups
+      </button>
+      <button type="button" className="gm-btn gm-clean-cache" onClick={p.onForceClean}
+        disabled={p.busy || p.cleaningCache || p.locked}>
+        <Trash2 size={13} /> {p.cleaningCache ? 'Cleaning…' : 'Force clean'}
+      </button>
+    </div>
+    {p.cacheStatus && <p className="gm-note gm-cache-status" role="status" aria-live="polite">{p.cacheStatus}</p>}
   </div>;
 }
