@@ -164,7 +164,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
 
   return <section className="ops-panel burst-roast-panel" style={{ gridColumn: '1 / -1' }}>
     <header className="ops-panel-head"><div><p>BURST & ROAST</p><h3>Burst settings</h3></div><Zap size={18}/></header>
-    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 100 banat lines; Dogmode Spam randomly chooses from 200 lines and adds a randomized -name. Custom Text sends your exact text without adding an emoji or suffix. Typing indicator and auto-laugh stay enabled.</p>
+    <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 700 banat lines; Dogmode Spam randomly chooses from 200 lines and adds a randomized -name. Custom Text sends your exact text without adding an emoji or suffix. Typing indicator and auto-laugh stay enabled.</p>
     <div className="ops-button-row">
       <button type="button" className="ops-button ops-button-muted br-pill-button" onClick={() => void refresh()} disabled={busy || running || groupCacheBusy}><RefreshCw size={14}/> Refresh groups</button>
       <button type="button" className="ops-button ops-button-muted br-pill-button" onClick={() => void clearGroupCache()} disabled={busy || running || groupCacheBusy}><Trash2 size={14}/>{groupCacheBusy ? 'Clearing…' : 'Clear group cache'}</button>
@@ -180,7 +180,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     </div>
     <label className="ops-label">Spam mode
       <select value={settings.content_mode} onChange={e => setSettings(current => ({ ...current, content_mode: e.target.value === 'dogmode' || e.target.value === 'custom' ? e.target.value : 'normal' }))}>
-        <option value="normal">Normal Spam — random 100 banat lines</option>
+        <option value="normal">Normal Spam — random 700 banat lines</option>
         <option value="dogmode">Dogmode Spam — random 200 banat lines</option>
         <option value="custom">Custom Text — exact message</option>
       </select>
