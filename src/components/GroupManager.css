@@ -617,3 +617,87 @@
   border-color: #c81e3a;
   background: rgba(200, 30, 58, 0.12);
 }
+
+
+/* Groups panel regression fix: restore distinct filters and shared crimson pills. */
+.gm .gm-filters > button {
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: #a1999d !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-filters > button[aria-selected="true"] {
+  border: 1px solid #c81e3a !important;
+  background: rgba(200, 30, 58, 0.16) !important;
+  color: #ffffff !important;
+}
+.gm .gm-chips > .gm-chip {
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-chips > .gm-chip[aria-pressed="true"] {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+}
+.gm .gm-actions > button,
+.gm .gm-btn,
+.gm-action-pill {
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-actions > button:hover:not(:disabled),
+.gm .gm-btn:hover:not(:disabled),
+.gm-action-pill:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-switch {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 3px !important;
+  border: 1px solid #3d3238 !important;
+  border-radius: 9999px !important;
+  background: #272024 !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-switch span {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  display: block !important;
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  transform: translateX(0) !important;
+  transition: transform 0.2s ease !important;
+}
+.gm .gm-switch[aria-checked="true"] {
+  border-color: #c81e3a !important;
+  background: #c81e3a !important;
+  box-shadow: none !important;
+}
+.gm .gm-switch[aria-checked="true"] span {
+  transform: translateX(20px) !important;
+}

@@ -147,3 +147,66 @@
   box-shadow: none !important;
   filter: none !important;
 }
+
+
+/* Groups +/- steppers: fixed 36px circular controls on desktop and mobile. */
+.cp-stepper button {
+  box-sizing: border-box;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.cp-stepper button:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+
+/* Compact section switches use the same 48x28 visible capsule as Group Manager. */
+.cp-head > .cp-header-switch {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+  height: 28px;
+  min-height: 28px;
+  padding: 3px;
+  border: 1px solid #3d3238;
+  border-radius: 9999px;
+  background: #272024;
+  box-shadow: none !important;
+}
+.cp-head > .cp-header-switch span {
+  position: relative;
+  top: auto;
+  left: auto;
+  display: block;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateX(0);
+  transition: transform 0.2s ease;
+}
+.cp-head > .cp-header-switch[aria-checked="true"] {
+  border-color: #c81e3a;
+  background: #c81e3a;
+  box-shadow: none !important;
+}
+.cp-head > .cp-header-switch[aria-checked="true"] span {
+  transform: translateX(20px);
+}
