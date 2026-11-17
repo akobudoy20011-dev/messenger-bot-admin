@@ -258,3 +258,138 @@
   .gm-sheet-backdrop { padding: 10px; }
   .gm-sheet { padding: 15px; }
 }
+
+
+/* Unified crimson pill controls — Groups panel */
+.gm,
+.gm * {
+  --gm-accent: #c81e3a;
+}
+
+.gm button,
+.gm .gm-chip,
+.gm .gm-switch,
+.gm .gm-chip::before,
+.gm .gm-switch::before,
+.gm .gm-switch::after,
+.gm-action-pill,
+.cp-stepper,
+.cp-stepper button {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.gm .gm-chip {
+  min-height: 36px;
+  padding: 8px 18px;
+  border: 1px solid rgba(200, 30, 58, 0.55);
+  border-radius: 9999px;
+  background: rgba(200, 30, 58, 0.08);
+  color: #f3e8ec;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  overflow: hidden;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.gm .gm-chip.is-on {
+  border: 1px solid #c81e3a;
+  background: rgba(200, 30, 58, 0.08);
+  color: #f3e8ec;
+}
+
+.gm .gm-chip:hover:not(:disabled) {
+  border-color: #c81e3a;
+  background: rgba(200, 30, 58, 0.12);
+  color: #f3e8ec;
+}
+
+.gm .gm-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 24px;
+  min-height: 24px;
+  padding: 2px;
+  border: 1px solid rgba(200, 30, 58, 0.55);
+  border-radius: 9999px;
+  background: #261d22;
+  overflow: hidden;
+  box-shadow: none !important;
+  filter: none !important;
+  outline: none;
+}
+
+.gm .gm-switch span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #f3e8ec;
+  transform: translateX(0);
+  transition: transform .18s ease, background-color .18s ease;
+}
+
+.gm .gm-switch[aria-checked="true"] {
+  border-color: #c81e3a;
+  background: #c81e3a;
+  box-shadow: none !important;
+}
+
+.gm .gm-switch[aria-checked="true"] span {
+  background: #fff7f8;
+  transform: translateX(18px);
+}
+
+.gm .gm-switch:focus-visible,
+.gm .gm-chip:focus-visible,
+.gm-action-pill:focus-visible,
+.cp-stepper button:focus-visible {
+  outline: 1px solid #c81e3a;
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+
+.gm .gm-switch:disabled,
+.gm .gm-chip:disabled,
+.gm-action-pill:disabled,
+.cp-stepper button:disabled {
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.gm-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px 18px;
+  border: 1px solid rgba(200, 30, 58, 0.55) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: none !important;
+  filter: none !important;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+
+.gm-action-pill:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.12) !important;
+}
+
+.gm-action-pill:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
