@@ -1,4 +1,4 @@
-.burst-roast-panel .br-pill-button {
+.ec-dashboard .burst-roast-panel .br-pill-button {
   border: 1px solid rgba(200, 30, 58, 0.72) !important;
   border-radius: 9999px !important;
   background: rgba(200, 30, 58, 0.08) !important;
@@ -6,13 +6,13 @@
   box-shadow: none !important;
   filter: none !important;
 }
-.burst-roast-panel .br-pill-button:hover:not(:disabled) {
+.ec-dashboard .burst-roast-panel .br-pill-button:hover:not(:disabled) {
   border-color: #c81e3a !important;
   background: rgba(200, 30, 58, 0.16) !important;
   box-shadow: none !important;
   filter: none !important;
 }
-.burst-roast-panel .br-time-check-row {
+.ec-dashboard .burst-roast-panel .br-time-check-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -22,20 +22,52 @@
   border-radius: 16px;
   background: rgba(200, 30, 58, 0.055);
 }
-.burst-roast-panel .br-time-check-row > div { display: grid; gap: 4px; min-width: 0; }
-.burst-roast-panel .br-time-check-toggle {
-  position: relative; flex: 0 0 48px; width: 48px; height: 27px; padding: 0;
-  border: 1px solid rgba(200, 30, 58, 0.65); border-radius: 9999px;
-  background: rgba(255,255,255,.08); box-shadow: none !important; cursor: pointer;
+.ec-dashboard .burst-roast-panel .br-time-check-row > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
-.burst-roast-panel .br-time-check-toggle span {
-  position: absolute; top: 3px; left: 3px; width: 19px; height: 19px;
-  border-radius: 50%; background: #929292; transition: transform .18s ease, background .18s ease;
+.ec-dashboard .burst-roast-panel .br-time-check-toggle {
+  position: relative;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 27px;
+  padding: 0;
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(255,255,255,.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+  cursor: pointer;
 }
-.burst-roast-panel .br-time-check-toggle.is-on {
-  border-color: #c81e3a; background: rgba(200, 30, 58, .18); box-shadow: none !important;
+.ec-dashboard .burst-roast-panel .br-time-check-toggle span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #929292;
+  transition: transform .18s ease, background .18s ease;
 }
-.burst-roast-panel .br-time-check-toggle.is-on span { transform: translateX(21px); background: #c81e3a; }
-.burst-roast-panel input.br-range { width: 100%; accent-color: #c81e3a; cursor: pointer; box-shadow: none !important; }
-.burst-roast-panel input.br-range:focus-visible,
-.burst-roast-panel .br-time-check-toggle:focus-visible { outline: 2px solid #c81e3a; outline-offset: 3px; }
+.ec-dashboard .burst-roast-panel .br-time-check-toggle.is-on {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, .18) !important;
+  box-shadow: none !important;
+}
+.ec-dashboard .burst-roast-panel .br-time-check-toggle.is-on span {
+  transform: translateX(21px);
+  background: #c81e3a;
+}
+.ec-dashboard .burst-roast-panel input.br-range {
+  width: 100%;
+  accent-color: #c81e3a !important;
+  cursor: pointer;
+  box-shadow: none !important;
+}
+.ec-dashboard .burst-roast-panel input.br-range:focus-visible,
+.ec-dashboard .burst-roast-panel .br-time-check-toggle:focus-visible {
+  outline: 2px solid #c81e3a;
+  outline-offset: 3px;
+}
