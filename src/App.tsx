@@ -36,14 +36,10 @@ import AnalyticsSurface from '@/components/AnalyticsSurface';
 import CreativeStudio from '@/components/CreativeStudio';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
+import { clearDashboardSession, getDashboardSessionHeaders, setDashboardSession } from '@/lib/dashboardSession';
 
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
-
-// Session bearer fallback is deliberately memory-only: it is never written to
-// localStorage/sessionStorage and disappears when this page is closed.
-let eclipseSessionToken = '';
-let eclipseCsrfToken = '';
 
 type AccessInvitation = {
   id: number | string;
@@ -64,17 +60,8 @@ type AccessAccount = {
   updated_at?: string;
 };
 
-function readCookie(name: string) {
-  const item = document.cookie.split(';').map((part) => part.trim()).find((part) => part.startsWith(name + '='));
-  if (!item) return '';
-  try { return decodeURIComponent(item.slice(name.length + 1)); } catch { return ''; }
-}
-
 async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, extraHeaders: Record<string, string> = {}) {
-  const csrf = readCookie('eclipse_dashboard_csrf') || eclipseCsrfToken;
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...extraHeaders };
-  if (eclipseSessionToken && !headers.Authorization) headers.Authorization = `Bearer ${eclipseSessionToken}`;
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...getDashboardSessionHeaders(method), ...extraHeaders };
   const response = await fetch(`${path}`, {
     method,
     headers,
@@ -88,12 +75,10 @@ async function eclipseAccessApi(path: string, method = 'GET', body?: unknown, ex
     throw new Error(String(payload.error || `ECLIPSE access returned ${response.status}`));
   }
   if (path === '/api/access/login') {
-    eclipseSessionToken = String(payload.sessionToken || '');
-    eclipseCsrfToken = String(payload.csrfToken || '');
+    setDashboardSession(String(payload.sessionToken || ''), String(payload.csrfToken || ''));
   }
   if (path === '/api/access/logout') {
-    eclipseSessionToken = '';
-    eclipseCsrfToken = '';
+    clearDashboardSession();
   }
   return payload;
 }
@@ -722,8 +707,7 @@ export default function App() {
 
   useEffect(() => {
     const onAccessExpired = () => {
-      eclipseSessionToken = '';
-      eclipseCsrfToken = '';
+      clearDashboardSession();
       setAccessAccount(null);
       setApiReady(false);
       setAccessMode('login');
