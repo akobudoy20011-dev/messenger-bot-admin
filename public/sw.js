@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'eclipse-private-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const APP_SHELL = ['/', '/manifest.webmanifest', '/offline.html', '/icons/eclipse-original.png'];
 
 self.addEventListener('install', (event) => {
