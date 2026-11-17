@@ -19,14 +19,14 @@ export default defineConfig({
     // cookies are then stored as first-party cookies by Safari and other browsers.
     proxy: {
       '/api': {
-        target: process.env.ECLIPSE_BACKEND_ORIGIN || 'https://mess-bot-1-yvzh.onrender.com',
+        target: process.env.ECLIPSE_BACKEND_ORIGIN || 'https://mess-bot-42u4.onrender.com',
         changeOrigin: true,
         secure: true,
       },
     },
     // Render provides the public hostname at runtime.
     allowedHosts: [
-      'messenger-bot-admin-1.onrender.com',
+      'messenger-bot-admin-f4fu.onrender.com',
       process.env.RENDER_EXTERNAL_HOSTNAME || 'localhost',
     ],
   },
