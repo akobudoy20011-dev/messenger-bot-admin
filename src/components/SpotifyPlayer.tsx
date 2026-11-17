@@ -138,6 +138,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     const state = randomString(24);
     sessionStorage.setItem('eclipse_spotify_verifier', verifier);
     sessionStorage.setItem('eclipse_spotify_state', state);
+    const pendingRoom = new URLSearchParams(window.location.search).get('spotifyRoom');
+    if (pendingRoom) sessionStorage.setItem('eclipse_spotify_pending_room', pendingRoom);
     const challenge = await challengeFor(verifier);
     const url = new URL('https://accounts.spotify.com/authorize');
     url.search = new URLSearchParams({ response_type: 'code', client_id: id, scope: SCOPES.join(' '), redirect_uri: redirectUri, state, code_challenge_method: 'S256', code_challenge: challenge }).toString();
@@ -170,7 +172,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       const next = { access_token: payload.access_token, refresh_token: payload.refresh_token, expires_at: Date.now() + Number(payload.expires_in || 3600) * 1000 };
       saveToken(next); setToken(next); setClientId(id);
       sessionStorage.removeItem('eclipse_spotify_verifier'); sessionStorage.removeItem('eclipse_spotify_state');
-      window.history.replaceState({}, document.title, window.location.pathname);
+      const pendingRoom = sessionStorage.getItem('eclipse_spotify_pending_room') || '';
+      const returnUrl = new URL(window.location.pathname, window.location.origin);
+      if (pendingRoom) returnUrl.searchParams.set('spotifyRoom', pendingRoom);
+      sessionStorage.removeItem('eclipse_spotify_pending_room');
+      window.history.replaceState({}, document.title, returnUrl.pathname + returnUrl.search);
       setNotice('Spotify account connected.');
     })().catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Spotify connection failed.'); }).finally(() => { if (!cancelled) setBusy(''); });
     return () => { cancelled = true; };
