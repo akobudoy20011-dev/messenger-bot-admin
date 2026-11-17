@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Headphones, Link2, LogOut, Radio, Users, X } from 'lucide-react';
-import { getDashboardSessionHeaders } from '@/lib/dashboardSession';
+import { getDashboardSessionHeaders, setDashboardSession } from '@/lib/dashboardSession';
 
 type RoomTrack = { id?: string; uri: string; name: string; artists: string[]; album: string; image: string; duration_ms: number };
 type RoomState = { track: RoomTrack | null; is_playing: boolean; progress_ms: number; duration_ms: number; queue: RoomTrack[]; version: number; updated_at: string };
@@ -52,6 +52,8 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [needsDashboardLogin, setNeedsDashboardLogin] = useState(false);
+  const [dashboardPasskey, setDashboardPasskey] = useState('');
   const roomRef = useRef<Room | null>(null);
   const playbackRef = useRef({ playback, progress, queue, spotifyName });
   const onApplyRemoteStateRef = useRef(onApplyRemoteState);
@@ -94,8 +96,32 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
       });
       updateRoom(payload);
       setNotice('Listening room created. Share the invite link with your friends.');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not create a listening room.'); }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Could not create a listening room.';
+      if (/dashboard login required/i.test(message)) setNeedsDashboardLogin(true);
+      setError(message);
+    }
     finally { setBusy(''); }
+  };
+
+  const loginDashboardAccount = async () => {
+    setBusy('dashboard-login'); setError(''); setNotice('');
+    try {
+      if (!dashboardPasskey.trim()) throw new Error('Enter your ECLIPSE dashboard passkey.');
+      const response = await fetch('/api/access/login', {
+        method: 'POST', credentials: 'include', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passkey: dashboardPasskey.trim() }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.sessionToken) throw new Error(String(payload.error || 'Dashboard account sign-in failed.'));
+      setDashboardSession(String(payload.sessionToken), String(payload.csrfToken || ''));
+      setDashboardPasskey('');
+      setNeedsDashboardLogin(false);
+      setNotice('Dashboard account connected. You can now create or join a room.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Dashboard account sign-in failed.');
+    } finally { setBusy(''); }
   };
 
   const joinFromInput = async () => {
@@ -175,6 +201,14 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
       {room && <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2.5 py-1 text-[9px] tracking-widest text-emerald-200">{room.is_host ? 'HOST' : 'JOINED'}</span>}
     </div>
 
+    {needsDashboardLogin && <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[.05] p-3">
+      <p className="text-xs font-semibold text-white/85">ECLIPSE dashboard sign-in required</p>
+      <p className="mt-1 text-[10px] leading-relaxed text-white/45">Spotify is connected, but Listening Rooms also need your individual ECLIPSE dashboard account. Enter the passkey you created when setting up your dashboard account. Your shared Dashboard API key is not a substitute.</p>
+      <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={event => { event.preventDefault(); void loginDashboardAccount(); }}>
+        <input type="password" autoComplete="current-password" value={dashboardPasskey} onChange={event => setDashboardPasskey(event.target.value)} placeholder="ECLIPSE dashboard passkey" className="eclipse-input min-w-0 flex-1" aria-label="ECLIPSE dashboard passkey"/>
+        <button type="submit" disabled={busy === 'dashboard-login' || !dashboardPasskey.trim()} className="inline-flex min-h-10 items-center justify-center rounded-xl bg-white/[.1] px-3 text-xs font-semibold text-white/85 disabled:opacity-40">{busy === 'dashboard-login' ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </div>}
     {!room ? <div className="mt-4 grid gap-3 md:grid-cols-[1fr_1fr]">
       <div className="rounded-xl border border-white/10 bg-white/[.025] p-3">
         <p className="text-xs font-semibold text-white/80">Start a room</p>
