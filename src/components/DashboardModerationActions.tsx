@@ -131,10 +131,10 @@ export default function DashboardModerationActions({
       <input className="eclipse-input w-full" maxLength={200} value={reason} onChange={event => setReason(event.target.value)} placeholder="Reason for removal" disabled={disabled || busy} />
     </label>
     <div className="flex flex-wrap gap-2">
-      <button type="button" className="eclipse-button-secondary inline-flex items-center gap-2" disabled={disabled || busy || !targetId} onClick={() => void act('kick')}>
+      <button type="button" className="gm-action-pill" disabled={disabled || busy || !targetId} onClick={() => void act('kick')}>
         <UserMinus size={14} /> {busy ? 'Working…' : 'Kick'}
       </button>
-      <button type="button" className="eclipse-button inline-flex items-center gap-2" disabled={disabled || busy || !targetId} onClick={() => void act('ban')}>
+      <button type="button" className="gm-action-pill" disabled={disabled || busy || !targetId} onClick={() => void act('ban')}>
         <Ban size={14} /> {busy ? 'Working…' : 'Ban + kick'}
       </button>
     </div>
