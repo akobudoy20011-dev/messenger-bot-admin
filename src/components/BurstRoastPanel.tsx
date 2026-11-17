@@ -34,7 +34,11 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       setGroups(available);
       setScheduleGroupId(current => current && available.some((group: Group) => group.thread_id === current) ? current : (available[0]?.thread_id || ''));
       setSelected(current => current.filter(id => available.some((group: Group) => group.thread_id === id)));
-      setStatus(payload.messenger_connected === true ? 'Live Messenger group list refreshed.' : 'Messenger is offline. Showing saved group data; connect Messenger to load live groups.');
+      setStatus(payload.messenger_connected === true
+        ? 'Live Messenger group list refreshed.'
+        : available.length
+          ? 'Messenger is offline. Showing saved group IDs; connect Messenger to load live groups.'
+          : 'Messenger is offline. Saved group placeholders are cleared; reconnect to load live groups.');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not load groups.');
     }
@@ -43,7 +47,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const clearGroupCache = async () => {
     if (!messengerConnected || groupCacheBusy || busy || running || scheduleBusy) return;
     const confirmed = window.confirm(
-      "Clear the bot's temporary Messenger group cache and reload the live group list? Saved group settings, targets, archived-group records, and scheduler data will be kept."
+      "Clear the temporary group cache and remove offline saved-group placeholders? Saved group settings, targets, archived-group records, and scheduler data will be kept. If Messenger is offline, reconnect it to load current group chats."
     );
     if (!confirmed) return;
 
@@ -92,7 +96,11 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
       setGroups(available);
       setScheduleGroupId(current => current && available.some((group: Group) => group.thread_id === current) ? current : (available[0]?.thread_id || ''));
-      setStatus(groupPayload.messenger_connected === true ? 'Settings loaded. Choose a spam mode, then select groups.' : 'Messenger is offline. Saved group IDs are shown; connect Messenger to load live groups.');
+      setStatus(groupPayload.messenger_connected === true
+        ? 'Settings loaded. Choose a spam mode, then select groups.'
+        : available.length
+          ? 'Messenger is offline. Saved group IDs are shown; connect Messenger to load live groups.'
+          : 'Messenger is offline. Saved group placeholders are cleared; reconnect to load live groups.');
     }).catch(error => {
       if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load Burst & Roast.');
     });
@@ -208,10 +216,10 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     <p className="ops-copy">Choose the message style, then send it as a burst or once. Normal Spam randomly chooses from your 100 banat lines; Dogmode Spam randomly chooses from the earlier 200 lines and adds a randomized -name. Custom Text sends your exact text without adding an emoji or suffix. Typing indicator and auto-laugh stay enabled.</p>
     <div className="ops-button-row">
       <button type="button" className="ops-button ops-button-muted" onClick={() => void refresh()} disabled={busy || running || groupCacheBusy}><RefreshCw size={14}/> Refresh groups</button>
-      <button type="button" className="ops-button ops-button-muted" onClick={() => void clearGroupCache()} disabled={!messengerConnected || busy || running || scheduleBusy || groupCacheBusy}><Trash2 size={14}/>{groupCacheBusy ? 'Clearing…' : 'Clear group cache'}</button>
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void clearGroupCache()} disabled={busy || running || scheduleBusy || groupCacheBusy}><Trash2 size={14}/>{groupCacheBusy ? 'Clearing…' : 'Clear group cache'}</button>
       <span className="ops-footnote">{selected.length} selected · {groups.length} available</span>
     </div>
-    {!messengerConnected && <p className="ops-footnote">Connect the bot's Messenger account to clear the temporary cache and load its current group chats. Saved group settings and scheduler data are not deleted.</p>}
+    {!messengerConnected && <p className="ops-footnote">Messenger is offline. You can clear stale saved-group placeholders now; reconnect the bot's Messenger account to load its current group chats. Saved group settings and scheduler data are not deleted.</p>}
     <div className="ops-group-select" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', margin: '12px 0' }}>
       {groups.map(group => <label className="ops-check" key={group.thread_id}>
         <input type="checkbox" checked={selected.includes(group.thread_id)} onChange={e => setSelected(current => e.target.checked ? [...current, group.thread_id] : current.filter(id => id !== group.thread_id))}/>
