@@ -288,7 +288,7 @@ export default function GroupManager(p: Props) {
         </section>
       </div>}
     <div className="gm-refresh-actions">
-      <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy || p.cleaningCache || p.locked}>
+      <button type="button" className="gm-btn gm-refresh" onClick={p.onRefresh} disabled={p.busy || p.cleaningCache}>
         <RotateCcw size={13} /> Refresh groups
       </button>
       <button type="button" className="gm-btn gm-clean-cache" onClick={p.onForceClean}
