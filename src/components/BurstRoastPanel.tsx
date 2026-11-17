@@ -45,7 +45,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   };
 
   const clearGroupCache = async () => {
-    if (!messengerConnected || groupCacheBusy || busy || running || scheduleBusy) return;
+    if (groupCacheBusy || busy || running || scheduleBusy) return;
     const confirmed = window.confirm(
       "Clear the temporary group cache and remove offline saved-group placeholders? Saved group settings, targets, archived-group records, and scheduler data will be kept. If Messenger is offline, reconnect it to load current group chats."
     );
