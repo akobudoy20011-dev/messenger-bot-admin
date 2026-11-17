@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Clock3, Save, Zap, Laugh, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Clock3, Save, Zap, Laugh, RefreshCw, Play, Square } from 'lucide-react';
 
 type Settings = { messages_per_burst: number; delay_seconds: number; cooldown_seconds: number; content_mode: 'normal' | 'dogmode' | 'custom'; custom_message: string; emoji: string; suffix_names: string[] };
 type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
@@ -16,6 +16,12 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const [status, setStatus] = useState('Loading saved Burst & Roast settings…');
   const [busy, setBusy] = useState(false);
   const [running, setRunning] = useState(false);
+  const [scheduleGroupId, setScheduleGroupId] = useState('');
+  const [scheduleBaseMinutes, setScheduleBaseMinutes] = useState(2);
+  const [scheduleMessages, setScheduleMessages] = useState('');
+  const [scheduleStatus, setScheduleStatus] = useState<any>(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [scheduleMessage, setScheduleMessage] = useState('Choose a group and enter one message per line.');
 
   const refresh = async () => {
     try {
@@ -23,6 +29,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       const list = Array.isArray(payload.groups) ? payload.groups : [];
       const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
       setGroups(available);
+      setScheduleGroupId(current => current && available.some((group: Group) => group.thread_id === current) ? current : (available[0]?.thread_id || ''));
       setSelected(current => current.filter(id => available.some((group: Group) => group.thread_id === id)));
       setStatus('Group list refreshed.');
     } catch (error) {
@@ -52,12 +59,70 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       const list = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
       const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
       setGroups(available);
+      setScheduleGroupId(current => current && available.some((group: Group) => group.thread_id === current) ? current : (available[0]?.thread_id || ''));
       setStatus('Settings loaded. Choose a spam mode, then select groups.');
     }).catch(error => {
       if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load Burst & Roast.');
     });
     return () => { cancelled = true; };
   }, [request]);
+
+  const refreshScheduleStatus = useCallback(async () => {
+    if (!scheduleGroupId) { setScheduleStatus(null); return; }
+    try {
+      const payload = await request('/api/dashboard/schedule/status?thread_id=' + encodeURIComponent(scheduleGroupId));
+      setScheduleStatus(payload.status || null);
+    } catch (error) {
+      setScheduleMessage(error instanceof Error ? error.message : 'Could not load scheduler status.');
+    }
+  }, [scheduleGroupId, request]);
+
+  useEffect(() => {
+    if (!scheduleGroupId) { setScheduleStatus(null); return; }
+    void refreshScheduleStatus();
+    const timer = window.setInterval(() => void refreshScheduleStatus(), 2000);
+    return () => window.clearInterval(timer);
+  }, [scheduleGroupId, refreshScheduleStatus]);
+
+  const startSchedule = async () => {
+    if (!scheduleGroupId || scheduleBusy) return;
+    const messages = scheduleMessages.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    if (messages.length > 700) { setScheduleMessage('Maximum 700 messages per schedule.'); return; }
+    if (messages.some(message => message.length > 2000)) { setScheduleMessage('Each message must be 2,000 characters or fewer.'); return; }
+    if (!Number.isFinite(scheduleBaseMinutes) || scheduleBaseMinutes < 0.001 || scheduleBaseMinutes > 60) {
+      setScheduleMessage('Base interval must be between 0.001 and 60 minutes.');
+      return;
+    }
+    setScheduleBusy(true);
+    setScheduleMessage('Starting scheduler…');
+    try {
+      const payload = await request('/api/dashboard/schedule/start', 'POST', {
+        thread_id: scheduleGroupId,
+        base_minutes: scheduleBaseMinutes,
+        messages,
+      });
+      if (!payload?.ok || payload.started !== true) throw new Error(payload?.error || 'Bot did not confirm the schedule start.');
+      if (messages.length) setScheduleMessages('');
+      setScheduleMessage('Schedule started. Up to 20 messages will be sent in this batch.');
+      recordAudit('Started message scheduler in group ' + scheduleGroupId);
+      await refreshScheduleStatus();
+    } catch (error) {
+      setScheduleMessage(error instanceof Error ? error.message : 'Could not start scheduler.');
+    } finally { setScheduleBusy(false); }
+  };
+
+  const stopSchedule = async () => {
+    if (!scheduleGroupId || scheduleBusy) return;
+    setScheduleBusy(true);
+    setScheduleMessage('Stopping scheduler…');
+    try {
+      const payload = await request('/api/dashboard/schedule/stop', 'POST', { thread_id: scheduleGroupId });
+      setScheduleMessage(payload.message || 'Stop request sent.');
+      await refreshScheduleStatus();
+    } catch (error) {
+      setScheduleMessage(error instanceof Error ? error.message : 'Could not stop scheduler.');
+    } finally { setScheduleBusy(false); }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -158,5 +223,41 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     </label>
     <div className="ops-button-row"><button type="button" className="ops-button" onClick={() => void save()} disabled={busy || running}><Save size={14}/>{busy ? 'Saving…' : 'Save Burst settings'}</button><button type="button" className="ops-button ops-button-muted" onClick={() => setSettings(defaults)} disabled={busy || running}><Clock3 size={14}/> Reset editor to defaults</button></div>
     <p className="ops-footnote" role="status">{status}</p>
+
+    <div style={{marginTop:22,paddingTop:18,borderTop:'1px solid rgba(255,255,255,.08)'}}>
+      <header className="ops-panel-head"><div><p>MESSAGE SCHEDULER</p><h3>Sequential group queue</h3></div><Clock3 size={18}/></header>
+      <p className="ops-copy">Send up to 700 separate messages to one selected group. Each start sends at most 20 messages; use Start again to continue the remaining queue. The bot's existing group directory and authenticated dashboard session are used.</p>
+      <label className="ops-label">Group Chat
+        <select value={scheduleGroupId} onChange={event => setScheduleGroupId(event.target.value)}>
+          <option value="">Select a group chat</option>
+          {groups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name || group.thread_id}</option>)}
+        </select>
+      </label>
+      <label className="ops-label">Base interval (minutes)
+        <input type="number" min={0.001} max={60} step={0.1} value={scheduleBaseMinutes} onChange={event => setScheduleBaseMinutes(Number(event.target.value))}/>
+        <span className="ops-footnote">Randomized delay: 0.5×–1.5× the base interval.</span>
+      </label>
+      <label className="ops-label">Message list
+        <textarea rows={7} maxLength={1400000} value={scheduleMessages} onChange={event => setScheduleMessages(event.target.value)} placeholder={'One message per line…\nFirst message\nSecond message\nThird message'} />
+        <span className="ops-footnote">{scheduleMessages.split(/\r?\n/).filter(line => line.trim()).length} messages entered · maximum 700 · 2,000 characters each</span>
+      </label>
+      <div className="ops-button-row">
+        <button type="button" className="ops-button" onClick={() => void startSchedule()} disabled={scheduleBusy || !scheduleGroupId}><Play size={14}/>{scheduleBusy ? 'Working…' : scheduleStatus?.remaining > 0 ? 'Start / Resume batch' : 'Start schedule'}</button>
+        <button type="button" className="ops-button ops-button-muted" onClick={() => void stopSchedule()} disabled={scheduleBusy || !scheduleStatus?.active}><Square size={13}/> Stop</button>
+        <button type="button" className="ops-button ops-button-muted" onClick={() => void refreshScheduleStatus()} disabled={scheduleBusy || !scheduleGroupId}><RefreshCw size={13}/> Refresh</button>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:8,marginTop:12}}>
+        {[
+          ['STATE', scheduleStatus?.active ? 'RUNNING' : 'IDLE'],
+          ['SENT', String(scheduleStatus?.sent || 0)],
+          ['REMAINING', String(scheduleStatus?.remaining ?? scheduleStatus?.pending ?? 0)],
+          ['FAILED', String(scheduleStatus?.failed || 0)],
+          ['BATCH', String(scheduleStatus?.sentThisBatch || 0) + ' / 20'],
+        ].map(([label,value]) => <div key={label} style={{padding:11,border:'1px solid rgba(255,255,255,.08)',borderRadius:10,background:'rgba(255,255,255,.025)'}}>
+          <p className="ops-eyebrow">{label}</p><strong style={{display:'block',marginTop:5,fontSize:14,fontVariantNumeric:'tabular-nums'}}>{value}</strong>
+        </div>)}
+      </div>
+      <p className="ops-footnote" role="status">{scheduleStatus?.lastError || scheduleMessage}</p>
+    </div>
   </section>;
 }
