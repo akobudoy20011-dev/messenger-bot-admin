@@ -88,7 +88,6 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       const list = Array.isArray(groupPayload.groups) ? groupPayload.groups : [];
       const available = list.filter((group: Group) => group.thread_id && !group.archived && !group.left);
       setGroups(available);
-      setScheduleGroupId(current => current && available.some((group: Group) => group.thread_id === current) ? current : (available[0]?.thread_id || ''));
       setStatus(groupPayload.messenger_connected === true
         ? 'Settings loaded. Choose a spam mode, then select groups.'
         : available.length
@@ -171,7 +170,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       <button type="button" className="ops-button ops-button-muted br-pill-button" onClick={() => void clearGroupCache()} disabled={busy || running || groupCacheBusy}><Trash2 size={14}/>{groupCacheBusy ? 'Clearing…' : 'Clear group cache'}</button>
       <span className="ops-footnote">{selected.length} selected · {groups.length} available</span>
     </div>
-    {!messengerConnected && <p className="ops-footnote">Messenger is offline. You can clear stale saved-group placeholders now; reconnect the bot's Messenger account to load its current group chats. Saved group settings and scheduler data are not deleted.</p>}
+    {!messengerConnected && <p className="ops-footnote">Messenger is offline. You can clear stale saved-group placeholders now; reconnect the bot's Messenger account to load its current group chats. Saved group settings and archived-group records are not deleted.</p>}
     <div className="ops-group-select" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '8px', margin: '12px 0' }}>
       {groups.map(group => <label className="ops-check" key={group.thread_id}>
         <input type="checkbox" checked={selected.includes(group.thread_id)} onChange={e => setSelected(current => e.target.checked ? [...current, group.thread_id] : current.filter(id => id !== group.thread_id))}/>
