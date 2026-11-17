@@ -587,3 +587,33 @@
   box-shadow: none !important;
   filter: none !important;
 }
+
+
+/* Global action pills are also used by the Groups moderation action component. */
+.gm-action-pill {
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.12) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm-action-pill:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.12) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm-action-pill::before,
+.gm-action-pill::after {
+  box-shadow: none !important;
+  filter: none !important;
+}
+.gm .gm-filters button {
+  border: 1px solid rgba(200, 30, 58, 0.65);
+  background: rgba(200, 30, 58, 0.12);
+}
+.gm .gm-filters button.is-on {
+  border-color: #c81e3a;
+  background: rgba(200, 30, 58, 0.12);
+}
