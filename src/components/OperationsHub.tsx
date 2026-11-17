@@ -546,19 +546,20 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
       setGroupCacheStatus(API_URL ? 'Unlock the dashboard before cleaning the group cache.' : 'Set the bot API URL in the dashboard deployment settings.');
       return;
     }
-    if (!window.confirm('Force clean stale default group records and reload the connected Messenger inbox? Customized settings, disabled switches, targets, Automod rules, bans, and archived groups will be preserved. Messenger must return a valid inbox before persistent cleanup is allowed.')) return;
+    if (!window.confirm('Force clean the group directory and reload the connected Messenger inbox? Groups not seen for 7 days will expire and stop reappearing from saved database history. Customized settings remain safely stored but expired groups stay hidden until they are seen in the live inbox again. Messenger must return a valid inbox before cleanup is allowed.')) return;
 
     setGroupCacheCleaning(true);
-    setGroupCacheStatus('Refreshing Messenger inbox and removing stale default group records…');
+    setGroupCacheStatus('Refreshing the live Messenger inbox and expiring stale group history…');
     try {
       const payload = await request('/api/groups/clean-cache', 'POST');
       const refreshed = await refreshGroups();
       const removed = Math.max(0, Math.floor(Number(payload.removedCount) || 0));
+      const expired = Math.max(0, Math.floor(Number(payload.expiredCount) || 0));
       const preserved = Math.max(0, Math.floor(Number(payload.preservedCount) || 0));
       const loaded = Math.max(0, Math.floor(Number(payload.loadedCount) || 0));
-      const summary = 'Removed ' + removed + ' stale default records · Preserved ' + preserved + ' customized groups · Loaded ' + loaded + ' live groups';
+      const summary = 'Removed ' + removed + ' stale default records · Expired ' + expired + ' old GC history entries · Preserved ' + preserved + ' customized settings · Loaded ' + loaded + ' live groups · 7-day expiry';
       setGroupCacheStatus(refreshed ? summary : summary + ' · Refresh failed; use Refresh groups.');
-      recordAudit('Force-cleaned ' + removed + ' stale default group records; preserved ' + preserved + ' customized groups; loaded ' + loaded + ' live groups');
+      recordAudit('Force-cleaned ' + removed + ' stale default records and expired ' + expired + ' old GC history entries; preserved ' + preserved + ' customized settings; loaded ' + loaded + ' live groups');
     } catch (error) {
       setGroupCacheStatus(error instanceof Error ? error.message : 'Could not clean the group cache.');
     } finally {
