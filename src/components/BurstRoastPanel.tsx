@@ -75,7 +75,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       setSettings({
         messages_per_burst: Number(value.messages_per_burst) || defaults.messages_per_burst,
         delay_seconds: Number(value.delay_seconds) || defaults.delay_seconds,
-        cooldown_seconds: Number(value.cooldown_seconds) || defaults.cooldown_seconds,
+        cooldown_seconds: Math.max(120, Number(value.cooldown_seconds) || defaults.cooldown_seconds),
         content_mode: ['normal', 'dogmode', 'custom'].includes(value.content_mode) ? value.content_mode : 'normal',
         custom_message: typeof value.custom_message === 'string' && value.custom_message.trim() ? value.custom_message : defaults.custom_message,
         emoji: typeof value.emoji === 'string' && value.emoji ? value.emoji : defaults.emoji,
@@ -220,8 +220,8 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
         disabled={busy || running}><span /></button>
     </div>
     <label className="ops-label">Cooldown <strong>{settings.cooldown_seconds} second{settings.cooldown_seconds === 1 ? '' : 's'}</strong>
-      <input type="range" min={5} max={3600} step={5} value={settings.cooldown_seconds} onChange={e => setSettings(s => ({...s, cooldown_seconds: Number(e.target.value)}))}/>
-      <span className="ops-footnote">Choose 5–3,600 seconds. Default: 60 seconds.</span>
+      <input className="br-range" type="range" min={120} max={3600} step={30} value={settings.cooldown_seconds} onChange={e => setSettings(s => ({...s, cooldown_seconds: Number(e.target.value)}))}/>
+      <span className="ops-footnote">Minimum 120 seconds (2 minutes), maximum 3,600 seconds. Default: 120 seconds.</span>
     </label>
     <div className="ops-button-row"><button type="button" className="ops-button br-pill-button" onClick={() => void save()} disabled={busy || running}><Save size={14}/>{busy ? 'Saving…' : 'Save Burst settings'}</button><button type="button" className="ops-button ops-button-muted br-pill-button" onClick={() => setSettings(defaults)} disabled={busy || running}><Clock3 size={14}/> Reset editor to defaults</button></div>
     <p className="ops-footnote" role="status">{status}</p>
