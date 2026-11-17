@@ -53,11 +53,13 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
   const [notice, setNotice] = useState('');
   const roomRef = useRef<Room | null>(null);
   const playbackRef = useRef({ playback, progress, queue, spotifyName });
+  const onApplyRemoteStateRef = useRef(onApplyRemoteState);
   const pollingRef = useRef(false);
   const joinedFromLinkRef = useRef('');
 
   useEffect(() => { roomRef.current = room; onRoleChange(room ? (room.is_host ? 'host' : 'participant') : null); }, [room, onRoleChange]);
   useEffect(() => { playbackRef.current = { playback, progress, queue, spotifyName }; }, [playback, progress, queue, spotifyName]);
+  useEffect(() => { onApplyRemoteStateRef.current = onApplyRemoteState; }, [onApplyRemoteState]);
 
   const updateRoom = useCallback((payload: { room?: Room }) => {
     if (payload.room) { setRoom(payload.room); setRoomCode(payload.room.id); }
@@ -146,7 +148,7 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
           if (!cancelled) updateRoom(payload);
         } else {
           const payload = await roomRequest('/api/spotify/rooms/' + encodeURIComponent(active.id));
-          if (!cancelled && payload.room) { updateRoom(payload); await onApplyRemoteState(payload.room.state || {}); }
+          if (!cancelled && payload.room) { updateRoom(payload); await onApplyRemoteStateRef.current(payload.room.state || {}); }
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Listening room sync failed.');
@@ -159,7 +161,7 @@ export default function SpotifyListeningRoom({ authenticated, spotifyName, playb
       if (active) void roomRequest('/api/spotify/rooms/' + encodeURIComponent(active.id) + '/heartbeat', 'POST', {}).catch(() => {});
     }, 10000);
     return () => { cancelled = true; window.clearInterval(timer); window.clearInterval(heartbeat); };
-  }, [room?.id, room?.is_host, authenticated, onApplyRemoteState, updateRoom]);
+  }, [room?.id, room?.is_host, authenticated, updateRoom]);
 
   if (!authenticated) return null;
 
