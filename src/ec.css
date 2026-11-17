@@ -828,38 +828,3 @@
   }
 }
 
-
-
-/* Group Manager: neutralize only the selected filter/chip state.
-   Leave every pill's default styling untouched. */
-.ec-dashboard .gm .gm-filters button:is(.is-on,.is-active,.active,[aria-selected="true"],[aria-pressed="true"]),
-.ec-dashboard .gm .gm-chip:is(.is-on,.is-active,.active,[aria-selected="true"],[aria-pressed="true"]) {
-  background: rgba(255,255,255,.06) !important;
-  border-color: rgba(255,255,255,.12) !important;
-  color: #fff !important;
-  box-shadow: none !important;
-  outline: none !important;
-  text-shadow: none !important;
-}
-
-.ec-dashboard .gm .gm-filters button:focus-visible,
-.ec-dashboard .gm .gm-chip:focus-visible {
-  outline: 2px solid rgba(255,255,255,.4) !important;
-  outline-offset: 2px;
-  box-shadow: none !important;
-}
-
-
-/* Shared pill geometry: match the rounded capsule shape used by the
-   Group Manager / Banat / Games chips. Only pill-style navigation and
-   filter controls are included; Spotify controls and boolean switches
-   are intentionally outside this selector set. */
-.ec-dashboard .nav-chip,
-.ec-dashboard .deadpool-workspace-tabs button,
-.ec-dashboard .ops-tab,
-.ec-dashboard .ops-category-nav button,
-.ec-dashboard .ops-setnn-modes button,
-.ec-dashboard .gm .gm-filters button,
-.ec-dashboard .gm .gm-chip {
-  border-radius: 999px !important;
-}
