@@ -7,7 +7,7 @@ type Props = {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
   recordAudit: (message: string) => void;
 };
-const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 60, content_mode: 'normal', custom_message: 'moka ka aso', emoji: '😂', suffix_names: ['rishan', 'jam', 'aselm'] };
+const defaults: Settings = { messages_per_burst: 5, delay_seconds: 3, cooldown_seconds: 120, content_mode: 'normal', custom_message: 'moka ka aso', emoji: '😂', suffix_names: ['rishan', 'jam', 'aselm'] };
 
 export default function BurstRoastPanel({ request, recordAudit }: Props) {
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -41,7 +41,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       setSettings({
         messages_per_burst: Number(value.messages_per_burst) || defaults.messages_per_burst,
         delay_seconds: Number(value.delay_seconds) || defaults.delay_seconds,
-        cooldown_seconds: Number(value.cooldown_seconds) || defaults.cooldown_seconds,
+        cooldown_seconds: Math.max(120, Number(value.cooldown_seconds) || defaults.cooldown_seconds),
         content_mode: ['normal', 'dogmode', 'custom'].includes(value.content_mode) ? value.content_mode : 'normal',
         custom_message: typeof value.custom_message === 'string' && value.custom_message.trim() ? value.custom_message : defaults.custom_message,
         emoji: typeof value.emoji === 'string' && value.emoji ? value.emoji : defaults.emoji,
@@ -69,6 +69,21 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       recordAudit('Burst & Roast settings saved');
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not save settings.');
+    } finally { setBusy(false); }
+  };
+
+  const stop = async () => {
+    if (!selected.length) { setStatus('Select the groups whose active runs you want to stop.'); return; }
+    setBusy(true);
+    setStatus('Sending stop request…');
+    try {
+      const targetGroups = [...selected];
+      const payload = await request('/api/dashboard/burst-roast/stop', 'POST', { thread_ids: targetGroups });
+      if (!payload?.ok) throw new Error(payload?.error || 'The bot did not confirm the stop request.');
+      setStatus('Stop requested for ' + payload.stopped + ' active group run(s).');
+      recordAudit('Stopped Burst & Roast in ' + targetGroups.length + ' selected group(s)');
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not stop Burst & Roast.');
     } finally { setBusy(false); }
   };
 
@@ -143,6 +158,7 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
     <div className="ops-button-row">
       <button type="button" className="ops-button" onClick={() => void run('burst')} disabled={busy || running || !selected.length}><Zap size={14}/>{running ? 'Starting…' : 'Start Burst'}</button>
       <button type="button" className="ops-button" onClick={() => void run('roast')} disabled={busy || running || !selected.length}><Laugh size={14}/>{running ? 'Starting…' : 'Roast once'}</button>
+      <button type="button" className="ops-button ops-button-muted" onClick={() => void stop()} disabled={busy || !selected.length}>Stop selected runs</button>
     </div>
     <label className="ops-label">Messages per burst <strong>{settings.messages_per_burst}</strong>
       <input type="range" min={1} max={20} step={1} value={settings.messages_per_burst} onChange={e => setSettings(s => ({...s, messages_per_burst: Number(e.target.value)}))}/>
@@ -153,8 +169,8 @@ export default function BurstRoastPanel({ request, recordAudit }: Props) {
       <span className="ops-footnote">Choose 1–30 seconds. Default: 3 seconds.</span>
     </label>
     <label className="ops-label">Cooldown <strong>{settings.cooldown_seconds} second{settings.cooldown_seconds === 1 ? '' : 's'}</strong>
-      <input type="range" min={5} max={3600} step={5} value={settings.cooldown_seconds} onChange={e => setSettings(s => ({...s, cooldown_seconds: Number(e.target.value)}))}/>
-      <span className="ops-footnote">Choose 5–3,600 seconds. Default: 60 seconds.</span>
+      <input type="range" min={120} max={3600} step={30} value={settings.cooldown_seconds} onChange={e => setSettings(s => ({...s, cooldown_seconds: Number(e.target.value)}))}/>
+      <span className="ops-footnote">Minimum 120 seconds (2 minutes), maximum 3,600 seconds. Default: 120 seconds.</span>
     </label>
     <div className="ops-button-row"><button type="button" className="ops-button" onClick={() => void save()} disabled={busy || running}><Save size={14}/>{busy ? 'Saving…' : 'Save Burst settings'}</button><button type="button" className="ops-button ops-button-muted" onClick={() => setSettings(defaults)} disabled={busy || running}><Clock3 size={14}/> Reset editor to defaults</button></div>
     <p className="ops-footnote" role="status">{status}</p>
