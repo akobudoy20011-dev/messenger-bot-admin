@@ -332,16 +332,22 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     const updatedAt = state.updated_at ? new Date(state.updated_at).getTime() : Date.now();
     const targetPosition = Math.max(0, Math.floor((Number(state.progress_ms) || 0) + (state.is_playing ? Math.max(0, Date.now() - updatedAt) : 0)));
     const deviceQuery = selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : '';
+    if (!devices.some(device => device.is_active && Boolean(device.id))) return;
     if (playback?.item?.uri !== state.track.uri) {
       await api('/me/player/play' + deviceQuery, 'PUT', { uris: [state.track.uri], position_ms: targetPosition });
+      if (!state.is_playing) await api('/me/player/pause' + deviceQuery, 'PUT');
       await loadPlayer();
       return;
     }
-    if (state.is_playing && playback?.is_playing !== true) await api('/me/player/play' + deviceQuery, 'PUT');
-    else if (!state.is_playing && playback?.is_playing === true) await api('/me/player/pause' + deviceQuery, 'PUT');
-    if (Math.abs(progress - targetPosition) > 4000) await api('/me/player/seek?position_ms=' + targetPosition + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT');
-    await loadPlayer();
-  }, [api, ensureFreshToken, loadPlayer, playback?.is_playing, playback?.item?.uri, progress, selectedDevice, token]);
+    let changed = false;
+    if (state.is_playing && playback?.is_playing !== true) { await api('/me/player/play' + deviceQuery, 'PUT'); changed = true; }
+    else if (!state.is_playing && playback?.is_playing === true) { await api('/me/player/pause' + deviceQuery, 'PUT'); changed = true; }
+    if (Math.abs(progress - targetPosition) > 4000) {
+      await api('/me/player/seek?position_ms=' + targetPosition + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT');
+      changed = true;
+    }
+    if (changed) await loadPlayer();
+  }, [api, ensureFreshToken, loadPlayer, playback?.is_playing, playback?.item?.uri, progress, selectedDevice, token, devices]);
   // Spotify's API progress is a snapshot; advance it locally between 7s server refreshes.
   useEffect(() => {
     if (!playback?.is_playing) return;
