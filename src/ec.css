@@ -828,3 +828,169 @@
   }
 }
 
+
+
+/* Final Groups control normalization.
+   This stylesheet is imported last, so these rules intentionally supersede
+   older mobile hit-area and crimson-state overrides without changing layout. */
+.ec-dashboard .gm-switch,
+.ec-dashboard .cp-head > .cp-header-switch {
+  box-sizing: border-box !important;
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 3px !important;
+  border: 1px solid #3d3238 !important;
+  border-radius: 9999px !important;
+  background: #272024 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  outline: 0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.ec-dashboard .gm-switch::before,
+.ec-dashboard .gm-switch::after,
+.ec-dashboard .cp-head > .cp-header-switch::before,
+.ec-dashboard .cp-head > .cp-header-switch::after {
+  content: none !important;
+  display: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .gm-switch span,
+.ec-dashboard .cp-head > .cp-header-switch span {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  display: block !important;
+  flex: 0 0 20px !important;
+  width: 20px !important;
+  min-width: 20px !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  box-shadow: none !important;
+  transform: translateX(0) !important;
+  transition: transform 0.2s ease !important;
+  z-index: 1;
+}
+.ec-dashboard .gm-switch[aria-checked="true"],
+.ec-dashboard .cp-head > .cp-header-switch[aria-checked="true"] {
+  border: 1px solid #c81e3a !important;
+  background: #c81e3a !important;
+  box-shadow: none !important;
+}
+.ec-dashboard .gm-switch[aria-checked="true"] span,
+.ec-dashboard .cp-head > .cp-header-switch[aria-checked="true"] span {
+  transform: translateX(20px) !important;
+}
+.ec-dashboard input.ec-pill-toggle[type="checkbox"][role="switch"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  flex: 0 0 48px !important;
+  width: 48px !important;
+  min-width: 48px !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 3px !important;
+  border: 1px solid #3d3238 !important;
+  border-radius: 9999px !important;
+  background: #272024 !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard input.ec-pill-toggle[type="checkbox"][role="switch"]::after {
+  top: 3px !important;
+  left: 3px !important;
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  transform: translateX(0) !important;
+  transition: transform 0.2s ease !important;
+}
+.ec-dashboard input.ec-pill-toggle[type="checkbox"][role="switch"]:checked {
+  border-color: #c81e3a !important;
+  background: #c81e3a !important;
+  box-shadow: none !important;
+}
+.ec-dashboard input.ec-pill-toggle[type="checkbox"][role="switch"]:checked::after {
+  transform: translateX(20px) !important;
+}
+
+/* Active and inactive Groups filter tabs must remain visually distinct. */
+.ec-dashboard .gm .gm-filters > button {
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 9999px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: #a1999d !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .gm .gm-filters > button[aria-selected="true"] {
+  border: 1px solid #c81e3a !important;
+  background: rgba(200, 30, 58, 0.16) !important;
+  color: #ffffff !important;
+}
+
+/* Games, / Banat, \\ Banat, Clear, Kick and Ban + kick share one pill. */
+.ec-dashboard .gm .gm-chips > .gm-chip,
+.ec-dashboard .gm-action-pill,
+.ec-dashboard .gm .gm-actions > button,
+.ec-dashboard .gm .gm-btn {
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .gm .gm-chips > .gm-chip[aria-pressed="true"] {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+}
+.ec-dashboard .gm-action-pill:hover:not(:disabled),
+.ec-dashboard .gm .gm-actions > button:hover:not(:disabled),
+.ec-dashboard .gm .gm-btn:hover:not(:disabled),
+.ec-dashboard .gm .gm-chips > .gm-chip:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+/* Keep +/- controls circular at the requested 36px size. */
+.ec-dashboard .cp-stepper > button {
+  box-sizing: border-box !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(200, 30, 58, 0.65) !important;
+  border-radius: 9999px !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+  color: #f3e8ec !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+.ec-dashboard .cp-stepper > button:hover:not(:disabled) {
+  border-color: #c81e3a !important;
+  background: rgba(200, 30, 58, 0.08) !important;
+}
