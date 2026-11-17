@@ -117,7 +117,7 @@ export default function GroupManager(p: Props) {
   const visible = useMemo(() => p.groups.filter(g => {
     // Offline placeholders are shown only when a real user override is saved.
     // This keeps stale default thread IDs out of every Groups filter.
-    if (g.metadata_unavailable && g.has_custom_settings !== true) return false;
+    if (g.metadata_unavailable && !g.archived && g.has_custom_settings !== true) return false;
     // Empty thread records are often partial/stale Messenger metadata, not usable groups.
     if (g.participant_count <= 0 && !g.archived && !g.metadata_unavailable) return false;
     if (filter === 'archived') {
