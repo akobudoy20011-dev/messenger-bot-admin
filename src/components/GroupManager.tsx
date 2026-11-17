@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Archive, Check, LogOut, MessageCircle, RotateCcw, Search, X } from 'lucide-react';
 import './GroupManager.css';
 
@@ -209,7 +209,8 @@ export default function GroupManager(p: Props) {
                   </span>
                   <input type="range" min={3} max={120} step={1} value={p.jaidenIntervalSeconds}
                     onChange={e => p.onJaidenIntervalChange(Number(e.target.value))}
-                    disabled={off || !p.selectedTargetId} aria-label="Jaiden minimum reply interval" />
+                    disabled={off || !p.selectedTargetId} aria-label="Jaiden minimum reply interval"
+                    style={{ "--gm-range-progress": `${((p.jaidenIntervalSeconds - 3) / 117) * 100}%` } as CSSProperties} />
                   <span style={{ opacity: 0.7 }}>3–120 seconds. When ! Jaiden mode is ON, replies use this cooldown behavior.</span>
                 </label>
                 <label style={{ display: 'grid', gap: 5, fontSize: 12 }}>
