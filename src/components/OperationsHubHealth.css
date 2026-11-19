@@ -357,3 +357,21 @@
   font-size: 11px;
   text-align: center;
 }
+
+
+/* Keep proxy monitor KPI cards consistent with the dashboard's dark health cards. */
+body .ops-panel .ops-health-summary {
+  background: rgba(0,0,0,.22) !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  color: rgba(255,255,255,.88) !important;
+  box-shadow: none !important;
+}
+body .ops-panel .ops-health-summary .ops-health-label {
+  color: rgba(255,255,255,.42) !important;
+}
+body .ops-panel .ops-health-summary strong {
+  color: rgba(255,255,255,.88) !important;
+}
+body .ops-panel .ops-health-summary > svg {
+  color: rgba(255,255,255,.55) !important;
+}
