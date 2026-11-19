@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, AlertTriangle, CheckCircle2, Gauge, RefreshCw, ShieldAlert, Wifi, WifiOff } from 'lucide-react';
+import { Activity, AlertTriangle, CheckCircle2, Gauge, RefreshCw, ShieldAlert } from 'lucide-react';
 
 type Usage = {
   ready?: boolean;
