@@ -128,7 +128,7 @@ export default function MessengerProxyMonitor({ request, authenticated }: Props)
         <p className="ops-eyebrow">TRAFFIC BREAKDOWN</p>
         <div className="ops-status-row"><span>Uploaded</span><b>{usage ? bytes(usage.uploaded_bytes) : '—'}</b></div>
         <div className="ops-status-row"><span>Downloaded</span><b>{usage ? bytes(usage.downloaded_bytes) : '—'}</b></div>
-        <div className="ops-status-row"><span>Last threshold alert</span><b>{String(usage?.last_alert || '—').replaceAll('_',' ').toUpperCase()}</b></div>
+        <div className="ops-status-row"><span>Last threshold alert</span><b>{String(usage?.last_alert || '—').replace(/_/g,' ').toUpperCase()}</b></div>
         <div className="ops-status-row"><span>Usage cycle</span><b>{dateLabel(usage?.cycle)}</b></div>
       </div>
     </div>
