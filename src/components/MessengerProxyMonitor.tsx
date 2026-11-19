@@ -100,9 +100,9 @@ export default function MessengerProxyMonitor({ request, authenticated }: Props)
     <p className="ops-copy">Live estimate from instrumented Messenger HTTP and MQTT/WebSocket proxy sockets. Automatically refreshes every 10 seconds.</p>
     {error && <p role="alert" className="ops-health-error">{error}</p>}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9,marginTop:14}}>
-      <div className="ops-health-summary"><div><span className="ops-health-label">MONTHLY USAGE</span><strong>{usage ? bytes(used) : '—'}</strong></div><Gauge size={17}/></div>
-      <div className="ops-health-summary"><div><span className="ops-health-label">ALLOWANCE REMAINING</span><strong>{usage ? bytes(Math.max(0, allowance - used)) : '—'}</strong></div><Activity size={17}/></div>
-      <div className="ops-health-summary"><div><span className="ops-health-label">SAFETY HEADROOM</span><strong>{usage ? bytes(Math.max(0, hardStop - used)) : '—'}</strong></div><ShieldAlert size={17}/></div>
+      <div className="ops-health-summary" style={{background:'#17191f',border:'1px solid #30333d',color:'#f3f4f6',borderRadius:14,boxShadow:'none'}}><div><span className="ops-health-label" style={{color:'#aeb4c2'}}>MONTHLY USAGE</span><strong style={{color:'#f5f6fa'}}>{usage ? bytes(used) : '—'}</strong></div><Gauge size={17} color="#aeb7ca"/></div>
+      <div className="ops-health-summary" style={{background:'#17191f',border:'1px solid #30333d',color:'#f3f4f6',borderRadius:14,boxShadow:'none'}}><div><span className="ops-health-label" style={{color:'#aeb4c2'}}>ALLOWANCE REMAINING</span><strong style={{color:'#f5f6fa'}}>{usage ? bytes(Math.max(0, allowance - used)) : '—'}</strong></div><Activity size={17} color="#aeb7ca"/></div>
+      <div className="ops-health-summary" style={{background:'#17191f',border:'1px solid #30333d',color:'#f3f4f6',borderRadius:14,boxShadow:'none'}}><div><span className="ops-health-label" style={{color:'#aeb4c2'}}>SAFETY HEADROOM</span><strong style={{color:'#f5f6fa'}}>{usage ? bytes(Math.max(0, hardStop - used)) : '—'}</strong></div><ShieldAlert size={17} color="#aeb7ca"/></div>
     </div>
     <div style={{marginTop:14,padding:13,border:'1px solid rgba(255,255,255,.08)',borderRadius:11,background:'rgba(0,0,0,.16)'}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}>
