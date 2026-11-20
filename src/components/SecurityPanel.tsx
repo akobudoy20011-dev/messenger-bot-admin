@@ -91,7 +91,7 @@ export default function SecurityPanel() {
     try {
       sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
       sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
-      const [status, installations, events, settings] = await Promise.all([
+      const [status, installations, events, settings, overrideResult] = await Promise.all([
         request('/api/dashboard/security/status'),
         request('/api/dashboard/security/installations'),
         request('/api/dashboard/security/events'),
@@ -111,10 +111,10 @@ export default function SecurityPanel() {
         forks,
         events: events.events || [],
         settings: settings.settings || { max_approved_installations: 0 },
-        override: arguments[0]?.override,
+        override: overrideResult.override,
       });
       setMaxInstallations(String(settings.settings?.max_approved_installations ?? 0));
-      setSnapshot(current => current ? { ...current, override: arguments[0]?.override } : current);
+      setSnapshot(current => current ? { ...current, override: overrideResult.override } : current);
       setNotice('Connected to the original Test Bot license authority.');
     } catch (value) {
       setSnapshot(null);
