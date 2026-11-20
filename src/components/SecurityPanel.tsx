@@ -114,7 +114,6 @@ export default function SecurityPanel() {
         override: overrideResult.override,
       });
       setMaxInstallations(String(settings.settings?.max_approved_installations ?? 0));
-      setSnapshot(current => current ? { ...current, override: overrideResult.override } : current);
       setNotice('Connected to the original Test Bot license authority.');
     } catch (value) {
       setSnapshot(null);
