@@ -34,6 +34,7 @@ type SecuritySnapshot = {
   forks?: Fork[];
   events?: Array<{ at: string; type: string; installation_id?: string }>;
   settings?: { max_approved_installations?: number };
+  override?: { active?: boolean; expires_at?: string | null; expired_at?: string | null };
 };
 
 const URL_STORAGE = 'eclipse_test_bot_security_url';
@@ -62,6 +63,7 @@ export default function SecurityPanel() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [maxInstallations, setMaxInstallations] = useState('0');
+  const [overrideDuration, setOverrideDuration] = useState('60');
 
   const request = useCallback(async (path: string, method = 'GET', body?: unknown) => {
     const base = apiUrl.trim().replace(/\/+$/, '');
@@ -89,11 +91,12 @@ export default function SecurityPanel() {
     try {
       sessionStorage.setItem(URL_STORAGE, apiUrl.trim());
       sessionStorage.setItem(KEY_STORAGE, apiKey.trim());
-      const [status, installations, events, settings] = await Promise.all([
+      const [status, installations, events, settings, overrideResult] = await Promise.all([
         request('/api/dashboard/security/status'),
         request('/api/dashboard/security/installations'),
         request('/api/dashboard/security/events'),
         request('/api/dashboard/security/license-settings'),
+        request('/api/dashboard/security/license-override'),
       ]);
       let forks: Fork[] = [];
       try {
@@ -108,6 +111,7 @@ export default function SecurityPanel() {
         forks,
         events: events.events || [],
         settings: settings.settings || { max_approved_installations: 0 },
+        override: overrideResult.override,
       });
       setMaxInstallations(String(settings.settings?.max_approved_installations ?? 0));
       setNotice('Connected to the original Test Bot license authority.');
@@ -150,6 +154,27 @@ export default function SecurityPanel() {
       setNotice(value === 0 ? 'Installation limit disabled (unlimited).' : 'Installation limit saved.');
     } catch (value) {
       setError(value instanceof Error ? value.message : 'Could not save installation limit.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const setLicenseOverride = async (enabled: boolean) => {
+    if (enabled && !window.confirm('Temporarily bypass Test Bot 2.0 license approval for all new client installations? This allows deployments without owner approval until the timer expires.')) return;
+    if (!enabled && !window.confirm('Turn the temporary bypass OFF now and restore license enforcement for new verification requests?')) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await request('/api/dashboard/security/license-override', 'POST', {
+        enabled,
+        duration_minutes: Number(overrideDuration),
+      });
+      setSnapshot(current => current ? { ...current, override: result.override } : current);
+      setNotice(enabled ? 'Temporary license bypass enabled. It will automatically expire.' : 'License enforcement restored immediately.');
+      await refresh();
+    } catch (value) {
+      setError(value instanceof Error ? value.message : 'Could not change temporary license override.');
     } finally {
       setBusy(false);
     }
@@ -209,6 +234,23 @@ export default function SecurityPanel() {
         <p className="mt-2 text-[10px] leading-5 text-white/35">Set 0 for unlimited. The owner installation is excluded. New approvals are blocked when the limit is reached; existing approvals are not automatically revoked if you lower the limit.</p>
       </div>
 
+      <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[.04] p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="text-[9px] uppercase tracking-[.18em] text-amber-200/50">owner emergency control</p><h3 className="mt-1 text-sm font-semibold text-white/85">Temporary License Override</h3>
+            <p className="mt-1 max-w-xl text-[10px] leading-5 text-white/40">Temporarily bypasses owner approval for new Test Bot client installations only. It does not permanently approve installations. The override expires automatically.</p>
+          </div>
+          <span className={'rounded-full border px-3 py-1.5 text-[10px] uppercase tracking-wider ' + (snapshot?.override?.active ? 'border-amber-300/30 bg-amber-300/10 text-amber-100' : 'border-emerald-300/20 bg-emerald-300/5 text-emerald-100/70')}>{snapshot?.override?.active ? 'BYPASS ACTIVE' : 'ENFORCEMENT ON'}</span>
+        </div>
+        {snapshot?.override?.active && <p className="mt-2 text-xs text-amber-100/80">Expires: {formatDate(snapshot.override.expires_at)}</p>}
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          {!snapshot?.override?.active && <label className="text-[10px] uppercase tracking-[.12em] text-white/35">Duration
+            <select value={overrideDuration} onChange={event => setOverrideDuration(event.target.value)} className="mt-2 block rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-white/80">
+              <option value="30">30 minutes</option><option value="60">1 hour</option><option value="1440">24 hours</option>
+            </select>
+          </label>}
+          <button type="button" disabled={busy || !snapshot} onClick={() => void setLicenseOverride(!snapshot?.override?.active)} className={'rounded-xl border px-4 py-2.5 text-xs font-semibold disabled:opacity-40 ' + (snapshot?.override?.active ? 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100' : 'border-amber-300/25 bg-amber-300/10 text-amber-100')}>{snapshot?.override?.active ? 'Turn Override OFF' : 'Turn Override ON'}</button>
+        </div>
+      </div>
       <div className="grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
         <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
           <div className="mb-3 flex items-center justify-between gap-2"><div><p className="text-[9px] uppercase tracking-[.18em] text-white/30">deployment registry</p><h3 className="mt-1 text-sm font-semibold text-white/80">Installations</h3></div><span className="text-[10px] text-white/30">{installations.length} recorded</span></div>
