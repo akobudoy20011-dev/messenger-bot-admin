@@ -27,6 +27,7 @@ function injectMeetMetadata(html, code, origin) {
     .replace(/<meta name="description" content="[^"]*"\s*\/>/i, `<meta name="description" content="${escape(description)}" />`)
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${escape(title)}" />`)
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${escape(description)}" />`)
+    .replace(/<meta property="og:site_name" content="[^"]*"\s*\/>/i, '<meta property="og:site_name" content="Meetroom" />')
     .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /></head>`);
 }
 
