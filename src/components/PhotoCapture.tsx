@@ -84,13 +84,15 @@ export default function PhotoCapture() {
       if (videoRef.current) videoRef.current.srcObject = null;
       setState(current => current === 'camera' ? 'ready' : current);
     };
-    window.addEventListener('pagehide', stopOnHide);
-    document.addEventListener('visibilitychange', () => {
+    const handleVisibilityChange = () => {
       if (document.visibilityState !== 'visible') stopOnHide();
-    });
+    };
+    window.addEventListener('pagehide', stopOnHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       active = false;
       window.removeEventListener('pagehide', stopOnHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       streamRef.current?.getTracks().forEach(track => track.stop());
     };
   }, []);
