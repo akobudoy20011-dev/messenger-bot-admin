@@ -26,6 +26,7 @@ export default defineConfig({
     },
     // Render provides the public hostname at runtime.
     allowedHosts: [
+      'gmeetroom.pntr.dev',
       'messenger-bot-admin-f4fu.onrender.com',
       process.env.RENDER_EXTERNAL_HOSTNAME || 'localhost',
     ],
