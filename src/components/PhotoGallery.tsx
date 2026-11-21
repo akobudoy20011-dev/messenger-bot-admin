@@ -19,7 +19,7 @@ function authHeaders(dashboardKey: string, method = 'GET') {
 function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardKey: string; onDelete: (id: number | string) => void }) {
   const [imageUrl, setImageUrl] = useState('');
   const [imageError, setImageError] = useState(false);
-  const imageHostRef = useRef<HTMLElement | null>(null);
+  const imageHostRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -43,13 +43,14 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
     };
     if (typeof IntersectionObserver === 'undefined') load();
     else {
-      observer = new IntersectionObserver(entries => {
+      const nextObserver = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) {
-          observer.disconnect();
+          nextObserver.disconnect();
           load();
         }
       }, { rootMargin: '180px' });
-      observer.observe(host);
+      observer = nextObserver;
+      nextObserver.observe(host);
     }
     return () => {
       active = false;
