@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import SpotifyPlayer from './components/SpotifyPlayer';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera } from 'lucide-react';
 import './ec.css';
 
-export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative';
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative' | 'photos';
 
 type Props = {
   page: DashboardPage;
@@ -24,6 +24,7 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'session', label: 'Session', icon: MessageSquare },
   { id: 'modules', label: 'Modules', icon: Layers3 },
   { id: 'creative', label: 'Creative Studio', icon: Palette },
+  { id: 'photos', label: 'Photos', icon: Camera },
 ];
 
 export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
@@ -34,7 +35,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       ? NAV.filter((item) => ['overview', 'analytics', 'modules'].includes(item.id))
       : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   const primaryNav = visibleNav.filter((item) => ['overview', 'groups', 'pm', 'moderation', 'analytics'].includes(item.id));
-  const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules'].includes(item.id));
+  const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules', 'photos'].includes(item.id));
   return <div className="ec-dashboard">
     <aside className="ec-sidebar">
       <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
