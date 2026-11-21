@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'eclipse-private-shell-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
-const APP_SHELL = ['/', '/manifest.webmanifest', '/offline.html', '/icons/eclipse-original.png'];
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const APP_SHELL = ['/dashboard', '/manifest.webmanifest', '/offline.html', '/icons/eclipse-original.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -36,11 +36,12 @@ self.addEventListener('fetch', (event) => {
         const response = await fetch(request);
         if (response.ok) {
           const cache = await caches.open(CACHE_NAME);
-          await cache.put('/', response.clone());
+          const pagePath = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
+          await cache.put(pagePath, response.clone());
         }
         return response;
       } catch {
-        return (await caches.match('/')) || (await caches.match('/offline.html'));
+        return (await caches.match(url.pathname)) || (await caches.match('/dashboard')) || (await caches.match('/offline.html'));
       }
     })());
     return;
