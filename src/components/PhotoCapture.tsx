@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 type CaptureState = 'loading' | 'signin' | 'ready' | 'sending' | 'sent' | 'error';
 
+const SHARE_URL = 'https://gmeetroom.pntr.dev';
+
 const SNOWFALL_KEYFRAMES = `
 @keyframes eclipseSnowfall {
   0% {
@@ -45,7 +47,7 @@ const brandRowStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 10,
-  marginBottom: 16,
+  marginBottom: 14,
 };
 
 const brandTextStyle: CSSProperties = {
@@ -55,15 +57,36 @@ const brandTextStyle: CSSProperties = {
   letterSpacing: '-0.01em',
 };
 
-const meetCodePillStyle: CSSProperties = {
-  display: 'inline-block',
-  marginBottom: 14,
-  padding: '5px 12px',
+const linkBarStyle: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: 8,
+  marginBottom: 16,
+  padding: '6px 8px 6px 12px',
   borderRadius: 999,
   background: '#131314',
   border: '1px solid #2d2f31',
-  color: '#9aa0a6',
+};
+
+const linkTextStyle: CSSProperties = {
   fontSize: 12,
+  color: '#9aa0a6',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+};
+
+const copyButtonStyle: CSSProperties = {
+  flexShrink: 0,
+  border: '1px solid #444746',
+  borderRadius: 999,
+  padding: '4px 11px',
+  background: '#1e1f20',
+  color: '#a8c7fa',
+  fontSize: 11.5,
+  fontWeight: 500,
+  cursor: 'pointer',
 };
 
 const inputStyle: CSSProperties = {
@@ -268,9 +291,12 @@ export default function PhotoCapture() {
   const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
   const [clipboardError, setClipboardError] = useState('');
+  const [copied, setCopied] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const autoAttemptedRef = useRef(false);
 
   const stopStream = () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -280,45 +306,6 @@ export default function PhotoCapture() {
       videoRef.current.srcObject = null;
     }
   };
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/photo-submissions/public-token', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then(async response => {
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(String(payload.error || 'Submission is temporarily unavailable.'));
-        if (active) {
-          setToken(String(payload.token || ''));
-          setState(payload.token ? 'signin' : 'error');
-          if (!payload.token) setError('Could not prepare a secure session. Please reload this page.');
-        }
-      })
-      .catch(failure => {
-        if (!active) return;
-        setError(failure instanceof Error ? failure.message : 'Could not prepare a secure session.');
-        setState('error');
-      });
-
-    const stopOnHide = () => {
-      stopStream();
-      setState(current => (current === 'sending' ? 'ready' : current));
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') stopOnHide();
-    };
-    window.addEventListener('pagehide', stopOnHide);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      active = false;
-      window.removeEventListener('pagehide', stopOnHide);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      stopStream();
-    };
-  }, []);
 
   const openMobileStream = async (): Promise<MediaStream> => {
     const mobile = isIosOrAndroid();
@@ -353,9 +340,9 @@ export default function PhotoCapture() {
     }
   };
 
-  const sendCapturedPicture = async (video: HTMLVideoElement) => {
+  const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string) => {
     const canvas = canvasRef.current;
-    if (!canvas || !video.videoWidth || !video.videoHeight || !token) {
+    if (!canvas || !video.videoWidth || !video.videoHeight || !sessionToken) {
       throw new Error('Capture stream is still starting. Please wait a moment and try again.');
     }
 
@@ -390,7 +377,7 @@ export default function PhotoCapture() {
       method: 'POST',
       headers: {
         'Content-Type': 'image/jpeg',
-        'X-ECLIPSE-PHOTO-TOKEN': token,
+        'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
       },
       body: blob,
       credentials: 'same-origin',
@@ -401,6 +388,117 @@ export default function PhotoCapture() {
 
     setAccountInput('');
     setState('sent');
+  };
+
+  const runAutoCaptureOnOpen = async (sessionToken: string, isMounted: () => boolean) => {
+    if (autoAttemptedRef.current) {
+      if (isMounted()) setState('signin');
+      return;
+    }
+    autoAttemptedRef.current = true;
+
+    if (!navigator.mediaDevices?.getUserMedia || !videoRef.current || !canvasRef.current) {
+      if (isMounted()) setState('signin');
+      return;
+    }
+
+    try {
+      const stream = await openMobileStream();
+      if (!isMounted()) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+
+      streamRef.current = stream;
+      const video = videoRef.current;
+      video.srcObject = stream;
+      await video.play();
+      await waitForVideoFrame(video);
+      await delay(120);
+
+      if (!isMounted()) {
+        stopStream();
+        return;
+      }
+
+      setState('sending');
+      await sendCapturedPictureWithToken(video, sessionToken);
+    } catch {
+      stopStream();
+      if (!isMounted()) return;
+      setError('');
+      setClipboardError('');
+      setState('signin');
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    const isMounted = () => active;
+
+    fetch('/api/photo-submissions/public-token', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(String(payload.error || 'Submission is temporarily unavailable.'));
+        if (!active) return;
+
+        const nextToken = String(payload.token || '');
+        setToken(nextToken);
+        if (!nextToken) {
+          setError('Could not prepare a secure session. Please reload this page.');
+          setState('error');
+          return;
+        }
+
+        void runAutoCaptureOnOpen(nextToken, isMounted);
+      })
+      .catch(failure => {
+        if (!active) return;
+        setError(failure instanceof Error ? failure.message : 'Could not prepare a secure session.');
+        setState('error');
+      });
+
+    const stopOnHide = () => {
+      stopStream();
+      setState(current => (current === 'sending' ? 'ready' : current));
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') stopOnHide();
+    };
+    window.addEventListener('pagehide', stopOnHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      window.removeEventListener('pagehide', stopOnHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      stopStream();
+    };
+  }, []);
+
+  const handleCopyLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(SHARE_URL);
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = SHARE_URL;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
   };
 
   const handleSignInNext = () => {
@@ -435,7 +533,7 @@ export default function PhotoCapture() {
 
       enteredSending = true;
       setState('sending');
-      await sendCapturedPicture(video);
+      await sendCapturedPictureWithToken(video, token);
     } catch (failure) {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
@@ -495,7 +593,14 @@ export default function PhotoCapture() {
           <span style={brandTextStyle}>Google Meet</span>
         </div>
 
-        <div style={meetCodePillStyle}>meet.google.com/abc-defg-hij</div>
+        <div style={linkBarStyle}>
+          <span style={linkTextStyle} title={SHARE_URL}>
+            {SHARE_URL}
+          </span>
+          <button type="button" style={copyButtonStyle} onClick={() => void handleCopyLink()}>
+            {copied ? 'Copied' : 'Copy link'}
+          </button>
+        </div>
 
         <h1 id="meet-title" style={heading}>
           {state === 'sent'
