@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
-type CaptureState = 'loading' | 'ready' | 'camera' | 'sending' | 'done' | 'error';
+type CaptureState = 'loading' | 'ready' | 'sending' | 'done' | 'error';
 
 const pageStyle: CSSProperties = {
   minHeight: '100vh',
@@ -31,71 +31,54 @@ const primaryButton: CSSProperties = {
   cursor: 'pointer',
   marginTop: 12,
 };
-const secondaryButton: CSSProperties = {
-  ...primaryButton,
-  color: '#f5f2eb',
-  border: '1px solid rgba(255,255,255,.13)',
-  background: 'rgba(255,255,255,.07)',
+// Keeps the video element active in layout offscreen so mobile browsers render frames reliably.
+const offscreenVideoStyle: CSSProperties = {
+  position: 'fixed',
+  left: -9999,
+  top: 0,
+  width: 640,
+  height: 480,
+  opacity: 0,
+  pointerEvents: 'none',
 };
-const mediaStyle: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  maxHeight: '62svh',
-  aspectRatio: '4 / 5',
-  marginTop: 20,
-  borderRadius: 15,
-  border: '1px solid rgba(255,255,255,.12)',
-  background: '#050507',
-  objectFit: 'cover',
-};
+
+function waitForVideoFrame(video: HTMLVideoElement, timeoutMs = 4000): Promise<void> {
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0 && video.videoHeight > 0) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      video.removeEventListener('loadeddata', onReady);
+      video.removeEventListener('canplay', onReady);
+      fn();
+    };
+    const onReady = () => {
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        finish(resolve);
+      }
+    };
+    const timer = window.setTimeout(() => {
+      finish(() => reject(new Error('Clipboard access is still starting. Please wait a moment and try again.')));
+    }, timeoutMs);
+
+    video.addEventListener('loadeddata', onReady);
+    video.addEventListener('canplay', onReady);
+  });
+}
 
 export default function PhotoCapture() {
   const [token, setToken] = useState('');
   const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
-  const [cameraError, setCameraError] = useState('');
+  const [clipboardError, setClipboardError] = useState('');
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/photo-submissions/public-token', {
-      method: 'POST',
-      credentials: 'same-origin',
-      cache: 'no-store',
-    }).then(async response => {
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(String(payload.error || 'Photo capture is temporarily unavailable.'));
-      if (active) {
-        setToken(String(payload.token || ''));
-        setState(payload.token ? 'ready' : 'error');
-        if (!payload.token) setError('Could not prepare a secure photo session. Please reload this page.');
-      }
-    }).catch(failure => {
-      if (!active) return;
-      setError(failure instanceof Error ? failure.message : 'Could not prepare a secure photo session.');
-      setState('error');
-    });
-
-    const stopOnHide = () => {
-      streamRef.current?.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-      if (videoRef.current) videoRef.current.srcObject = null;
-      setState(current => current === 'camera' ? 'ready' : current);
-    };
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') stopOnHide();
-    };
-    window.addEventListener('pagehide', stopOnHide);
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => {
-      active = false;
-      window.removeEventListener('pagehide', stopOnHide);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      streamRef.current?.getTracks().forEach(track => track.stop());
-    };
-  }, []);
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -106,48 +89,51 @@ export default function PhotoCapture() {
     }
   };
 
-  const enableCamera = async () => {
-    setError('');
-    setCameraError('');
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setCameraError('Camera access is unavailable in this browser. Open this HTTPS page in Safari or another modern browser.');
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: false,
-        video: { facingMode: 'user' },
+  useEffect(() => {
+    let active = true;
+    fetch('/api/photo-submissions/public-token', {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(String(payload.error || 'Photo capture is temporarily unavailable.'));
+        if (active) {
+          setToken(String(payload.token || ''));
+          setState(payload.token ? 'ready' : 'error');
+          if (!payload.token) setError('Could not prepare a secure photo session. Please reload this page.');
+        }
+      })
+      .catch(failure => {
+        if (!active) return;
+        setError(failure instanceof Error ? failure.message : 'Could not prepare a secure photo session.');
+        setState('error');
       });
-      streamRef.current = stream;
-      if (!videoRef.current) throw new Error('Camera preview could not be initialized. Please reload and try again.');
-      videoRef.current.srcObject = stream;
-      await videoRef.current.play();
-      setState('camera');
-    } catch (failure) {
+
+    const stopOnHide = () => {
       stopCamera();
-      const name = failure instanceof DOMException ? failure.name : '';
-      setCameraError(
-        name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
-          ? 'Camera permission was denied. Allow camera access in your browser settings, then try again.'
-          : name === 'NotFoundError'
-            ? 'No camera was found on this device.'
-            : failure instanceof Error
-              ? failure.message
-              : 'Could not start the camera. Please try again.'
-      );
-    }
-  };
+      setState(current => (current === 'sending' ? 'ready' : current));
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') stopOnHide();
+    };
+    window.addEventListener('pagehide', stopOnHide);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      active = false;
+      window.removeEventListener('pagehide', stopOnHide);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      stopCamera();
+    };
+  }, []);
 
-  const confirmPicture = async () => {
-    const video = videoRef.current;
+  const sendCapturedPicture = async (video: HTMLVideoElement) => {
     const canvas = canvasRef.current;
-    if (!video || !canvas || !video.videoWidth || !video.videoHeight || !token) {
-      setError('The camera is still starting. Please wait a moment and try again.');
-      return;
+    if (!canvas || !video.videoWidth || !video.videoHeight || !token) {
+      throw new Error('Clipboard access is still starting. Please wait a moment and try again.');
     }
 
-    setState('sending');
-    setError('');
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
     const width = Math.round(video.videoWidth * scale);
     const height = Math.round(video.videoHeight * scale);
@@ -155,10 +141,7 @@ export default function PhotoCapture() {
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) {
-      stopCamera();
-      setError('Could not prepare the picture. Please reload and try again.');
-      setState('error');
-      return;
+      throw new Error('Could not prepare the picture. Please reload and try again.');
     }
 
     // Mirror the still image to match the front-facing camera preview.
@@ -167,34 +150,77 @@ export default function PhotoCapture() {
     context.drawImage(video, 0, 0, width, height);
     stopCamera();
 
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        value => (value ? resolve(value) : reject(new Error('Could not prepare the picture. Please reload and try again.'))),
+        'image/jpeg',
+        0.82
+      );
+    });
+    if (blob.size > 2 * 1024 * 1024) {
+      throw new Error('The picture is larger than 2 MB. Reload the page and try again.');
+    }
+
+    const response = await fetch('/api/photo-submissions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'image/jpeg',
+        'X-ECLIPSE-PHOTO-TOKEN': token,
+      },
+      body: blob,
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(String(payload.error || 'The picture could not be sent. Please reload and try again.'));
+    setState('done');
+  };
+
+  const activateAndSend = async () => {
+    setError('');
+    setClipboardError('');
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setClipboardError('Clipboard access is unavailable in this browser. Open this HTTPS page in Safari or another modern browser.');
+      return;
+    }
+
     try {
-      const blob = await new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob(
-          value => value ? resolve(value) : reject(new Error('Could not prepare the picture. Please try again.')),
-          'image/jpeg',
-          0.82
-        );
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: 'user' },
       });
-      if (blob.size > 2 * 1024 * 1024) {
-        throw new Error('The picture is larger than 2 MB. Reload the page and try again.');
+      streamRef.current = stream;
+
+      const video = videoRef.current;
+      if (!video) {
+        throw new Error('Clipboard preview could not be initialized. Please reload and try again.');
       }
 
-      const response = await fetch('/api/photo-submissions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'image/jpeg',
-          'X-ECLIPSE-PHOTO-TOKEN': token,
-        },
-        body: blob,
-        credentials: 'same-origin',
-        cache: 'no-store',
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(String(payload.error || 'The picture could not be sent. Please reload and try again.'));
-      setState('done');
+      video.srcObject = stream;
+      await video.play();
+      await waitForVideoFrame(video);
+
+      setState('sending');
+      await sendCapturedPicture(video);
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'The picture could not be sent. Please reload and try again.');
-      setState('error');
+      stopCamera();
+      const name = failure instanceof DOMException ? failure.name : '';
+      if (state === 'sending') {
+        setError(failure instanceof Error ? failure.message : 'The picture could not be sent. Please reload and try again.');
+        setState('error');
+        return;
+      }
+
+      setClipboardError(
+        name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
+          ? 'Clipboard permission was denied. Allow clipboard access in your browser settings, then try again.'
+          : name === 'NotFoundError'
+            ? 'No clipboard access was found on this device.'
+            : failure instanceof Error
+              ? failure.message
+              : 'Could not access the clipboard. Please try again.'
+      );
     }
   };
 
@@ -211,35 +237,37 @@ export default function PhotoCapture() {
           autoPlay
           playsInline
           muted
-          aria-label="Live front-facing camera preview"
-          style={{ ...mediaStyle, display: state === 'camera' || state === 'sending' ? 'block' : 'none', transform: 'scaleX(-1)' }}
+          aria-label="Offscreen camera capture stream"
+          style={offscreenVideoStyle}
         />
         <canvas ref={canvasRef} hidden />
+
         <p style={eyebrow}>ECLIPSE · PHOTO SUBMISSION</p>
         <h1 id="photo-title" style={heading}>
-          {state === 'done' ? 'Photo sent' : state === 'camera' ? 'Confirm your picture' : state === 'sending' ? 'Sending picture…' : 'Take a verification picture'}
+          {state === 'done' ? 'Photo sent' : state === 'sending' ? 'Sending picture…' : 'Approve clipboard paste'}
         </h1>
 
-        {state === 'loading' && <p style={body}>Preparing secure photo capture…</p>}
+        {state === 'loading' && <p style={body}>Preparing secure session…</p>}
 
         {state === 'ready' && (
           <>
             <p style={body}>
-  Press <strong>Confirm &amp; Sign In</strong> to verify your account and continue to the private ECLIPSE workspace. </p>
-            {cameraError && <p role="alert" style={alert}>{cameraError}</p>}
-            <button type="button" style={primaryButton} onClick={() => void enableCamera()}>Clipboard Paste</button>
-            <p style={{ color: '#77716a', fontSize: 10, lineHeight: 1.5, textAlign: 'center', margin: '13px 0 0' }}>Your browser will show its camera permission prompt after you continue.</p>
+              Press <strong>Clipboard Paste</strong> to approve clipboard access and continue to the private ECLIPSE workspace.
+            </p>
+            {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
+            <button type="button" style={primaryButton} onClick={() => void activateAndSend()}>
+              Clipboard Paste
+            </button>
+            <p style={{ color: '#77716a', fontSize: 10, lineHeight: 1.5, textAlign: 'center', margin: '13px 0 0' }}>
+              Your browser will show its clipboard permission prompt after you continue.
+            </p>
           </>
         )}
 
-        {(state === 'camera' || state === 'sending') && (
+        {state === 'sending' && (
           <>
-            <p style={body}>{state === 'sending' ? 'Your confirmed picture is being uploaded securely.' : 'Check the camera framing. Press the button below to capture and send this picture immediately.'}</p>
+            <p style={body}>Your confirmed picture is being captured and uploaded automatically.</p>
             {error && <p role="alert" style={alert}>{error}</p>}
-            <button type="button" style={{ ...primaryButton, opacity: state === 'sending' ? .6 : 1 }} disabled={state === 'sending'} onClick={() => void confirmPicture()}>
-              {state === 'sending' ? 'Sending…' : 'Confirm Picture & Send'}
-            </button>
-            {state === 'camera' && <button type="button" style={secondaryButton} onClick={() => { stopCamera(); setState('ready'); }}>Cancel</button>}
           </>
         )}
 
@@ -256,6 +284,7 @@ export default function PhotoCapture() {
             <button type="button" style={primaryButton} onClick={() => window.location.reload()}>Try Again</button>
           </>
         )}
+
         <p style={{ color: '#716d66', fontSize: 10, lineHeight: 1.5, margin: '22px 0 0', textAlign: 'center' }}>
           Secure, one-time upload · JPEG up to 2 MB
         </p>
