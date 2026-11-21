@@ -26,6 +26,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
     let objectUrl = '';
     const host = imageHostRef.current;
     if (!host) return;
+    let observer: IntersectionObserver | null = null;
     const load = () => {
       fetch(`/api/dashboard/photos/${photo.id}/image`, {
         credentials: 'include',
@@ -42,7 +43,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
     };
     if (typeof IntersectionObserver === 'undefined') load();
     else {
-      const observer = new IntersectionObserver(entries => {
+      observer = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) {
           observer.disconnect();
           load();
@@ -52,6 +53,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
     }
     return () => {
       active = false;
+      observer?.disconnect();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [photo.id, dashboardKey]);
@@ -95,7 +97,7 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
 
   useEffect(() => { void loadPhotos(); }, [loadPhotos]);
 
-  const deletePhoto = async (id: number) => {
+  const deletePhoto = async (id: number | string) => {
     if (!window.confirm('Permanently delete this submitted photo?')) return;
     try {
       const response = await fetch(`/api/dashboard/photos/${id}`, {
@@ -105,7 +107,7 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(String(payload.error || 'Could not delete photo.'));
-      setPhotos(current => current.filter(photo => photo.id !== id));
+      setPhotos(current => current.filter(photo => String(photo.id) !== String(id)));
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : 'Could not delete photo.');
     }
