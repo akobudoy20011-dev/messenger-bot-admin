@@ -1,6 +1,7 @@
 import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import PhotoCapture from './components/PhotoCapture';
 import { registerEclipseServiceWorker } from './registerSW';
 import './index.css';
 import './eclipse-foundation.css';
@@ -52,6 +53,6 @@ registerEclipseServiceWorker();
 
 createRoot(root).render(
   <StrictMode>
-    <DashboardErrorBoundary><App /></DashboardErrorBoundary>
+    <DashboardErrorBoundary>{window.location.pathname === '/capture' ? <PhotoCapture /> : <App />}</DashboardErrorBoundary>
   </StrictMode>
 );
