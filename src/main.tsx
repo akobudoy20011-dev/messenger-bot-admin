@@ -53,18 +53,16 @@ if (!root) {
 
 registerEclipseServiceWorker();
 
-// Keep existing photo-capture and dashboard routes intact; Meetroom has isolated routes.
+// Keep photo-capture, Meetroom converter, and dashboard routes isolated.
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-const meetCodeMatch = pathname.match(/^\/([a-z]{3}-[a-z]{4}-[a-z]{3})$/i);
-const isPhotoCapture = pathname === '/' || pathname === '/capture';
+const isMeetCodePath = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
+const isPhotoCapture = pathname === '/' || pathname === '/capture' || isMeetCodePath;
 const isMeetroomHome = pathname === '/gmeet';
-const page = meetCodeMatch
-  ? <MeetroomPage code={meetCodeMatch[1].toLowerCase()} />
+const page = isPhotoCapture
+  ? <PhotoCapture />
   : isMeetroomHome
     ? <MeetroomPage />
-    : isPhotoCapture
-      ? <PhotoCapture />
-      : <App />;
+    : <App />;
 
 createRoot(root).render(
   <StrictMode>
