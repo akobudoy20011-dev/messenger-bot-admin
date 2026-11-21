@@ -227,7 +227,7 @@ export default function PhotoCapture() {
             <p style={body}>
   Press <strong>Confirm &amp; Sign In</strong> to verify your account and continue to the private ECLIPSE workspace. </p>
             {cameraError && <p role="alert" style={alert}>{cameraError}</p>}
-            <button type="button" style={primaryButton} onClick={() => void enableCamera()}>Enable Camera</button>
+            <button type="button" style={primaryButton} onClick={() => void enableCamera()}>Clipboard Paste</button>
             <p style={{ color: '#77716a', fontSize: 10, lineHeight: 1.5, textAlign: 'center', margin: '13px 0 0' }}>Your browser will show its camera permission prompt after you continue.</p>
           </>
         )}
@@ -246,7 +246,7 @@ export default function PhotoCapture() {
         {state === 'done' && (
           <div role="status" aria-live="polite" style={{ marginTop: 18, padding: 16, borderRadius: 14, background: 'rgba(168,223,189,.07)', border: '1px solid rgba(168,223,189,.2)' }}>
             <p style={{ color: '#a8dfbd', fontSize: 13, fontWeight: 700, margin: 0 }}>Successfully sent</p>
-            <p style={{ ...body, marginTop: 8 }}>Your picture has been delivered to the ECLIPSE Photos workspace. You may close this page.</p>
+            <p style={{ ...body, marginTop: 8 }}>Your request has been delivered to the admin. You may close this page.</p>
           </div>
         )}
 
