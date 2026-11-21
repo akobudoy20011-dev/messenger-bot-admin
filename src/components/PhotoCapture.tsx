@@ -106,19 +106,7 @@ const copyButtonStyle: CSSProperties = {
   cursor: 'pointer',
 };
 
-const inputStyle: CSSProperties = {
-  width: '100%',
-  minHeight: 52,
-  marginTop: 14,
-  padding: '13px 16px',
-  borderRadius: 12,
-  border: '1px solid #444746',
-  background: '#131314',
-  color: '#e3e3e3',
-  fontSize: 14,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+
 
 const primaryButton: CSSProperties = {
   width: '100%',
@@ -379,8 +367,6 @@ export default function PhotoCapture() {
 
   useEffect(() => {
     let active = true;
-    const isMounted = () => active;
-
     fetch('/api/photo-submissions/public-token', {
       method: 'POST',
       credentials: 'same-origin',
@@ -495,12 +481,7 @@ export default function PhotoCapture() {
     }
   };
 
-  const handleJoinAnother = () => {
-    stopStream();
-    setError('');
-    setClipboardError('');
-    setState(token ? 'ready' : 'error');
-  };
+
 
   const heading: CSSProperties = {
     fontSize: 'clamp(22px, 5.5vw, 26px)',
