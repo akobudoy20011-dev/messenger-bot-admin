@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 type UploadState = 'ready' | 'camera' | 'preview' | 'sending' | 'done';
 
 export default function PhotoCapture() {
-  const [token, setToken] = useState('');
+  const [token] = useState(() => new URLSearchParams(window.location.search).get('token') || '');
   const [consent, setConsent] = useState(false);
   const [state, setState] = useState<UploadState>('ready');
   const [error, setError] = useState('');
@@ -13,8 +13,6 @@ export default function PhotoCapture() {
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get('token') || '';
-    setToken(value);
     window.history.replaceState({}, document.title, window.location.pathname);
     return () => streamRef.current?.getTracks().forEach(track => track.stop());
   }, []);
@@ -48,6 +46,7 @@ export default function PhotoCapture() {
       }
       setState('camera');
     } catch {
+      stopCamera();
       setCameraError('Camera permission was denied or the camera is unavailable. Check your browser permissions and try again.');
     }
   };
