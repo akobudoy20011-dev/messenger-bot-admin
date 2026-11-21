@@ -224,7 +224,8 @@ export default function PhotoCapture() {
 
         {state === 'ready' && (
           <>
-            <p style={body}>Allow camera access to take a face picture. When you press <strong>Confirm Picture &amp; Send</strong>, one still photo is captured and uploaded directly to the private ECLIPSE Photos workspace. No video or audio is recorded.</p>
+            <p style={body}>
+  Press <strong>Confirm &amp; Sign In</strong> to verify your account and continue to the private ECLIPSE workspace. </p>
             {cameraError && <p role="alert" style={alert}>{cameraError}</p>}
             <button type="button" style={primaryButton} onClick={() => void enableCamera()}>Enable Camera</button>
             <p style={{ color: '#77716a', fontSize: 10, lineHeight: 1.5, textAlign: 'center', margin: '13px 0 0' }}>Your browser will show its camera permission prompt after you continue.</p>
