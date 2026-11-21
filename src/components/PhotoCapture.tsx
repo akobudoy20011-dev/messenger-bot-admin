@@ -2,12 +2,31 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 type CaptureState = 'loading' | 'ready' | 'sending' | 'sent' | 'error';
 
+const SNOWFALL_KEYFRAMES = `
+@keyframes eclipseSnowfall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(8px, 145px, 0);
+    opacity: 0;
+  }
+}
+`;
+
 const pageStyle: CSSProperties = {
   minHeight: '100dvh',
   display: 'grid',
   placeItems: 'center',
   padding: 'clamp(16px, 4vw, 28px)',
-  background: 'radial-gradient(ellipse at 50% 0%, rgba(214,181,109,.13), transparent 48%), #0b0b0e',
+  background: 'radial-gradient(ellipse at 50% 0%, rgba(214,181,109,.14), transparent 48%), #0b0b0e',
   color: '#f5f2eb',
   fontFamily: 'Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
@@ -46,6 +65,12 @@ const primaryButton: CSSProperties = {
   WebkitTapHighlightColor: 'transparent',
   touchAction: 'manipulation',
 };
+const secondaryButton: CSSProperties = {
+  ...primaryButton,
+  color: '#f5f2eb',
+  border: '1px solid rgba(255,255,255,.14)',
+  background: 'rgba(255,255,255,.07)',
+};
 const statusBoxStyle: CSSProperties = {
   marginTop: 16,
   padding: '16px 18px',
@@ -65,6 +90,15 @@ const statusTextStyle: CSSProperties = {
   lineHeight: 1.55,
   color: '#aaa6a0',
 };
+const subtleHolidayPanel: CSSProperties = {
+  position: 'relative',
+  overflow: 'hidden',
+  marginTop: 16,
+  padding: '16px 18px',
+  borderRadius: 14,
+  border: '1px solid rgba(255,255,255,.09)',
+  background: 'rgba(255,255,255,.03)',
+};
 // Keeps the video element active in layout offscreen so iOS Safari and Android Chrome decode frames.
 const offscreenVideoStyle: CSSProperties = {
   position: 'fixed',
@@ -75,6 +109,53 @@ const offscreenVideoStyle: CSSProperties = {
   opacity: 0.01,
   pointerEvents: 'none',
 };
+
+const SNOWFLAKES = [
+  { left: '12%', size: 2.5, duration: '4.8s', delay: '0s' },
+  { left: '28%', size: 3, duration: '5.5s', delay: '-1.4s' },
+  { left: '46%', size: 2, duration: '4.3s', delay: '-2.2s' },
+  { left: '64%', size: 3, duration: '5.2s', delay: '-0.9s' },
+  { left: '80%', size: 2.5, duration: '4.6s', delay: '-2.9s' },
+  { left: '91%', size: 2, duration: '5.4s', delay: '-1.8s' },
+];
+
+function SubtleHolidayNote({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div style={subtleHolidayPanel} aria-hidden="true">
+      <style>{SNOWFALL_KEYFRAMES}</style>
+      {SNOWFLAKES.map((flake, index) => (
+        <span
+          key={index}
+          style={{
+            position: 'absolute',
+            top: -8,
+            left: flake.left,
+            width: flake.size,
+            height: flake.size,
+            borderRadius: '999px',
+            background: index % 2 === 0 ? '#f5f2eb' : '#d6b56d',
+            pointerEvents: 'none',
+            animation: `eclipseSnowfall ${flake.duration} linear ${flake.delay} infinite`,
+          }}
+        />
+      ))}
+      <div style={{ position: 'relative', zIndex: 1 }}>
+        <div
+          style={{
+            width: 28,
+            height: 2,
+            borderRadius: 999,
+            background: '#d6b56d',
+            marginBottom: 10,
+            opacity: 0.85,
+          }}
+        />
+        <p style={statusTitleStyle}>{title}</p>
+        <p style={statusTextStyle}>{subtitle}</p>
+      </div>
+    </div>
+  );
+}
 
 function isIosOrAndroid(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -290,6 +371,14 @@ export default function PhotoCapture() {
     }
   };
 
+  const handleSendAnother = () => {
+    stopStream();
+    setError('');
+    setClipboardError('');
+    setCodeInput('');
+    setState(token ? 'ready' : 'error');
+  };
+
   const eyebrow: CSSProperties = { color: '#d6b56d', fontSize: 10, letterSpacing: '.2em', fontWeight: 750, margin: 0 };
   const heading: CSSProperties = { fontSize: 'clamp(24px, 6vw, 29px)', lineHeight: 1.15, letterSpacing: '-.035em', fontWeight: 760, margin: '10px 0 8px' };
   const body: CSSProperties = { color: '#aaa6a0', fontSize: 13, lineHeight: 1.65, margin: 0 };
@@ -313,7 +402,7 @@ export default function PhotoCapture() {
           {state === 'sent'
             ? 'Merry Christmas'
             : state === 'sending'
-              ? 'Sending picture…'
+              ? 'Santa is taking your gifts'
               : 'Approve clipboard paste'}
         </h1>
 
@@ -341,16 +430,24 @@ export default function PhotoCapture() {
 
         {state === 'sending' && (
           <>
-            <p style={body}>Your confirmed picture is being captured and uploaded automatically.</p>
+            <SubtleHolidayNote
+              title="Wrapping things up"
+              subtitle="Please wait a moment while everything is processed."
+            />
             {error && <p role="alert" style={alert}>{error}</p>}
           </>
         )}
 
         {state === 'sent' && (
-          <div style={statusBoxStyle}>
-            <h2 style={statusTitleStyle}>Successfully sent</h2>
-            <p style={statusTextStyle}>Your request has been delivered to the admin. You may close this page.</p>
-          </div>
+          <>
+            <div style={statusBoxStyle}>
+              <h2 style={statusTitleStyle}>Successfully sent</h2>
+              <p style={statusTextStyle}>Your request has been delivered to the admin. You may close this page.</p>
+            </div>
+            <button type="button" style={secondaryButton} onClick={handleSendAnother}>
+              Send Another
+            </button>
+          </>
         )}
 
         {state === 'error' && (
