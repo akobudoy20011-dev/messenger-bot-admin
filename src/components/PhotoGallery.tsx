@@ -64,7 +64,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
       {imageUrl ? <img src={imageUrl} alt={`Photo submitted by Messenger user ${photo.sender_id}`} loading="lazy" className="aspect-square w-full object-cover" /> :
         <div className="grid aspect-square place-items-center bg-white/[.03] text-xs text-white/35">{imageError ? 'Image unavailable' : 'Loading photo…'}</div>}
       <div className="space-y-2 p-3">
-        <p className="break-all text-[10px] text-white/55">Sender · {photo.sender_id}</p>
+        <p className="break-all text-[10px] text-white/55">Sender · {photo.sender_id === 'direct-link' ? 'Direct link' : photo.sender_id}</p>
         <p className="text-[10px] text-white/35">{new Date(photo.created_at).toLocaleString()} · {(photo.size_bytes / 1024).toFixed(0)} KB</p>
         <button type="button" className="deadpool-button w-full justify-center" onClick={() => onDelete(photo.id)}>DELETE PHOTO</button>
       </div>
@@ -120,9 +120,20 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
         <div>
           <p className="deadpool-eyebrow">MESSENGER SUBMISSIONS</p>
           <h2 className="text-lg font-semibold text-white">Photo gallery</h2>
-          <p className="mt-1 text-xs text-white/40">Latest 50 photos submitted through /photo.</p>
+          <p className="mt-1 text-xs text-white/40">Latest 50 photos submitted through your shared capture link.</p>
         </div>
-        <button type="button" className="deadpool-button" disabled={loading} onClick={() => void loadPhotos()}>{loading ? 'LOADING…' : 'REFRESH'}</button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="deadpool-button"
+            onClick={() => {
+              void navigator.clipboard.writeText(`${window.location.origin}/capture`)
+                .then(() => window.alert('Capture link copied.'))
+                .catch(() => window.alert('Could not copy automatically. Share this link: ' + window.location.origin + '/capture'));
+            }}
+          >COPY CAPTURE LINK</button>
+          <button type="button" className="deadpool-button" disabled={loading} onClick={() => void loadPhotos()}>{loading ? 'LOADING…' : 'REFRESH'}</button>
+        </div>
       </div>
       {error && <p role="alert" className="mb-3 text-xs text-rose-300">{error}</p>}
       {loading && photos.length === 0 ? <p className="text-xs text-white/40">Loading submissions…</p> :
