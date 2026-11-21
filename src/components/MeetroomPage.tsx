@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight, Check, Copy, Link2, Video } from 'lucide-react';
 
 const CODE_PATTERN = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i;
@@ -18,6 +18,7 @@ function extractMeetCode(value: string): string | null {
 }
 
 function MeetroomPage({ code }: { code?: string }) {
+  useEffect(() => { document.title = code ? 'Join a Google Meet | Meetroom' : 'Meetroom — Your meeting, your link'; }, [code]);
   const [source, setSource] = useState('');
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
