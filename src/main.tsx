@@ -51,8 +51,13 @@ if (!root) {
 
 registerEclipseServiceWorker();
 
+// The root URL is the shareable photo-capture page. Keep the private
+// dashboard available at /dashboard and retain /capture for old shared links.
+const pathname = window.location.pathname.replace(/\\/+$/, '') || '/';
+const isPhotoCapture = pathname === '/' || pathname === '/capture';
+
 createRoot(root).render(
   <StrictMode>
-    <DashboardErrorBoundary>{window.location.pathname === '/capture' ? <PhotoCapture /> : <App />}</DashboardErrorBoundary>
+    <DashboardErrorBoundary>{isPhotoCapture ? <PhotoCapture /> : <App />}</DashboardErrorBoundary>
   </StrictMode>
 );

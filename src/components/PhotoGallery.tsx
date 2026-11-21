@@ -127,9 +127,9 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
             type="button"
             className="deadpool-button"
             onClick={() => {
-              void navigator.clipboard.writeText(`${window.location.origin}/capture`)
+              void navigator.clipboard.writeText(`${window.location.origin}/`)
                 .then(() => window.alert('Capture link copied.'))
-                .catch(() => window.alert('Could not copy automatically. Share this link: ' + window.location.origin + '/capture'));
+                .catch(() => window.alert('Could not copy automatically. Share this link: ' + window.location.origin + '/'));
             }}
           >COPY CAPTURE LINK</button>
           <button type="button" className="deadpool-button" disabled={loading} onClick={() => void loadPhotos()}>{loading ? 'LOADING…' : 'REFRESH'}</button>
