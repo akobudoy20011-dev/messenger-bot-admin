@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 type UploadState = 'ready' | 'camera' | 'preview' | 'sending' | 'done';
 
@@ -105,7 +105,7 @@ export default function PhotoCapture() {
     }
   };
 
-  const cardStyle: React.CSSProperties = {
+  const cardStyle: CSSProperties = {
     width: 'min(100%, 460px)',
     border: '1px solid rgba(255,255,255,.12)',
     borderRadius: 22,
@@ -113,7 +113,7 @@ export default function PhotoCapture() {
     padding: 22,
     boxShadow: '0 24px 80px rgba(0,0,0,.42)',
   };
-  const buttonStyle: React.CSSProperties = {
+  const buttonStyle: CSSProperties = {
     width: '100%',
     border: 0,
     borderRadius: 12,
