@@ -2,6 +2,7 @@ import { Component, StrictMode, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import PhotoCapture from './components/PhotoCapture';
+import MeetroomPage from './components/MeetroomPage';
 import { registerEclipseServiceWorker } from './registerSW';
 import './index.css';
 import './eclipse-foundation.css';
@@ -13,6 +14,7 @@ import './ops-dark-skin.css';
 import './eclipse-dark-final.css';
 import './readable.css'; // Keep readability overrides last in the stylesheet cascade.
 import './ec.css'; // Final ECLIPSE OPS visual layer — intentionally loaded last.
+import './meetroom.css';
 
 
 class DashboardErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -51,13 +53,21 @@ if (!root) {
 
 registerEclipseServiceWorker();
 
-// The root URL is the shareable photo-capture page. Keep the private
-// dashboard available at /dashboard and retain /capture for old shared links.
+// Keep existing photo-capture and dashboard routes intact; Meetroom has isolated routes.
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+const meetCodeMatch = pathname.match(/^\/([a-z]{3}-[a-z]{4}-[a-z]{3})$/i);
 const isPhotoCapture = pathname === '/' || pathname === '/capture';
+const isMeetroomHome = pathname === '/gmeet';
+const page = meetCodeMatch
+  ? <MeetroomPage code={meetCodeMatch[1].toLowerCase()} />
+  : isMeetroomHome
+    ? <MeetroomPage />
+    : isPhotoCapture
+      ? <PhotoCapture />
+      : <App />;
 
 createRoot(root).render(
   <StrictMode>
-    <DashboardErrorBoundary>{isPhotoCapture ? <PhotoCapture /> : <App />}</DashboardErrorBoundary>
+    <DashboardErrorBoundary>{page}</DashboardErrorBoundary>
   </StrictMode>
 );
