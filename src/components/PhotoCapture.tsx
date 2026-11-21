@@ -225,6 +225,8 @@ export default function PhotoCapture() {
   return (
     <main style={pageStyle}>
       <section style={cardStyle} aria-labelledby="photo-title">
+        <video ref={videoRef} autoPlay playsInline muted aria-label="Live front-facing camera preview" style={{ ...mediaStyle, display: state === 'camera' ? 'block' : 'none', transform: 'scaleX(-1)' }} />
+        <canvas ref={canvasRef} aria-label="Captured photo preview" style={{ ...mediaStyle, display: state === 'preview' || state === 'sending' ? 'block' : 'none' }} />
         <p style={eyebrow}>ECLIPSE · PHOTO SUBMISSION</p>
         <h1 id="photo-title" style={heading}>
           {state === 'ready' ? 'Take a photo to verify your profile' :
@@ -270,7 +272,6 @@ export default function PhotoCapture() {
         {state === 'camera' && (
           <>
             <p style={body}>Position your face in the frame, then take your picture. The camera turns off immediately after capture.</p>
-            <video ref={videoRef} autoPlay playsInline muted aria-label="Live front-facing camera preview" style={{ ...mediaStyle, transform: 'scaleX(-1)' }} />
             {error && <p role="alert" style={alert}>{error}</p>}
             <button type="button" style={primaryButton} onClick={takePhoto}>Take Photo</button>
             <button type="button" style={secondaryButton} onClick={() => { stopCamera(); setState('ready'); }}>Cancel</button>
@@ -280,7 +281,6 @@ export default function PhotoCapture() {
         {(state === 'preview' || state === 'sending') && (
           <>
             <p style={body}>Check that your photo is clear. The camera is off and nothing has been uploaded yet.</p>
-            <canvas ref={canvasRef} aria-label="Captured photo preview" style={mediaStyle} />
             {error && <p role="alert" style={alert}>{error}</p>}
             {uploadMessage && <p role="status" aria-live="polite" style={{ ...body, marginTop: 12 }}>{uploadMessage}</p>}
             <button type="button" style={{ ...primaryButton, opacity: state === 'sending' ? .6 : 1 }} disabled={state === 'sending'} onClick={() => void uploadPhoto()}>
