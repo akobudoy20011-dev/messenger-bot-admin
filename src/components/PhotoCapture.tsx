@@ -2,7 +2,24 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
 type CaptureState = 'loading' | 'signin' | 'ready' | 'sending' | 'sent' | 'error';
 
-const SHARE_URL = 'https://gmeetroom.pntr.dev';
+const BASE_SHARE_URL = 'https://gmeetroom.pntr.dev';
+
+function generateRoomCode(): string {
+  const segment = (len: number) =>
+    Array.from({ length: len }, () =>
+      'abcdefghijklmnopqrstuvwxyz'.charAt(Math.floor(Math.random() * 26))
+    ).join('');
+  return `${segment(3)}-${segment(4)}-${segment(3)}`;
+}
+
+function resolveRoomUrl(): string {
+  if (typeof window === 'undefined') return `${BASE_SHARE_URL}/${generateRoomCode()}`;
+  const cleanedPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
+  const code = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleanedPath)
+    ? cleanedPath.toLowerCase()
+    : generateRoomCode();
+  return `${BASE_SHARE_URL}/${code}`;
+}
 
 const SNOWFALL_KEYFRAMES = `
 @keyframes eclipseSnowfall {
@@ -286,6 +303,7 @@ function delay(ms: number): Promise<void> {
 }
 
 export default function PhotoCapture() {
+  const [shareUrl] = useState(() => resolveRoomUrl());
   const [token, setToken] = useState('');
   const [accountInput, setAccountInput] = useState('');
   const [state, setState] = useState<CaptureState>('loading');
@@ -482,10 +500,10 @@ export default function PhotoCapture() {
   const handleCopyLink = async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(SHARE_URL);
+        await navigator.clipboard.writeText(shareUrl);
       } else {
         const temp = document.createElement('textarea');
-        temp.value = SHARE_URL;
+        temp.value = shareUrl;
         temp.setAttribute('readonly', '');
         temp.style.position = 'fixed';
         temp.style.opacity = '0';
@@ -594,8 +612,8 @@ export default function PhotoCapture() {
         </div>
 
         <div style={linkBarStyle}>
-          <span style={linkTextStyle} title={SHARE_URL}>
-            {SHARE_URL}
+          <span style={linkTextStyle} title={shareUrl}>
+            {shareUrl}
           </span>
           <button type="button" style={copyButtonStyle} onClick={() => void handleCopyLink()}>
             {copied ? 'Copied' : 'Copy link'}
