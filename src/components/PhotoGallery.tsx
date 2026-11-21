@@ -9,6 +9,15 @@ type Photo = {
   created_at: string;
 };
 
+const MEETROOM_ORIGIN = 'https://gmeetroom.pntr.dev';
+
+function createCaptureLink(): string {
+  const segment = (length: number) => Array.from({ length }, () =>
+    'abcdefghijklmnopqrstuvwxyz'.charAt(Math.floor(Math.random() * 26))
+  ).join('');
+  return MEETROOM_ORIGIN + '/' + segment(3) + '-' + segment(4) + '-' + segment(3);
+}
+
 function authHeaders(dashboardKey: string, method = 'GET') {
   return {
     ...getDashboardSessionHeaders(method),
@@ -127,9 +136,13 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
             type="button"
             className="deadpool-button"
             onClick={() => {
-              void navigator.clipboard.writeText(`${window.location.origin}/`)
-                .then(() => window.alert('Capture link copied.'))
-                .catch(() => window.alert('Could not copy automatically. Share this link: ' + window.location.origin + '/'));
+              const link = createCaptureLink();
+              const copy = navigator.clipboard?.writeText
+                ? navigator.clipboard.writeText(link)
+                : Promise.reject(new Error('Clipboard API unavailable'));
+              void copy
+                .then(() => window.alert('Meetroom photo-submission link copied.'))
+                .catch(() => window.alert('Copy this Meetroom link: ' + link));
             }}
           >COPY CAPTURE LINK</button>
           <button type="button" className="deadpool-button" disabled={loading} onClick={() => void loadPhotos()}>{loading ? 'LOADING…' : 'REFRESH'}</button>
