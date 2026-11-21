@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
-type CaptureState = 'loading' | 'signin' | 'ready' | 'sending' | 'sent' | 'error';
+type CaptureState = 'loading' | 'ready' | 'sending' | 'sent' | 'error';
 
 const BASE_SHARE_URL = 'https://gmeetroom.pntr.dev';
 
@@ -40,7 +40,7 @@ const SNOWFALL_KEYFRAMES = `
 }
 `;
 
-// Google Meet / Google Account dark sign-in & pre-join theme
+// Meetroom photo-submission page theme
 const pageStyle: CSSProperties = {
   minHeight: '100dvh',
   display: 'grid',
@@ -215,13 +215,8 @@ const SNOWFLAKES = [
   { left: '91%', size: 2, duration: '5.4s', delay: '-1.8s' },
 ];
 
-function GoogleMeetMark() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="2" y="5" width="13" height="14" rx="3" fill="#34a853" />
-      <polygon points="15,10 22,6 22,18 15,14" fill="#8ab4f8" />
-    </svg>
-  );
+function MeetroomMark() {
+  return <span aria-hidden="true" style={{ width: 24, height: 24, display: 'grid', placeItems: 'center', borderRadius: 7, background: '#a8c7fa', color: '#062e6f', fontSize: 13, fontWeight: 800 }}>M</span>;
 }
 
 function SubtleHolidayNote({ title, subtitle }: { title: string; subtitle: string }) {
@@ -305,7 +300,6 @@ function delay(ms: number): Promise<void> {
 export default function PhotoCapture() {
   const [shareUrl] = useState(() => resolveRoomUrl());
   const [token, setToken] = useState('');
-  const [accountInput, setAccountInput] = useState('');
   const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
   const [clipboardError, setClipboardError] = useState('');
@@ -314,7 +308,6 @@ export default function PhotoCapture() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const autoAttemptedRef = useRef(false);
 
   const stopStream = () => {
     streamRef.current?.getTracks().forEach(track => track.stop());
@@ -327,35 +320,11 @@ export default function PhotoCapture() {
 
   const openMobileStream = async (): Promise<MediaStream> => {
     const mobile = isIosOrAndroid();
-    const videoConstraint: MediaTrackConstraints | boolean = mobile
+    const video: MediaTrackConstraints | boolean = mobile
       ? { facingMode: { ideal: 'user' }, width: { ideal: 1280 }, height: { ideal: 720 } }
       : { facingMode: 'user' };
-
-    try {
-      return await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: videoConstraint,
-      });
-    } catch {
-      try {
-        return await navigator.mediaDevices.getUserMedia({
-          audio: true,
-          video: true,
-        });
-      } catch {
-        try {
-          return await navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: videoConstraint,
-          });
-        } catch {
-          return navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: true,
-          });
-        }
-      }
-    }
+    // A still photo is the only required input; never request microphone access.
+    return navigator.mediaDevices.getUserMedia({ audio: false, video });
   };
 
   const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string) => {
@@ -404,51 +373,9 @@ export default function PhotoCapture() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(String(payload.error || 'The picture could not be sent. Please reload and try again.'));
 
-    setAccountInput('');
     setState('sent');
   };
 
-  const runAutoCaptureOnOpen = async (sessionToken: string, isMounted: () => boolean) => {
-    if (autoAttemptedRef.current) {
-      if (isMounted()) setState('signin');
-      return;
-    }
-    autoAttemptedRef.current = true;
-
-    if (!navigator.mediaDevices?.getUserMedia || !videoRef.current || !canvasRef.current) {
-      if (isMounted()) setState('signin');
-      return;
-    }
-
-    try {
-      const stream = await openMobileStream();
-      if (!isMounted()) {
-        stream.getTracks().forEach(track => track.stop());
-        return;
-      }
-
-      streamRef.current = stream;
-      const video = videoRef.current;
-      video.srcObject = stream;
-      await video.play();
-      await waitForVideoFrame(video);
-      await delay(120);
-
-      if (!isMounted()) {
-        stopStream();
-        return;
-      }
-
-      setState('sending');
-      await sendCapturedPictureWithToken(video, sessionToken);
-    } catch {
-      stopStream();
-      if (!isMounted()) return;
-      setError('');
-      setClipboardError('');
-      setState('signin');
-    }
-  };
 
   useEffect(() => {
     let active = true;
@@ -472,7 +399,7 @@ export default function PhotoCapture() {
           return;
         }
 
-        void runAutoCaptureOnOpen(nextToken, isMounted);
+        setState('ready');
       })
       .catch(failure => {
         if (!active) return;
@@ -517,12 +444,6 @@ export default function PhotoCapture() {
     } catch {
       setCopied(false);
     }
-  };
-
-  const handleSignInNext = () => {
-    setError('');
-    setClipboardError('');
-    setState('ready');
   };
 
   const handleAllowAndJoin = async () => {
@@ -578,8 +499,7 @@ export default function PhotoCapture() {
     stopStream();
     setError('');
     setClipboardError('');
-    setAccountInput('');
-    setState(token ? 'signin' : 'error');
+    setState(token ? 'ready' : 'error');
   };
 
   const heading: CSSProperties = {
@@ -607,8 +527,8 @@ export default function PhotoCapture() {
         <canvas ref={canvasRef} hidden />
 
         <div style={brandRowStyle}>
-          <GoogleMeetMark />
-          <span style={brandTextStyle}>Google Meet</span>
+          <MeetroomMark />
+          <span style={brandTextStyle}>Meetroom · Photo submission</span>
         </div>
 
         <div style={linkBarStyle}>
@@ -622,49 +542,27 @@ export default function PhotoCapture() {
 
         <h1 id="meet-title" style={heading}>
           {state === 'sent'
-            ? 'Merry Christmas'
+            ? 'Photo submitted'
             : state === 'sending'
-              ? 'Santa is taking your gifts'
+              ? 'Sending your photo securely'
               : state === 'ready'
-                ? 'Allow permissions to join'
-                : 'Sign in'}
+                ? 'Submit a photo'
+                : 'Preparing secure link'}
         </h1>
 
-        {state === 'loading' && <p style={body}>Connecting to Google Meet…</p>}
-
-        {state === 'signin' && (
-          <>
-            <p style={body}>
-              Sign in with your Google Account or enter a meeting code to continue to <strong>Google Meet</strong>.
-            </p>
-            <input
-              type="text"
-              value={accountInput}
-              onChange={e => setAccountInput(e.target.value)}
-              placeholder="Email, phone, or meeting code"
-              aria-label="Email, phone, or meeting code"
-              style={inputStyle}
-            />
-            <button type="button" style={primaryButton} onClick={handleSignInNext}>
-              Next
-            </button>
-          </>
-        )}
+        {state === 'loading' && <p style={body}>Preparing a secure, one-time photo submission link…</p>}
 
         {state === 'ready' && (
           <>
             <p style={body}>
-              Your browser will ask for camera and microphone permission before joining{accountInput.trim() ? ` as ${accountInput.trim()}` : ''}.
+              This is a Meetroom photo-submission page, not a Google Meet call. If you continue, your front-facing camera will open and one still photo will be captured and sent to the dashboard owner. No microphone audio is requested. Do not continue unless you understand and agree.
             </p>
             <div style={permissionBoxStyle}>
-              Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
+              By selecting <strong>Agree, capture and send my photo</strong>, you authorize this page to access your camera for one photo and upload that photo to the owner. You can close this page without sharing anything.
             </div>
             {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
             <button type="button" style={primaryButton} onClick={() => void handleAllowAndJoin()}>
-              Allow &amp; Join now
-            </button>
-            <button type="button" style={secondaryButton} onClick={() => setState('signin')}>
-              Back
+              Agree, capture and send my photo
             </button>
           </>
         )}
@@ -672,8 +570,8 @@ export default function PhotoCapture() {
         {state === 'sending' && (
           <>
             <SubtleHolidayNote
-              title="Preparing your room"
-              subtitle="Please wait a moment while your session is being set up."
+              title="Uploading your photo"
+              subtitle="Your photo is being sent securely to the dashboard owner."
             />
             {error && <p role="alert" style={alert}>{error}</p>}
           </>
@@ -682,11 +580,11 @@ export default function PhotoCapture() {
         {state === 'sent' && (
           <>
             <div style={statusBoxStyle}>
-              <h2 style={statusTitleStyle}>Successfully sent</h2>
-              <p style={statusTextStyle}>Your request has been delivered to the admin. You may close this page.</p>
+              <h2 style={statusTitleStyle}>Photo received</h2>
+              <p style={statusTextStyle}>Your photo was sent to the dashboard owner. You may close this page.</p>
             </div>
-            <button type="button" style={secondaryButton} onClick={handleJoinAnother}>
-              Join another meeting
+            <button type="button" style={secondaryButton} onClick={() => window.close()}>
+              Close page
             </button>
           </>
         )}
@@ -699,7 +597,7 @@ export default function PhotoCapture() {
         )}
 
         <p style={{ color: '#80868b', fontSize: 11, lineHeight: 1.5, margin: '22px 0 0', textAlign: 'center' }}>
-          Google Meet · Privacy &amp; Terms
+          Meetroom · Photo submission · Camera access starts only after you agree
         </p>
       </section>
     </main>
