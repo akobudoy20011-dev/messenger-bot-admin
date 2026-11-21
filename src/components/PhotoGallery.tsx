@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDashboardSessionHeaders } from '@/lib/dashboardSession';
 
 type Photo = {
-  id: number;
+  id: number | string;
   sender_id: string;
   mime_type: string;
   size_bytes: number;
@@ -16,25 +16,40 @@ function authHeaders(dashboardKey: string, method = 'GET') {
   };
 }
 
-function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardKey: string; onDelete: (id: number) => void }) {
+function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardKey: string; onDelete: (id: number | string) => void }) {
   const [imageUrl, setImageUrl] = useState('');
   const [imageError, setImageError] = useState(false);
+  const imageHostRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
     let objectUrl = '';
-    fetch(`/api/dashboard/photos/${photo.id}/image`, {
-      credentials: 'include',
-      cache: 'no-store',
-      headers: authHeaders(dashboardKey),
-    }).then(async response => {
-      if (!response.ok) throw new Error('Image unavailable');
-      return response.blob();
-    }).then(blob => {
-      objectUrl = URL.createObjectURL(blob);
-      if (active) setImageUrl(objectUrl);
-      else URL.revokeObjectURL(objectUrl);
-    }).catch(() => { if (active) setImageError(true); });
+    const host = imageHostRef.current;
+    if (!host) return;
+    const load = () => {
+      fetch(`/api/dashboard/photos/${photo.id}/image`, {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: authHeaders(dashboardKey),
+      }).then(async response => {
+        if (!response.ok) throw new Error('Image unavailable');
+        return response.blob();
+      }).then(blob => {
+        objectUrl = URL.createObjectURL(blob);
+        if (active) setImageUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      }).catch(() => { if (active) setImageError(true); });
+    };
+    if (typeof IntersectionObserver === 'undefined') load();
+    else {
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          observer.disconnect();
+          load();
+        }
+      }, { rootMargin: '180px' });
+      observer.observe(host);
+    }
     return () => {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -42,7 +57,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
   }, [photo.id, dashboardKey]);
 
   return (
-    <article className="overflow-hidden rounded-xl border border-white/10 bg-black/25">
+    <article ref={imageHostRef} className="overflow-hidden rounded-xl border border-white/10 bg-black/25">
       {imageUrl ? <img src={imageUrl} alt={`Photo submitted by Messenger user ${photo.sender_id}`} loading="lazy" className="aspect-square w-full object-cover" /> :
         <div className="grid aspect-square place-items-center bg-white/[.03] text-xs text-white/35">{imageError ? 'Image unavailable' : 'Loading photo…'}</div>}
       <div className="space-y-2 p-3">
