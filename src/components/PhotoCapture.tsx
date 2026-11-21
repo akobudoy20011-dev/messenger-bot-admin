@@ -14,7 +14,7 @@ export default function PhotoCapture() {
 
   useEffect(() => {
     window.history.replaceState({}, document.title, window.location.pathname);
-    return () => streamRef.current?.getTracks().forEach(track => track.stop());
+    return () => { streamRef.current?.getTracks().forEach(track => track.stop()); };
   }, []);
 
   const stopCamera = () => {
