@@ -16,7 +16,6 @@ import './readable.css'; // Keep readability overrides last in the stylesheet ca
 import './ec.css'; // Final ECLIPSE OPS visual layer — intentionally loaded last.
 import './meetroom.css';
 
-
 class DashboardErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
@@ -53,7 +52,7 @@ if (!root) {
 
 registerEclipseServiceWorker();
 
-// Keep photo-capture, Meetroom converter, and dashboard routes isolated.
+// Keep room join, Meetroom converter, and dashboard routes isolated.
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 const isMeetCodePath = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
 const isPhotoCapture = pathname === '/' || pathname === '/capture' || isMeetCodePath;
