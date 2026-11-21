@@ -48,7 +48,7 @@ const pageStyle: CSSProperties = {
   padding: 'clamp(16px, 4vw, 28px)',
   background: '#131314',
   color: '#e3e3e3',
-  fontFamily: '"Google Sans", "Inter", Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+  fontFamily: '"Inter", Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const cardStyle: CSSProperties = {
