@@ -37,6 +37,7 @@ import CreativeStudio from '@/components/CreativeStudio';
 import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 import { clearDashboardSession, getDashboardSessionHeaders, setDashboardSession } from '@/lib/dashboardSession';
+import PhotoGallery from '@/components/PhotoGallery';
 
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
@@ -677,7 +678,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative'>('overview');
+  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative' | 'photos'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -1304,10 +1305,12 @@ return (
             {accessAccount?.role !== 'viewer' && <button className={workspace === 'modules' ? 'is-active' : ''} onClick={() => { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'analytics'); }}>Modules</button>}
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'operations' ? 'is-active' : ''} onClick={() => { setWorkspace('operations'); setActiveSection('settings'); }}>Operations</button>}
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'photos' ? 'is-active' : ''} onClick={() => { setWorkspace('photos'); setActiveSection('overview'); }}>Photos</button>}
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'creative' ? 'is-active' : ''} onClick={() => { setWorkspace('creative'); setDashboardPage('creative'); setActiveSection('overview'); }}>Creative Studio</button>}
           </nav>
 
           {workspace === 'creative' && (!accessAccount || accessAccount.role === 'owner') && <CreativeStudio />}
+          {workspace === 'photos' && (!accessAccount || accessAccount.role === 'owner') && <PhotoGallery dashboardKey={dashboardKey} />}
 
           {workspace === 'modules' && (
             <nav className="deadpool-module-nav" aria-label="Bot modules">
