@@ -65,9 +65,12 @@ export default function PhotoCapture() {
     // Keep the signed token in memory, not in the visible browser address bar.
     window.history.replaceState({}, document.title, window.location.pathname);
     const stopOnHide = () => {
-      streamRef.current?.getTracks().forEach(track => track.stop());
+      if (!streamRef.current) return;
+      streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
       if (videoRef.current) videoRef.current.srcObject = null;
+      setState(current => current === 'camera' ? 'ready' : current);
+      setCameraError('Camera was paused because the page became inactive. Continue when you’re ready to try again.');
     };
     window.addEventListener('pagehide', stopOnHide);
     document.addEventListener('visibilitychange', stopOnHide);
@@ -258,7 +261,7 @@ export default function PhotoCapture() {
               <div role="alert" style={{ ...alert, padding: 13, borderRadius: 12, background: 'rgba(255,180,171,.06)', border: '1px solid rgba(255,180,171,.16)' }}>
                 {cameraError}
                 {cameraDenied && <p style={{ ...body, marginTop: 8, fontSize: 12 }}>On iPhone, check Settings → Safari → Camera, or open the website settings from Safari’s address bar. In other browsers, open this site’s permissions and set Camera to Allow.</p>}
-                <button type="button" style={secondaryButton} onClick={() => { setCameraError(''); setCameraDenied(false); }}>Try Again</button>
+                <button type="button" style={secondaryButton} onClick={() => void enableCamera()}>Try Again</button>
               </div>
             )}
             {error && <p role="alert" style={alert}>{error}</p>}
