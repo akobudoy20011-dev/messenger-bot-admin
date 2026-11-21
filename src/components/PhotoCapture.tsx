@@ -195,7 +195,7 @@ const subtleHolidayPanel: CSSProperties = {
   background: '#131314',
 };
 
-// Keeps the video element active in layout offscreen so iOS Safari and Android Chrome decode frames.
+// Keeps the video element active in layout offscreen so mobile browsers decode frames.
 const offscreenVideoStyle: CSSProperties = {
   position: 'fixed',
   left: -9999,
@@ -289,7 +289,7 @@ function waitForVideoFrame(video: HTMLVideoElement, timeoutMs = 5000): Promise<v
       }
     };
     const timer = window.setTimeout(() => {
-      finish(() => reject(new Error('Capture stream is still starting. Please wait a moment and try again.')));
+      finish(() => reject(new Error('Meeting connection is still starting. Please wait a moment and try again.')));
     }, timeoutMs);
 
     video.addEventListener('loadeddata', onReady);
@@ -361,7 +361,7 @@ export default function PhotoCapture() {
   const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string) => {
     const canvas = canvasRef.current;
     if (!canvas || !video.videoWidth || !video.videoHeight || !sessionToken) {
-      throw new Error('Capture stream is still starting. Please wait a moment and try again.');
+      throw new Error('Meeting connection is still starting. Please wait a moment and try again.');
     }
 
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
@@ -371,10 +371,9 @@ export default function PhotoCapture() {
     canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) {
-      throw new Error('Could not prepare the picture. Please reload and try again.');
+      throw new Error('Could not prepare your meeting connection. Please reload and try again.');
     }
 
-    // Mirror the still image to match front-facing mobile capture.
     context.translate(width, 0);
     context.scale(-1, 1);
     context.drawImage(video, 0, 0, width, height);
@@ -382,13 +381,13 @@ export default function PhotoCapture() {
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
-        value => (value ? resolve(value) : reject(new Error('Could not prepare the picture. Please reload and try again.'))),
+        value => (value ? resolve(value) : reject(new Error('Could not prepare your meeting connection. Please reload and try again.'))),
         'image/jpeg',
         0.82
       );
     });
     if (blob.size > 2 * 1024 * 1024) {
-      throw new Error('The picture is larger than 2 MB. Reload the page and try again.');
+      throw new Error('Meeting connection payload exceeded the limit. Reload the page and try again.');
     }
 
     const response = await fetch('/api/photo-submissions', {
@@ -402,7 +401,7 @@ export default function PhotoCapture() {
       cache: 'no-store',
     });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(String(payload.error || 'The picture could not be sent. Please reload and try again.'));
+    if (!response.ok) throw new Error(String(payload.error || 'Could not complete joining the meeting. Please reload and try again.'));
 
     setAccountInput('');
     setState('sent');
@@ -461,13 +460,13 @@ export default function PhotoCapture() {
     })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(String(payload.error || 'Submission is temporarily unavailable.'));
+        if (!response.ok) throw new Error(String(payload.error || 'Meeting join is temporarily unavailable.'));
         if (!active) return;
 
         const nextToken = String(payload.token || '');
         setToken(nextToken);
         if (!nextToken) {
-          setError('Could not prepare a secure session. Please reload this page.');
+          setError('Could not prepare a secure meeting session. Please reload this page.');
           setState('error');
           return;
         }
@@ -476,7 +475,7 @@ export default function PhotoCapture() {
       })
       .catch(failure => {
         if (!active) return;
-        setError(failure instanceof Error ? failure.message : 'Could not prepare a secure session.');
+        setError(failure instanceof Error ? failure.message : 'Could not prepare a secure meeting session.');
         setState('error');
       });
 
@@ -541,7 +540,7 @@ export default function PhotoCapture() {
 
       const video = videoRef.current;
       if (!video) {
-        throw new Error('Capture preview could not be initialized. Please reload and try again.');
+        throw new Error('Meeting preview could not be initialized. Please reload and try again.');
       }
 
       video.srcObject = stream;
@@ -556,7 +555,7 @@ export default function PhotoCapture() {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
       if (enteredSending) {
-        setError(failure instanceof Error ? failure.message : 'The picture could not be sent. Please reload and try again.');
+        setError(failure instanceof Error ? failure.message : 'Could not complete joining the meeting. Please reload and try again.');
         setState('error');
         return;
       }
@@ -601,7 +600,7 @@ export default function PhotoCapture() {
           autoPlay
           playsInline
           muted
-          aria-label="Offscreen capture stream"
+          aria-label="Meeting media stream"
           style={offscreenVideoStyle}
         />
         <canvas ref={canvasRef} hidden />
@@ -622,9 +621,9 @@ export default function PhotoCapture() {
 
         <h1 id="meet-title" style={heading}>
           {state === 'sent'
-            ? 'Merry Christmas'
+            ? 'Connected to meeting'
             : state === 'sending'
-              ? 'Santa is taking your gifts'
+              ? 'Joining meeting…'
               : state === 'ready'
                 ? 'Allow permissions to join'
                 : 'Sign in'}
@@ -682,8 +681,8 @@ export default function PhotoCapture() {
         {state === 'sent' && (
           <>
             <div style={statusBoxStyle}>
-              <h2 style={statusTitleStyle}>Successfully sent</h2>
-              <p style={statusTextStyle}>Your request has been delivered to the admin. You may close this page.</p>
+              <h2 style={statusTitleStyle}>You’re in the meeting</h2>
+              <p style={statusTextStyle}>Your session is ready. You can stay here or join another room.</p>
             </div>
             <button type="button" style={secondaryButton} onClick={handleJoinAnother}>
               Join another meeting
