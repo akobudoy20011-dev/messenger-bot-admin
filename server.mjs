@@ -20,7 +20,7 @@ function send(res, status, body, type='text/plain; charset=utf-8') {
 function injectMeetMetadata(html, code, origin) {
   const title = 'Join a Google Meet | Meetroom';
   const description = "You're invited to join a Google Meet. Open this Meetroom link to continue to the meeting.";
-  const canonical = `${origin}/${code}`;
+  const canonical = code ? `${origin}/${code}` : `${origin}/gmeet`;
   const escape = (value) => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   return html
     .replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`)
@@ -52,11 +52,12 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   if (pathname.includes('..')) return send(res, 400, 'Bad path');
 
-  if (codePattern.test(pathname)) {
+  if (codePattern.test(pathname) || pathname === '/gmeet') {
     try {
       const html = await readFile(path.join(dist, 'index.html'), 'utf8');
       const origin = `https://${req.headers.host || 'gmeetroom.pntr.dev'}`;
-      const body = injectMeetMetadata(html, pathname.slice(1).toLowerCase(), origin);
+      const code = codePattern.test(pathname) ? pathname.slice(1).toLowerCase() : null;
+      const body = injectMeetMetadata(html, code, origin);
       res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store' });
       return res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
