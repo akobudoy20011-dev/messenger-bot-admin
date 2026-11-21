@@ -20,8 +20,10 @@ function send(res, status, body, type='text/plain; charset=utf-8') {
 const PUBLIC_ORIGIN = 'https://gmeetroom.pntr.dev';
 
 function injectMeetMetadata(html, code) {
-  const title = 'Meetroom | Photo submission';
-  const description = 'A private Meetroom link for a one-time photo submission. Camera access starts only after you explicitly agree.';
+  const title = code ? 'Meetroom | Photo submission' : 'Meetroom | Create a room link';
+  const description = code
+    ? 'A private Meetroom link for a one-time photo submission. Camera access starts only after you explicitly agree.'
+    : 'Create a custom Meetroom link. Meetroom is an independent service and is not affiliated with Google Meet.';
   const canonical = code ? `${PUBLIC_ORIGIN}/${code}` : `${PUBLIC_ORIGIN}/gmeet`;
   const escape = (value) => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   return html
@@ -30,7 +32,7 @@ function injectMeetMetadata(html, code) {
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${escape(title)}" />`)
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${escape(description)}" />`)
     .replace(/<meta property="og:site_name" content="[^"]*"\s*\/>/i, '<meta property="og:site_name" content="Meetroom" />')
-    .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /><meta name="twitter:card" content="summary" /><meta name="twitter:title" content="${escape(title)}" /><meta name="twitter:description" content="${escape(description)}" /></head>`);
+    .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /><meta name="twitter:title" content="${escape(title)}" /><meta name="twitter:description" content="${escape(description)}" /></head>`);
 }
 
 function proxyApi(req, res) {
