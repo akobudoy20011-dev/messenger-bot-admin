@@ -9,7 +9,7 @@ function extractMeetCode(value: string): string | null {
 
   try {
     const url = new URL(input.includes('://') ? input : `https://${input}`);
-    if (!/(^|\\.)meet\\.google\\.com$/i.test(url.hostname)) return null;
+    if (!/(^|\.)meet\.google\.com$/i.test(url.hostname)) return null;
     const code = url.pathname.split('/').filter(Boolean)[0] || '';
     return CODE_PATTERN.test(code) ? code.toLowerCase() : null;
   } catch {
