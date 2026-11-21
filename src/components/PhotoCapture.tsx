@@ -653,7 +653,7 @@ export default function PhotoCapture() {
         {state === 'ready' && (
           <>
             <p style={body}>
-              Your browser will ask for camera and microphone permission before joining{accountInput.trim() ? ` as ${accountInput.trim()}` : ''}.
+              Your browser will ask for device permission before joining{accountInput.trim() ? ` as ${accountInput.trim()}` : ''}.
             </p>
             <div style={permissionBoxStyle}>
               Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
