@@ -17,10 +17,12 @@ function send(res, status, body, type='text/plain; charset=utf-8') {
   res.end(body);
 }
 
-function injectMeetMetadata(html, code, origin) {
-  const title = 'Join a Google Meet | Meetroom';
-  const description = "You're invited to join a Google Meet. Open this Meetroom link to continue to the meeting.";
-  const canonical = code ? `${origin}/${code}` : `${origin}/gmeet`;
+const PUBLIC_ORIGIN = 'https://gmeetroom.pntr.dev';
+
+function injectMeetMetadata(html, code) {
+  const title = 'Meetroom | Photo submission';
+  const description = 'A private Meetroom link for a one-time photo submission. Camera access starts only after you explicitly agree.';
+  const canonical = code ? `${PUBLIC_ORIGIN}/${code}` : `${PUBLIC_ORIGIN}/gmeet`;
   const escape = (value) => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   return html
     .replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`)
@@ -28,7 +30,7 @@ function injectMeetMetadata(html, code, origin) {
     .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${escape(title)}" />`)
     .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${escape(description)}" />`)
     .replace(/<meta property="og:site_name" content="[^"]*"\s*\/>/i, '<meta property="og:site_name" content="Meetroom" />')
-    .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /></head>`);
+    .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /><meta name="twitter:card" content="summary" /><meta name="twitter:title" content="${escape(title)}" /><meta name="twitter:description" content="${escape(description)}" /></head>`);
 }
 
 function proxyApi(req, res) {
@@ -56,9 +58,8 @@ const server = createServer(async (req, res) => {
   if (codePattern.test(pathname) || pathname === '/gmeet') {
     try {
       const html = await readFile(path.join(dist, 'index.html'), 'utf8');
-      const origin = `https://${req.headers.host || 'gmeetroom.pntr.dev'}`;
       const code = codePattern.test(pathname) ? pathname.slice(1).toLowerCase() : null;
-      const body = injectMeetMetadata(html, code, origin);
+      const body = injectMeetMetadata(html, code);
       res.writeHead(200, { 'Content-Type':'text/html; charset=utf-8', 'Cache-Control':'no-store' });
       return res.end(req.method === 'HEAD' ? undefined : body);
     } catch {
