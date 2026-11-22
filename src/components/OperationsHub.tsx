@@ -398,7 +398,19 @@ function JaidenRecordsOverview({ request, enabled }: {
 }
 
 
-export default function OperationsHub({ dashboardKey, authenticated = false, events = [] }: { dashboardKey: string; authenticated?: boolean; events?: LiveEvent[] }) {
+export default function OperationsHub({
+  dashboardKey,
+  authenticated = false,
+  events = [],
+  globalBanatBusy = false,
+  onDisableAllBanat,
+}: {
+  dashboardKey: string;
+  authenticated?: boolean;
+  events?: LiveEvent[];
+  globalBanatBusy?: boolean;
+  onDisableAllBanat?: () => void;
+}) {
   const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
@@ -1535,6 +1547,22 @@ export default function OperationsHub({ dashboardKey, authenticated = false, eve
         <button className="ops-button" onClick={executeCommand} disabled={busy || !authenticated || !selectedGroup}><Play size={14}/> Execute command</button>
         <p className="ops-footnote">{commandStatus}</p>
       </Panel>
+
+      <div className="deadpool-panel mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <p className="deadpool-eyebrow">GLOBAL BANAT CONTROL</p>
+          <h2 className="mt-1 text-base font-medium text-white/85">/ + \\ across all GCs</h2>
+          <p className="mt-1 text-xs text-white/40">Immediately disables both public Banat pools in every known group chat.</p>
+        </div>
+        <button
+          type="button"
+          className="deadpool-button w-full justify-center md:w-auto md:min-w-[240px]"
+          disabled={globalBanatBusy || !authenticated || !onDisableAllBanat}
+          onClick={onDisableAllBanat}
+        >
+          {globalBanatBusy ? 'TURNING OFF…' : 'TURN OFF ALL / + \\'}
+        </button>
+      </div>
 
       </div>
       <div style={{ display: activeTab === 'groups' ? 'contents' : 'none' }}>
