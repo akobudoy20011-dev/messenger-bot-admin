@@ -4,6 +4,7 @@ import { getDashboardSessionHeaders } from '@/lib/dashboardSession';
 type Photo = {
   id: number | string;
   sender_id: string;
+  sender_name: string | null;
   mime_type: string;
   size_bytes: number;
   created_at: string;
@@ -68,7 +69,7 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
       {imageUrl ? <img src={imageUrl} alt={`Photo submitted by Messenger user ${photo.sender_id}`} loading="lazy" className="aspect-square w-full object-cover" /> :
         <div className="grid aspect-square place-items-center bg-white/[.03] text-xs text-white/35">{imageError ? 'Image unavailable' : 'Loading photo…'}</div>}
       <div className="space-y-2 p-3">
-        <p className="break-all text-[10px] text-white/55">Sender · {photo.sender_id === 'direct-link' ? 'Direct link' : photo.sender_id}</p>
+        <p className="break-words text-[10px] text-white/55">Sender · {photo.sender_name || (photo.sender_id === 'direct-link' ? 'Direct link' : photo.sender_id)}</p>
         <p className="text-[10px] text-white/35">{new Date(photo.created_at).toLocaleString()} · {(photo.size_bytes / 1024).toFixed(0)} KB</p>
         {(photo.location_address || (photo.latitude != null && photo.longitude != null)) && (
           <div className="space-y-0.5 text-[10px] text-white/45">
