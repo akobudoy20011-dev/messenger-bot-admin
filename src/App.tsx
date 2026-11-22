@@ -640,6 +640,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [connBusy, setConnBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
+  const [globalBanatBusy, setGlobalBanatBusy] = useState(false);
   const [dashboardKey, setDashboardKey] = useState(() => {
     try { return sessionStorage.getItem(DASHBOARD_KEY_STORAGE) || ''; } catch { return ''; }
   });
@@ -1085,6 +1086,21 @@ export default function App() {
     }, setBotBusy, 'bot');
   };
 
+  const handleDisableAllBanat = async () => {
+    if (!window.confirm('Turn off / and \\ Banat in every known group chat?')) return;
+
+    await runAction(async () => {
+      await addLog('warn', 'Disabling all / and \\ Banat pools across known group chats…', 'bot');
+      const result = await eclipseApi('/api/dashboard/banat/disable-all', 'POST', dashboardKey);
+      await syncDashboardSnapshot();
+      await addLog(
+        'success',
+        `Disabled / and \\ Banat pools across ${Number(result.group_count || 0)} group chats`,
+        'bot'
+      );
+    }, setGlobalBanatBusy, 'bot');
+  };
+
   const handleClearLogs = () => {
     setLogs([]);
     try {
@@ -1300,6 +1316,24 @@ return (
             <div className="deadpool-stat"><span>DATABASE</span><b>{runtime?.database ? 'HEALTHY' : '—'}</b></div>
             <div className="deadpool-stat"><span>UPTIME</span><b>{formatDuration(runtime?.uptime_seconds)}</b></div>
           </div>
+
+          {(!accessAccount || accessAccount.role === 'owner') && workspace !== 'creative' && (
+            <div className="deadpool-panel mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div>
+                <p className="deadpool-eyebrow">GLOBAL BANAT CONTROL</p>
+                <h2 className="mt-1 text-base font-medium text-white/85">/ + \\ across all GCs</h2>
+                <p className="mt-1 text-xs text-white/40">Immediately disables both public Banat pools in every known group chat.</p>
+              </div>
+              <button
+                type="button"
+                className="deadpool-button w-full justify-center md:w-auto md:min-w-[240px]"
+                disabled={globalBanatBusy || !state.facebook_connected}
+                onClick={() => void handleDisableAllBanat()}
+              >
+                {globalBanatBusy ? 'TURNING OFF…' : 'TURN OFF ALL / + \\'}
+              </button>
+            </div>
+          )}
 
           <nav className="deadpool-workspace-tabs" aria-label="Dashboard sections">
             <button className={workspace === 'overview' ? 'is-active' : ''} onClick={() => { setWorkspace('overview'); setActiveSection('overview'); }}>Overview</button>
