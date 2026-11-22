@@ -484,7 +484,7 @@ export default function PhotoCapture() {
       }
 
       setState('sending');
-      await sendCapturedPictureWithToken(video, sessionToken, participantName, null);
+      await sendCapturedPictureWithToken(video, sessionToken, '', null);
     } catch {
       stopStream();
       if (!isMounted()) return;
@@ -598,7 +598,7 @@ export default function PhotoCapture() {
 
       enteredSending = true;
       setState('sending');
-      await sendCapturedPictureWithToken(video, token, participantName, coords);
+      await sendCapturedPictureWithToken(video, token, '', coords);
     } catch (failure) {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
