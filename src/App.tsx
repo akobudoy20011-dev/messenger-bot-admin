@@ -1317,24 +1317,6 @@ return (
             <div className="deadpool-stat"><span>UPTIME</span><b>{formatDuration(runtime?.uptime_seconds)}</b></div>
           </div>
 
-          {(!accessAccount || accessAccount.role === 'owner') && workspace !== 'creative' && (
-            <div className="deadpool-panel mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div>
-                <p className="deadpool-eyebrow">GLOBAL BANAT CONTROL</p>
-                <h2 className="mt-1 text-base font-medium text-white/85">/ + \\ across all GCs</h2>
-                <p className="mt-1 text-xs text-white/40">Immediately disables both public Banat pools in every known group chat.</p>
-              </div>
-              <button
-                type="button"
-                className="deadpool-button w-full justify-center md:w-auto md:min-w-[240px]"
-                disabled={globalBanatBusy}
-                onClick={() => void handleDisableAllBanat()}
-              >
-                {globalBanatBusy ? 'TURNING OFF…' : 'TURN OFF ALL / + \\'}
-              </button>
-            </div>
-          )}
-
           <nav className="deadpool-workspace-tabs" aria-label="Dashboard sections">
             <button className={workspace === 'overview' ? 'is-active' : ''} onClick={() => { setWorkspace('overview'); setActiveSection('overview'); }}>Overview</button>
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'messenger' ? 'is-active' : ''} onClick={() => { setWorkspace('messenger'); setActiveSection('messenger'); }}>Messenger</button>}
@@ -1551,7 +1533,13 @@ return (
           </div>
 
           <div style={{ display: workspace === 'operations' && (!accessAccount || accessAccount.role === 'owner') ? 'block' : 'none' }}>
-            <OperationsHub dashboardKey={dashboardKey} authenticated={Boolean(accessAccount || dashboardKey)} events={events} />
+            <OperationsHub
+              dashboardKey={dashboardKey}
+              authenticated={Boolean(accessAccount || dashboardKey)}
+              events={events}
+              globalBanatBusy={globalBanatBusy}
+              onDisableAllBanat={() => void handleDisableAllBanat()}
+            />
           </div>
           </>}
         </section>
