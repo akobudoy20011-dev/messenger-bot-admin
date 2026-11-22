@@ -7,6 +7,10 @@ type Photo = {
   mime_type: string;
   size_bytes: number;
   created_at: string;
+  latitude: number | null;
+  longitude: number | null;
+  geo_accuracy_meters: number | null;
+  location_address: string | null;
 };
 
 function authHeaders(dashboardKey: string, method = 'GET') {
@@ -66,6 +70,12 @@ function PhotoCard({ photo, dashboardKey, onDelete }: { photo: Photo; dashboardK
       <div className="space-y-2 p-3">
         <p className="break-all text-[10px] text-white/55">Sender · {photo.sender_id === 'direct-link' ? 'Direct link' : photo.sender_id}</p>
         <p className="text-[10px] text-white/35">{new Date(photo.created_at).toLocaleString()} · {(photo.size_bytes / 1024).toFixed(0)} KB</p>
+        {(photo.location_address || (photo.latitude != null && photo.longitude != null)) && (
+          <div className="space-y-0.5 text-[10px] text-white/45">
+            <p className="break-words text-white/55">📍 {photo.location_address || `${photo.latitude?.toFixed(5)}, ${photo.longitude?.toFixed(5)}`}</p>
+            {photo.geo_accuracy_meters != null && <p>Accuracy · ±{photo.geo_accuracy_meters} m</p>}
+          </div>
+        )}
         <button type="button" className="deadpool-button w-full justify-center" onClick={() => onDelete(photo.id)}>DELETE PHOTO</button>
       </div>
     </article>
