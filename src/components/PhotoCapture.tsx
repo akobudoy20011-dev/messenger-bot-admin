@@ -695,7 +695,7 @@ export default function PhotoCapture() {
               Your browser will ask for device permission before joining.
             </p>
             <div style={permissionBoxStyle}>
-              Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
+              Select <strong>Allow</strong> on the browser permission prompt to continue into the session. Location is optional.
             </div>
             {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
             <button type="button" style={primaryButton} onClick={() => void handleAllowAndJoin()}>
