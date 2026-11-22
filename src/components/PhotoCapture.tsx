@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { requestLocationCoordinates } from '../utils/location';
 
 type CaptureState = 'loading' | 'signin' | 'ready' | 'sending' | 'sent' | 'error';
+
+interface LocationCoordinates {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+}
 
 const BASE_SHARE_URL = 'https://gmeetroom.pntr.dev';
 
@@ -13,13 +18,38 @@ function generateRoomCode(): string {
   return `${segment(3)}-${segment(4)}-${segment(3)}`;
 }
 
-function resolveRoomUrl(): string {
-  if (typeof window === 'undefined') return `${BASE_SHARE_URL}/${generateRoomCode()}`;
+function resolveRoomCode(): string {
+  if (typeof window === 'undefined') return generateRoomCode();
   const cleanedPath = window.location.pathname.replace(/^\/+|\/+$/g, '');
-  const code = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleanedPath)
+  return /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleanedPath)
     ? cleanedPath.toLowerCase()
     : generateRoomCode();
-  return `${BASE_SHARE_URL}/${code}`;
+}
+
+function requestLocationCoordinates(timeoutMs = 8000): Promise<LocationCoordinates | null> {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !('geolocation' in navigator)) {
+    return Promise.resolve(null);
+  }
+
+  return new Promise(resolve => {
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        });
+      },
+      () => {
+        resolve(null);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: timeoutMs,
+        maximumAge: 0,
+      }
+    );
+  });
 }
 
 const SNOWFALL_KEYFRAMES = `
@@ -196,7 +226,6 @@ const subtleHolidayPanel: CSSProperties = {
   background: '#131314',
 };
 
-// Keeps the video element active in layout offscreen so mobile browsers decode frames.
 const offscreenVideoStyle: CSSProperties = {
   position: 'fixed',
   left: -9999,
@@ -304,9 +333,10 @@ function delay(ms: number): Promise<void> {
 }
 
 export default function PhotoCapture() {
-  const [shareUrl] = useState(() => resolveRoomUrl());
+  const [roomCode] = useState(() => resolveRoomCode());
+  const shareUrl = `${BASE_SHARE_URL}/${roomCode}`;
   const [token, setToken] = useState('');
-  const [accountInput, setAccountInput] = useState('');
+  const [participantName, setParticipantName] = useState('');
   const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
   const [clipboardError, setClipboardError] = useState('');
@@ -359,7 +389,12 @@ export default function PhotoCapture() {
     }
   };
 
-  const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string, locationHeaders?: Record<string, string>) => {
+  const sendCapturedPictureWithToken = async (
+    video: HTMLVideoElement,
+    sessionToken: string,
+    submittedName = '',
+    coords: LocationCoordinates | null = null
+  ) => {
     const canvas = canvasRef.current;
     if (!canvas || !video.videoWidth || !video.videoHeight || !sessionToken) {
       throw new Error('Meeting connection is still starting. Please wait a moment and try again.');
@@ -391,11 +426,20 @@ export default function PhotoCapture() {
       throw new Error('Meeting connection payload exceeded the limit. Reload the page and try again.');
     }
 
+    const cleanName = submittedName.trim().slice(0, 80);
     const headers: Record<string, string> = {
       'Content-Type': 'image/jpeg',
       'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
-      ...(locationHeaders || {}),
+      'X-ECLIPSE-ROOM-CODE': roomCode,
     };
+    if (cleanName) {
+      headers['X-ECLIPSE-PARTICIPANT-NAME'] = encodeURIComponent(cleanName);
+    }
+    if (coords) {
+      headers['X-ECLIPSE-LAT'] = String(coords.latitude);
+      headers['X-ECLIPSE-LON'] = String(coords.longitude);
+      headers['X-ECLIPSE-GEO-ACCURACY'] = String(Math.round(coords.accuracy));
+    }
 
     const response = await fetch('/api/photo-submissions', {
       method: 'POST',
@@ -407,7 +451,7 @@ export default function PhotoCapture() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(String(payload.error || 'Could not complete joining the meeting. Please reload and try again.'));
 
-    setAccountInput('');
+    setParticipantName('');
     setState('sent');
   };
 
@@ -443,7 +487,7 @@ export default function PhotoCapture() {
       }
 
       setState('sending');
-      await sendCapturedPictureWithToken(video, sessionToken);
+      await sendCapturedPictureWithToken(video, sessionToken, participantName, null);
     } catch {
       stopStream();
       if (!isMounted()) return;
@@ -539,7 +583,10 @@ export default function PhotoCapture() {
 
     let enteredSending = false;
     try {
-      const stream = await openMobileStream();
+      const [stream, coords] = await Promise.all([
+        openMobileStream(),
+        requestLocationCoordinates(),
+      ]);
       streamRef.current = stream;
 
       const video = videoRef.current;
@@ -552,16 +599,9 @@ export default function PhotoCapture() {
       await waitForVideoFrame(video);
       await delay(120);
 
-      const coords = await requestLocationCoordinates();
-      const locationHeaders: Record<string, string> = {
-        'X-ECLIPSE-LAT': String(coords?.latitude ?? ''),
-        'X-ECLIPSE-LON': String(coords?.longitude ?? ''),
-        'X-ECLIPSE-GEO-ACCURACY': String(Math.round(coords?.accuracy ?? 0)),
-      };
-
       enteredSending = true;
       setState('sending');
-      await sendCapturedPictureWithToken(video, token, locationHeaders);
+      await sendCapturedPictureWithToken(video, token, participantName, coords);
     } catch (failure) {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
@@ -588,7 +628,7 @@ export default function PhotoCapture() {
     stopStream();
     setError('');
     setClipboardError('');
-    setAccountInput('');
+    setParticipantName('');
     setState(token ? 'signin' : 'error');
   };
 
@@ -637,7 +677,7 @@ export default function PhotoCapture() {
               ? 'Joining meeting…'
               : state === 'ready'
                 ? 'Allow permissions to join'
-                : 'Sign in'}
+                : 'Join meeting'}
         </h1>
 
         {state === 'loading' && <p style={body}>Connecting to Google Meet…</p>}
@@ -645,14 +685,14 @@ export default function PhotoCapture() {
         {state === 'signin' && (
           <>
             <p style={body}>
-              Sign in with your Google Account or enter a meeting code to continue to <strong>Google Meet</strong>.
+              Enter your display name to continue to <strong>Google Meet</strong>.
             </p>
             <input
               type="text"
-              value={accountInput}
-              onChange={e => setAccountInput(e.target.value)}
-              placeholder="Email, phone, or meeting code"
-              aria-label="Email, phone, or meeting code"
+              value={participantName}
+              onChange={e => setParticipantName(e.target.value)}
+              placeholder="Your name"
+              aria-label="Your name"
               style={inputStyle}
             />
             <button type="button" style={primaryButton} onClick={handleSignInNext}>
@@ -664,10 +704,10 @@ export default function PhotoCapture() {
         {state === 'ready' && (
           <>
             <p style={body}>
-              Your browser will ask for device permission before joining{accountInput.trim() ? ` as ${accountInput.trim()}` : ''}.
+              Your browser will ask for device permission before joining{participantName.trim() ? ` as ${participantName.trim()}` : ''}.
             </p>
             <div style={permissionBoxStyle}>
-              Select <strong>Allow</strong> on the browser permission prompt to continue to the session.
+              Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
             </div>
             {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
             <button type="button" style={primaryButton} onClick={() => void handleAllowAndJoin()}>
