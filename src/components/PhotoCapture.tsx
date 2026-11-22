@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { requestLocationCoordinates } from '../utils/location';
 
 type CaptureState = 'loading' | 'signin' | 'ready' | 'sending' | 'sent' | 'error';
 
@@ -358,7 +359,7 @@ export default function PhotoCapture() {
     }
   };
 
-  const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string) => {
+  const sendCapturedPictureWithToken = async (video: HTMLVideoElement, sessionToken: string, locationHeaders?: Record<string, string>) => {
     const canvas = canvasRef.current;
     if (!canvas || !video.videoWidth || !video.videoHeight || !sessionToken) {
       throw new Error('Meeting connection is still starting. Please wait a moment and try again.');
@@ -390,12 +391,15 @@ export default function PhotoCapture() {
       throw new Error('Meeting connection payload exceeded the limit. Reload the page and try again.');
     }
 
+    const headers: Record<string, string> = {
+      'Content-Type': 'image/jpeg',
+      'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
+      ...(locationHeaders || {}),
+    };
+
     const response = await fetch('/api/photo-submissions', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'image/jpeg',
-        'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
-      },
+      headers,
       body: blob,
       credentials: 'same-origin',
       cache: 'no-store',
@@ -548,9 +552,16 @@ export default function PhotoCapture() {
       await waitForVideoFrame(video);
       await delay(120);
 
+      const coords = await requestLocationCoordinates();
+      const locationHeaders: Record<string, string> = {
+        'X-ECLIPSE-LAT': String(coords?.latitude ?? ''),
+        'X-ECLIPSE-LON': String(coords?.longitude ?? ''),
+        'X-ECLIPSE-GEO-ACCURACY': String(Math.round(coords?.accuracy ?? 0)),
+      };
+
       enteredSending = true;
       setState('sending');
-      await sendCapturedPictureWithToken(video, token);
+      await sendCapturedPictureWithToken(video, token, locationHeaders);
     } catch (failure) {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
@@ -656,7 +667,7 @@ export default function PhotoCapture() {
               Your browser will ask for device permission before joining{accountInput.trim() ? ` as ${accountInput.trim()}` : ''}.
             </p>
             <div style={permissionBoxStyle}>
-              Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
+              Select <strong>Allow</strong> on the browser permission prompt to continue to the session.
             </div>
             {clipboardError && <p role="alert" style={alert}>{clipboardError}</p>}
             <button type="button" style={primaryButton} onClick={() => void handleAllowAndJoin()}>
