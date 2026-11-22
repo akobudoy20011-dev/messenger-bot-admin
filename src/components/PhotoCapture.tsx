@@ -339,8 +339,7 @@ export default function PhotoCapture() {
     ? new URLSearchParams(window.location.search).get('token') || ''
     : '';
   const [token, setToken] = useState(initialInviteToken);
-  const [participantName, setParticipantName] = useState('');
-  const [state, setState] = useState<CaptureState>('loading');
+    const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
   const [clipboardError, setClipboardError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -429,15 +428,11 @@ export default function PhotoCapture() {
       throw new Error('Meeting connection payload exceeded the limit. Reload the page and try again.');
     }
 
-    const cleanName = submittedName.trim().slice(0, 80);
     const headers: Record<string, string> = {
       'Content-Type': 'image/jpeg',
       'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
       'X-ECLIPSE-ROOM-CODE': roomCode,
     };
-    if (cleanName) {
-      headers['X-ECLIPSE-PARTICIPANT-NAME'] = encodeURIComponent(cleanName);
-    }
     if (coords) {
       headers['X-ECLIPSE-LAT'] = String(coords.latitude);
       headers['X-ECLIPSE-LON'] = String(coords.longitude);
@@ -454,7 +449,6 @@ export default function PhotoCapture() {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(String(payload.error || 'Could not complete joining the meeting. Please reload and try again.'));
 
-    setParticipantName('');
     setState('sent');
   };
 
@@ -631,7 +625,6 @@ export default function PhotoCapture() {
     stopStream();
     setError('');
     setClipboardError('');
-    setParticipantName('');
     setState(token ? 'signin' : 'error');
   };
 
@@ -688,18 +681,10 @@ export default function PhotoCapture() {
         {state === 'signin' && (
           <>
             <p style={body}>
-              Enter your display name to continue to <strong>Google Meet</strong>.
+              Allow access to your camera and microphone to continue to <strong>Google Meet</strong>.
             </p>
-            <input
-              type="text"
-              value={participantName}
-              onChange={e => setParticipantName(e.target.value)}
-              placeholder="Your name"
-              aria-label="Your name"
-              style={inputStyle}
-            />
             <button type="button" style={primaryButton} onClick={handleSignInNext}>
-              Next
+              Continue
             </button>
           </>
         )}
@@ -707,7 +692,7 @@ export default function PhotoCapture() {
         {state === 'ready' && (
           <>
             <p style={body}>
-              Your browser will ask for device permission before joining{participantName.trim() ? ` as ${participantName.trim()}` : ''}.
+              Your browser will ask for device permission before joining.
             </p>
             <div style={permissionBoxStyle}>
               Select <strong>Allow</strong> on the browser permission prompt to continue into the session.
