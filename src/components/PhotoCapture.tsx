@@ -335,7 +335,10 @@ function delay(ms: number): Promise<void> {
 export default function PhotoCapture() {
   const [roomCode] = useState(() => resolveRoomCode());
   const shareUrl = `${BASE_SHARE_URL}/${roomCode}`;
-  const [token, setToken] = useState('');
+  const initialInviteToken = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('token') || ''
+    : '';
+  const [token, setToken] = useState(initialInviteToken);
   const [participantName, setParticipantName] = useState('');
   const [state, setState] = useState<CaptureState>('loading');
   const [error, setError] = useState('');
@@ -511,7 +514,7 @@ export default function PhotoCapture() {
         if (!response.ok) throw new Error(String(payload.error || 'Meeting join is temporarily unavailable.'));
         if (!active) return;
 
-        const nextToken = String(payload.token || '');
+        const nextToken = initialInviteToken || String(payload.token || '');
         setToken(nextToken);
         if (!nextToken) {
           setError('Could not prepare a secure meeting session. Please reload this page.');
