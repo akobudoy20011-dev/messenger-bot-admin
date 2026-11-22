@@ -1327,7 +1327,7 @@ return (
               <button
                 type="button"
                 className="deadpool-button w-full justify-center md:w-auto md:min-w-[240px]"
-                disabled={globalBanatBusy || !state.facebook_connected}
+                disabled={globalBanatBusy}
                 onClick={() => void handleDisableAllBanat()}
               >
                 {globalBanatBusy ? 'TURNING OFF…' : 'TURN OFF ALL / + \\'}
