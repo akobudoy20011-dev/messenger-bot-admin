@@ -137,9 +137,15 @@ export default function PhotoGallery({ dashboardKey }: { dashboardKey: string })
             type="button"
             className="deadpool-button"
             onClick={() => {
-              void navigator.clipboard.writeText(`${window.location.origin}/`)
+              const segment = (len: number) =>
+                Array.from({ length: len }, () =>
+                  'abcdefghijklmnopqrstuvwxyz'.charAt(Math.floor(Math.random() * 26))
+                ).join('');
+              const roomCode = `${segment(3)}-${segment(4)}-${segment(3)}`;
+              const captureUrl = `https://gmeetroom.pntr.dev/${roomCode}`;
+              void navigator.clipboard.writeText(captureUrl)
                 .then(() => window.alert('Capture link copied.'))
-                .catch(() => window.alert('Could not copy automatically. Share this link: ' + window.location.origin + '/'));
+                .catch(() => window.alert('Could not copy automatically. Share this link: ' + captureUrl));
             }}
           >COPY CAPTURE LINK</button>
           <button type="button" className="deadpool-button" disabled={loading} onClick={() => void loadPhotos()}>{loading ? 'LOADING…' : 'REFRESH'}</button>
