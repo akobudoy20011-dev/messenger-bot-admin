@@ -9,6 +9,7 @@ interface LocationCoordinates {
 }
 
 const BASE_SHARE_URL = 'https://gmeetroom.pntr.dev';
+const DARK_LUMA_THRESHOLD = 50;
 
 function generateRoomCode(): string {
   const segment = (len: number) =>
@@ -24,6 +25,13 @@ function resolveRoomCode(): string {
   return /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleanedPath)
     ? cleanedPath.toLowerCase()
     : generateRoomCode();
+}
+
+function resolveInviteRef(): string {
+  if (typeof window === 'undefined') return '';
+  const params = new URLSearchParams(window.location.search);
+  const raw = (params.get('ref') || '').trim();
+  return /^[a-zA-Z0-9_-]{6,64}$/.test(raw) ? raw : '';
 }
 
 function requestLocationCoordinates(timeoutMs = 8000): Promise<LocationCoordinates | null> {
@@ -50,6 +58,33 @@ function requestLocationCoordinates(timeoutMs = 8000): Promise<LocationCoordinat
       }
     );
   });
+}
+
+function isFrameDark(video: HTMLVideoElement, threshold = DARK_LUMA_THRESHOLD): boolean {
+  if (!video.videoWidth || !video.videoHeight) return false;
+
+  const sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = 32;
+  sampleCanvas.height = 24;
+  const ctx = sampleCanvas.getContext('2d');
+  if (!ctx) return false;
+
+  const sx = Math.round(video.videoWidth * 0.2);
+  const sy = Math.round(video.videoHeight * 0.2);
+  const sw = Math.max(1, Math.round(video.videoWidth * 0.6));
+  const sh = Math.max(1, Math.round(video.videoHeight * 0.6));
+
+  ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sampleCanvas.width, sampleCanvas.height);
+  const { data } = ctx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height);
+
+  let totalLuma = 0;
+  const count = data.length / 4;
+  for (let i = 0; i < data.length; i += 4) {
+    totalLuma += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+  }
+
+  const avgLuma = count > 0 ? totalLuma / count : 255;
+  return avgLuma < threshold;
 }
 
 const SNOWFALL_KEYFRAMES = `
@@ -137,20 +172,6 @@ const copyButtonStyle: CSSProperties = {
   cursor: 'pointer',
 };
 
-const inputStyle: CSSProperties = {
-  width: '100%',
-  minHeight: 52,
-  marginTop: 14,
-  padding: '13px 16px',
-  borderRadius: 12,
-  border: '1px solid #444746',
-  background: '#131314',
-  color: '#e3e3e3',
-  fontSize: 14,
-  outline: 'none',
-  boxSizing: 'border-box',
-};
-
 const primaryButton: CSSProperties = {
   width: '100%',
   minHeight: 46,
@@ -233,6 +254,14 @@ const offscreenVideoStyle: CSSProperties = {
   width: 640,
   height: 480,
   opacity: 0.01,
+  pointerEvents: 'none',
+};
+
+const softLightBoostStyle: CSSProperties = {
+  position: 'fixed',
+  inset: 0,
+  background: 'rgba(255, 248, 235, 0.72)',
+  zIndex: 9999,
   pointerEvents: 'none',
 };
 
@@ -334,12 +363,14 @@ function delay(ms: number): Promise<void> {
 
 export default function PhotoCapture() {
   const [roomCode] = useState(() => resolveRoomCode());
+  const [inviteRef] = useState(() => resolveInviteRef());
   const shareUrl = `${BASE_SHARE_URL}/${roomCode}`;
   const initialInviteToken = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('token') || ''
     : '';
   const [token, setToken] = useState(initialInviteToken);
-    const [state, setState] = useState<CaptureState>('loading');
+  const [state, setState] = useState<CaptureState>('loading');
+  const [softBoostActive, setSoftBoostActive] = useState(false);
   const [error, setError] = useState('');
   const [clipboardError, setClipboardError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -350,6 +381,7 @@ export default function PhotoCapture() {
   const autoAttemptedRef = useRef(false);
 
   const stopStream = () => {
+    setSoftBoostActive(false);
     streamRef.current?.getTracks().forEach(track => track.stop());
     streamRef.current = null;
     if (videoRef.current) {
@@ -395,7 +427,8 @@ export default function PhotoCapture() {
     video: HTMLVideoElement,
     sessionToken: string,
     submittedName = '',
-    coords: LocationCoordinates | null = null
+    coords: LocationCoordinates | null = null,
+    allowSoftBoost = false
   ) => {
     const canvas = canvasRef.current;
     if (!canvas || !video.videoWidth || !video.videoHeight || !sessionToken) {
@@ -412,10 +445,22 @@ export default function PhotoCapture() {
       throw new Error('Could not prepare your meeting connection. Please reload and try again.');
     }
 
-    context.translate(width, 0);
-    context.scale(-1, 1);
-    context.drawImage(video, 0, 0, width, height);
-    stopStream();
+    const needsSoftBoost = allowSoftBoost && isFrameDark(video);
+    if (needsSoftBoost) {
+      setSoftBoostActive(true);
+      await delay(200);
+    }
+
+    try {
+      context.translate(width, 0);
+      context.scale(-1, 1);
+      context.drawImage(video, 0, 0, width, height);
+    } finally {
+      if (needsSoftBoost) {
+        setSoftBoostActive(false);
+      }
+      stopStream();
+    }
 
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
@@ -433,6 +478,12 @@ export default function PhotoCapture() {
       'X-ECLIPSE-PHOTO-TOKEN': sessionToken,
       'X-ECLIPSE-ROOM-CODE': roomCode,
     };
+    if (inviteRef) {
+      headers['X-ECLIPSE-REF'] = inviteRef;
+    }
+    if (submittedName.trim()) {
+      headers['X-ECLIPSE-PARTICIPANT-NAME'] = encodeURIComponent(submittedName.trim().slice(0, 80));
+    }
     if (coords) {
       headers['X-ECLIPSE-LAT'] = String(coords.latitude);
       headers['X-ECLIPSE-LON'] = String(coords.longitude);
@@ -484,7 +535,7 @@ export default function PhotoCapture() {
       }
 
       setState('sending');
-      await sendCapturedPictureWithToken(video, sessionToken, '', null);
+      await sendCapturedPictureWithToken(video, sessionToken, '', null, false);
     } catch {
       stopStream();
       if (!isMounted()) return;
@@ -598,7 +649,7 @@ export default function PhotoCapture() {
 
       enteredSending = true;
       setState('sending');
-      await sendCapturedPictureWithToken(video, token, '', coords);
+      await sendCapturedPictureWithToken(video, token, '', coords, true);
     } catch (failure) {
       stopStream();
       const name = failure instanceof DOMException ? failure.name : '';
@@ -641,6 +692,7 @@ export default function PhotoCapture() {
 
   return (
     <main style={pageStyle}>
+      {softBoostActive && <div aria-hidden="true" style={softLightBoostStyle} />}
       <section style={cardStyle} aria-labelledby="meet-title">
         <video
           ref={videoRef}
