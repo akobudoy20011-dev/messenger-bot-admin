@@ -1,0 +1,96 @@
+/* Dashboard theme presets. Kept separate from feature and operational styles. */
+.ec-dashboard[data-theme="gold"] {
+  --ec-theme-accent: #d6ad62;
+  --ec-theme-accent-soft: rgba(214,173,98,.13);
+  --ec-theme-accent-border: rgba(214,173,98,.32);
+  --ec-theme-accent-text: #f4dfb6;
+}
+.ec-dashboard[data-theme="violet"] {
+  --ec-theme-accent: #b6a1df;
+  --ec-theme-accent-soft: rgba(182,161,223,.13);
+  --ec-theme-accent-border: rgba(182,161,223,.30);
+  --ec-theme-accent-text: #e8def8;
+}
+.ec-dashboard[data-theme="crimson"] {
+  --ec-theme-accent: #c75a6a;
+  --ec-theme-accent-soft: rgba(199,90,106,.13);
+  --ec-theme-accent-border: rgba(199,90,106,.30);
+  --ec-theme-accent-text: #f4dfe2;
+}
+.ec-dashboard[data-theme="custom"] {
+  --ec-theme-accent-soft: color-mix(in srgb, var(--ec-theme-accent) 14%, transparent);
+  --ec-theme-accent-border: color-mix(in srgb, var(--ec-theme-accent) 34%, transparent);
+  --ec-theme-accent-text: color-mix(in srgb, var(--ec-theme-accent) 34%, white);
+}
+.ec-dashboard[data-theme] .ec-brand-mark {
+  color: var(--ec-theme-accent-text);
+  border-color: var(--ec-theme-accent-border);
+  background: var(--ec-theme-accent-soft);
+}
+.ec-dashboard[data-theme] .ec-nav button.is-active,
+.ec-dashboard[data-theme] .ec-mobile-nav button.is-active,
+.ec-dashboard[data-theme] .deadpool-module-nav-grid button.is-active {
+  color: var(--ec-theme-accent-text) !important;
+  border-color: var(--ec-theme-accent-border) !important;
+  background: var(--ec-theme-accent-soft) !important;
+}
+.ec-dashboard[data-theme] .ec-eyebrow,
+.ec-dashboard[data-theme] .ops-panel-head > div p,
+.ec-dashboard[data-theme] .ops-panel-head > svg,
+.ec-dashboard[data-theme] .deadpool-panel-head span,
+.ec-dashboard[data-theme] .deadpool-connection-title span {
+  color: var(--ec-theme-accent) !important;
+}
+.ec-dashboard[data-theme] .ops-button,
+.ec-dashboard[data-theme] .ops-tab.is-active {
+  color: var(--ec-theme-accent-text) !important;
+  border-color: var(--ec-theme-accent-border) !important;
+  background: var(--ec-theme-accent-soft) !important;
+}
+.ec-dashboard[data-theme] .ops-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ec-theme-accent) 21%, transparent) !important;
+}
+.ec-dashboard[data-theme] .spotify-mini-eq i {
+  background: var(--ec-theme-accent);
+}
+.ec-dashboard[data-theme] .spotify-mini-ring {
+  background: conic-gradient(var(--ec-theme-accent) var(--spotify-progress),rgba(255,255,255,.11) var(--spotify-progress));
+}
+.ec-dashboard .ec-theme-control { position:relative; display:flex; align-items:center; }
+.ec-dashboard .ec-theme-trigger {
+  width:38px; height:38px; display:grid; place-items:center;
+  border:1px solid var(--ec-border); border-radius:10px;
+  color:var(--ec-muted); background:var(--ec-panel); cursor:pointer;
+}
+.ec-dashboard .ec-theme-trigger:hover,
+.ec-dashboard .ec-theme-trigger[aria-expanded="true"] {
+  color:var(--ec-theme-accent); border-color:var(--ec-theme-accent-border);
+  background:var(--ec-theme-accent-soft);
+}
+.ec-dashboard .ec-theme-popover {
+  position:absolute; z-index:80; top:calc(100% + 10px); right:0;
+  width:min(280px,calc(100vw - 28px)); padding:14px;
+  border:1px solid var(--ec-border); border-radius:15px;
+  background:rgba(15,16,21,.98); box-shadow:0 20px 55px rgba(0,0,0,.5);
+  backdrop-filter:blur(20px);
+}
+.ec-dashboard .ec-theme-options { display:grid; gap:7px; }
+.ec-dashboard .ec-theme-option {
+  width:100%; display:flex; align-items:center; gap:10px; padding:9px 10px;
+  border:1px solid var(--ec-border); border-radius:10px; background:rgba(255,255,255,.025);
+  color:var(--ec-text); text-align:left; font-size:11px; cursor:pointer;
+}
+.ec-dashboard .ec-theme-option[aria-pressed="true"] {
+  border-color:var(--ec-theme-accent-border); background:var(--ec-theme-accent-soft);
+  color:var(--ec-theme-accent-text);
+}
+.ec-dashboard .ec-theme-swatch { width:13px; height:13px; flex:0 0 13px; border-radius:50%; }
+.ec-dashboard .ec-theme-custom { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; padding-top:12px; border-top:1px solid var(--ec-border); color:var(--ec-muted); font-size:10px; }
+.ec-dashboard .ec-theme-custom input { width:34px; height:28px; padding:2px; border:1px solid var(--ec-border); border-radius:7px; background:transparent; cursor:pointer; }
+@media (max-width:850px) {
+  .ec-dashboard .ec-theme-trigger { width:36px; height:36px; }
+  .ec-dashboard .ec-theme-popover { right:-46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-dashboard .ec-theme-trigger,.ec-dashboard .ec-theme-option { transition:none; }
+}
