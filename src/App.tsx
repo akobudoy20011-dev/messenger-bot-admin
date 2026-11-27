@@ -299,25 +299,47 @@ function runtimeRecord(value: Record<string, unknown> | null | undefined) {
   return value || {};
 }
 
+type HealthTelemetry = {
+  lastSuccessAt: number | null;
+  latencyMs: number | null;
+  consecutiveFailures: number;
+  lastError: string | null;
+};
+
 function ModuleDataSurface({
   section,
   snapshot,
   runtime,
+  events,
+  healthTelemetry,
 }: {
   section: GalaxyNodeId;
   snapshot: DashboardSnapshot | null;
   runtime: DashboardRuntime | null;
+  events: DashboardEvent[];
+  healthTelemetry: HealthTelemetry;
 }) {
   if (section === 'health') {
     const rss = runtime?.memory?.rss;
     const heapUsed = runtime?.memory?.heapUsed;
     const heapTotal = runtime?.memory?.heapTotal;
+    const heapPercent = typeof heapUsed === 'number' && typeof heapTotal === 'number' && heapTotal > 0
+      ? Math.round((heapUsed / heapTotal) * 100)
+      : null;
+    const lastSuccess = healthTelemetry.lastSuccessAt
+      ? new Date(healthTelemetry.lastSuccessAt).toLocaleTimeString()
+      : 'Not yet checked';
+    const healthState = healthTelemetry.consecutiveFailures > 0 || runtime?.database === false
+      ? 'DEGRADED'
+      : healthTelemetry.lastSuccessAt
+        ? 'RESPONDING'
+        : 'WAITING';
     const metrics: Array<[string, string, string]> = [
       ['Database', runtime?.database === true ? 'Healthy' : runtime?.database === false ? 'Unavailable' : 'Checking', runtime?.database === true ? 'Connection check passed' : runtime?.database === false ? 'Latest check failed' : 'No result reported'],
       ['Process uptime', formatDuration(runtime?.uptime_seconds), 'Current process lifetime'],
       ['Node.js', runtime?.node_version || '—', 'Runtime version'],
       ['Resident memory', formatBytes(rss), 'RSS'],
-      ['Heap used', formatBytes(heapUsed), 'V8 heap in use'],
+      ['Heap used', formatBytes(heapUsed), heapPercent === null ? 'V8 heap in use' : `V8 heap · ${heapPercent}% of allocated capacity`],
       ['Heap capacity', formatBytes(heapTotal), 'Allocated V8 heap'],
     ];
     return (
@@ -328,8 +350,8 @@ function ModuleDataSurface({
             <p className="mt-1 text-sm text-white/80">Bot health snapshot</p>
             <p className="mt-1 text-[10px] text-white/40">Values come from the bot's health endpoint. A missing value is shown as unavailable, not guessed.</p>
           </div>
-          <span className={runtime?.database === true ? 'ops-health-pill is-good' : runtime?.database === false ? 'ops-health-pill is-bad' : 'ops-health-pill is-pending'}>
-            {runtime?.database === true ? 'DATABASE HEALTHY' : runtime?.database === false ? 'DATABASE CHECK FAILED' : 'HEALTH CHECK PENDING'}
+          <span className={(healthTelemetry.consecutiveFailures > 0 || runtime?.database === false) ? 'ops-health-pill is-bad' : healthTelemetry.lastSuccessAt ? 'ops-health-pill is-good' : 'ops-health-pill is-pending'}>
+            {healthState}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3">
@@ -340,6 +362,51 @@ function ModuleDataSurface({
               <p className="mt-1 text-[10px] leading-relaxed text-white/35">{detail}</p>
             </div>
           ))}
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {[
+            ['Health API latency', healthTelemetry.latencyMs === null ? '—' : `${healthTelemetry.latencyMs} ms`],
+            ['Last successful check', lastSuccess],
+            ['Consecutive failures', String(healthTelemetry.consecutiveFailures)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5">
+              <p className="text-[9px] uppercase tracking-[.13em] text-white/35">{label}</p>
+              <p className="mt-1 text-xs font-semibold text-white/75">{value}</p>
+            </div>
+          ))}
+        </div>
+        {healthTelemetry.lastError && (
+          <div className="mt-3 rounded-xl border border-rose-400/20 bg-rose-400/[.06] px-3 py-2.5" role="status">
+            <p className="text-[9px] font-bold uppercase tracking-[.14em] text-rose-300">Latest health check error</p>
+            <p className="mt-1 break-words text-[10px] leading-5 text-rose-100/65">{healthTelemetry.lastError}</p>
+          </div>
+        )}
+        <div className="mt-5 border-t border-white/10 pt-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[9px] uppercase tracking-[.18em] text-white/35">incident timeline</p>
+              <p className="mt-1 text-xs text-white/70">Latest recorded runtime events</p>
+            </div>
+            <span className="text-[9px] text-white/30">{events.length} loaded</span>
+          </div>
+          {events.length ? (
+            <div className="space-y-2">
+              {events.slice(0, 8).map(event => (
+                <article key={event.id} className="flex gap-3 rounded-lg border border-white/5 bg-white/[.02] px-3 py-2.5">
+                  <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300/70" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[9px] font-semibold uppercase tracking-[.12em] text-white/40">{event.type}</span>
+                      <time className="text-[9px] text-white/25" dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time>
+                    </div>
+                    <p className="mt-1 break-words text-[10px] leading-5 text-white/65">{event.message}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-white/5 bg-white/[.02] px-3 py-4 text-center text-[10px] text-white/30">No runtime events have been recorded yet.</p>
+          )}
         </div>
       </div>
     );
@@ -671,6 +738,12 @@ export default function App() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
   const [runtime, setRuntime] = useState<DashboardRuntime | null>(null);
+  const [healthTelemetry, setHealthTelemetry] = useState<HealthTelemetry>({
+    lastSuccessAt: null,
+    latencyMs: null,
+    consecutiveFailures: 0,
+    lastError: null,
+  });
   const [events, setEvents] = useState<DashboardEvent[]>([]);
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [inspector, setInspector] = useState<DashboardUserInspector | null>(null);
@@ -896,9 +969,29 @@ export default function App() {
       return null;
     }
 
+    const healthStartedAt = performance.now();
+    const healthRequest = eclipseApi('/api/dashboard/health', 'GET', dashboardKey)
+      .then((result) => {
+        setHealthTelemetry(() => ({
+          lastSuccessAt: Date.now(),
+          latencyMs: Math.max(0, Math.round(performance.now() - healthStartedAt)),
+          consecutiveFailures: 0,
+          lastError: null,
+        }));
+        return result;
+      })
+      .catch((error: unknown) => {
+        const message = (error instanceof Error ? error.message : 'Health endpoint request failed.').slice(0, 240);
+        setHealthTelemetry(previous => ({
+          ...previous,
+          consecutiveFailures: previous.consecutiveFailures + 1,
+          lastError: message,
+        }));
+        throw error;
+      });
     const [snapshotResult, healthResult] = await Promise.allSettled([
       eclipseApi('/api/dashboard/snapshot', 'GET', dashboardKey),
-      eclipseApi('/api/dashboard/health', 'GET', dashboardKey),
+      healthRequest,
     ]);
 
     if (snapshotResult.status === 'fulfilled') {
@@ -1505,7 +1598,7 @@ return (
                 <div><span>{activeNav?.label || 'MODULE'}</span><h2>{module?.title || activeNav?.label}</h2></div>
                 <button onClick={() => setActiveSection('overview')}>CLOSE</button>
               </div>
-              <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} />
+              <ModuleDataSurface section={activeSection} snapshot={snapshot} runtime={runtime} events={events} healthTelemetry={healthTelemetry} />
             </div>
           )}
 
