@@ -1069,3 +1069,21 @@
   box-shadow: none !important;
   filter: none !important;
 }
+
+/* Mobile workspace navigation: compact selector cards so the content starts sooner. */
+@media (max-width:850px) {
+  .ec-dashboard .deadpool-module-nav { margin:0 0 10px!important; }
+  .ec-dashboard .deadpool-module-nav-head { margin-bottom:8px!important; }
+  .ec-dashboard .deadpool-module-nav-grid { gap:6px!important; }
+  .ec-dashboard .deadpool-module-nav-grid button {
+    box-sizing:border-box; min-height:44px!important; padding:7px 8px!important;
+    border-radius:10px!important; line-height:1.25; font-size:13px;
+  }
+  .ec-dashboard .deadpool-workspace-tabs { gap:6px!important; }
+  .ec-dashboard .deadpool-workspace-tabs button { min-height:42px!important; padding:7px 10px!important; }
+}
+@media (max-width:380px) {
+  .ec-dashboard .deadpool-module-nav-grid button { font-size:12px; padding-inline:5px!important; }
+  .ec-dashboard .ec-topbar { padding-inline:9px!important; }
+  .ec-dashboard .ec-topbar-actions { gap:4px!important; }
+}
