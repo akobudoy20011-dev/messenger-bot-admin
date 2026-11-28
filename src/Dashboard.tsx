@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import SpotifyPlayer from './components/SpotifyPlayer';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera, Check } from 'lucide-react';
 import './ec.css';
+import './theme-presets.css';
 
 export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative' | 'photos';
 
@@ -14,6 +15,34 @@ type Props = {
   onRefresh: () => void;
   children: ReactNode;
 };
+
+type DashboardTheme = 'gold' | 'violet' | 'crimson' | 'custom';
+const THEME_STORAGE_KEY = 'eclipse_dashboard_theme';
+const ACCENT_STORAGE_KEY = 'eclipse_dashboard_custom_accent';
+const DEFAULT_ACCENT = '#d6ad62';
+const THEME_OPTIONS: Array<{ id: Exclude<DashboardTheme, 'custom'>; label: string; color: string }> = [
+  { id: 'gold', label: 'Obsidian Gold', color: '#d6ad62' },
+  { id: 'violet', label: 'Midnight Violet', color: '#b6a1df' },
+  { id: 'crimson', label: 'Crimson', color: '#c75a6a' },
+];
+
+function readTheme(): DashboardTheme {
+  try {
+    const stored = localStorage.getItem(THEME_STORAGE_KEY);
+    return stored === 'gold' || stored === 'violet' || stored === 'crimson' || stored === 'custom' ? stored : 'gold';
+  } catch {
+    return 'gold';
+  }
+}
+
+function readAccent(): string {
+  try {
+    const stored = localStorage.getItem(ACCENT_STORAGE_KEY);
+    return stored && /^#[0-9a-f]{6}$/i.test(stored) ? stored : DEFAULT_ACCENT;
+  } catch {
+    return DEFAULT_ACCENT;
+  }
+}
 
 const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = [
   { id: 'overview', label: 'Overview', icon: Activity },
@@ -29,6 +58,35 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
 
 export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [theme, setTheme] = useState<DashboardTheme>(readTheme);
+  const [customAccent, setCustomAccent] = useState<string>(readAccent);
+  const [backupNotice, setBackupNotice] = useState('');
+  const mobileNavRef = useRef<HTMLElement | null>(null);
+  const moreButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !mobileNavRef.current?.contains(event.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [moreOpen]);
   const visibleNav = role === 'owner'
     ? NAV
     : role === 'operator'
@@ -36,7 +94,43 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   const primaryNav = visibleNav.filter((item) => ['overview', 'groups', 'pm', 'moderation', 'analytics'].includes(item.id));
   const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules', 'photos'].includes(item.id));
-  return <div className="ec-dashboard">
+
+  const applyTheme = (nextTheme: DashboardTheme, accent = customAccent) => {
+    setTheme(nextTheme);
+    setCustomAccent(accent);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+    } catch { /* Theme remains active for this session. */ }
+  };
+  const exportAppearanceBackup = () => {
+    const backup = { format: 'eclipse-dashboard-appearance', version: 1, theme, customAccent, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl; link.download = 'eclipse-appearance-backup.json';
+    link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    setBackupNotice('Appearance backup exported. No credentials or session data are included.');
+  };
+  const importAppearanceBackup = async (file?: File) => {
+    if (!file) return;
+    setBackupNotice('');
+    try {
+      if (file.size > 64 * 1024) throw new Error('Backup file is too large. Select an appearance backup under 64 KB.');
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('This is not a valid ECLIPSE appearance backup.');
+      const backup = parsed as Record<string, unknown>;
+      const validTheme = backup.theme === 'gold' || backup.theme === 'violet' || backup.theme === 'crimson' || backup.theme === 'custom';
+      if (backup.format !== 'eclipse-dashboard-appearance' || backup.version !== 1 || !validTheme || typeof backup.customAccent !== 'string' || !/^#[0-9a-f]{6}$/i.test(backup.customAccent)) throw new Error('Unsupported or invalid appearance backup. Nothing was changed.');
+      const accent = backup.customAccent;
+      const themeLabel = backup.theme === 'gold' ? 'Obsidian Gold' : backup.theme === 'violet' ? 'Midnight Violet' : backup.theme === 'crimson' ? 'Crimson' : 'Custom';
+      if (!window.confirm(`Apply the ${themeLabel} appearance and its accent color on this device?`)) return;
+      applyTheme(backup.theme as DashboardTheme, accent);
+      setBackupNotice('Appearance restored on this device.');
+    } catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Could not read this appearance backup.'); }
+  };
+  return <div className="ec-dashboard" data-theme={theme} style={{ '--ec-theme-accent': theme === 'custom' ? customAccent : undefined } as CSSProperties}>
     <aside className="ec-sidebar">
       <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
         <span className="ec-brand-mark"><Bot size={20} /></span>
@@ -59,14 +153,45 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
         <SpotifyPlayer />
         <div className="ec-topbar-actions">
           <span className={apiReady ? 'ec-connection is-live' : 'ec-connection'}><i />{apiReady ? 'CONNECTED' : 'DISCONNECTED'}</span>
+          <div className="ec-theme-control">
+            <button type="button" className="ec-theme-trigger" aria-label="Open appearance settings" aria-expanded={themeOpen} aria-controls="ec-theme-popover" title="Appearance" onClick={() => setThemeOpen(value => !value)}>
+              <Palette size={16} />
+            </button>
+            {themeOpen && <section className="ec-theme-popover" id="ec-theme-popover" aria-label="Dashboard appearance">
+              <p className="mb-3 text-[9px] font-bold uppercase tracking-[.18em] text-white/45">Appearance</p>
+              <div className="ec-theme-options">
+                {THEME_OPTIONS.map(option => <button type="button" key={option.id} className="ec-theme-option" aria-pressed={theme === option.id} onClick={() => applyTheme(option.id)}>
+                  <span className="ec-theme-swatch" style={{ background: option.color }} />
+                  <span className="flex-1">{option.label}</span>
+                  {theme === option.id && <Check size={14} />}
+                </button>)}
+              </div>
+              <label className="ec-theme-custom">
+                <span>Custom accent color</span>
+                <input type="color" aria-label="Choose custom accent color" value={customAccent} onChange={event => applyTheme('custom', event.target.value)} />
+              </label>
+              {theme === 'custom' && <p className="mt-2 text-[9px] text-white/35">Your custom accent is active and saved on this device.</p>}
+              <div className="ec-theme-backup">
+                <p>APPEARANCE BACKUP</p>
+                <div>
+                  <button type="button" className="ec-theme-option" onClick={exportAppearanceBackup}>Export backup</button>
+                  <label className="ec-theme-option ec-theme-import">Import backup
+                    <input type="file" accept=".json,application/json" aria-label="Import appearance backup" onChange={event => { void importAppearanceBackup(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+                  </label>
+                </div>
+                <p className="ec-theme-backup-note">Only theme and accent settings. Credentials and sessions are never exported.</p>
+                {backupNotice && <p className="ec-theme-backup-status" role="status" aria-live="polite">{backupNotice}</p>}
+              </div>
+            </section>}
+          </div>
           <button className="ec-refresh" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} /></button>
         </div>
       </header>
       <main className="ec-content">{children}</main>
-      <nav className="ec-mobile-nav" aria-label="Mobile navigation" style={{ gridTemplateColumns: 'repeat(' + (primaryNav.length + (moreNav.length ? 1 : 0)) + ', minmax(0, 1fr))' }}>
+      <nav ref={mobileNavRef} className="ec-mobile-nav" aria-label="Mobile navigation" style={{ gridTemplateColumns: 'repeat(' + (primaryNav.length + (moreNav.length ? 1 : 0)) + ', minmax(0, 1fr))' }}>
         {primaryNav.map(({id,label,icon:Icon}) => <button key={id} type="button" className={page === id ? 'is-active' : ''} onClick={() => { setMoreOpen(false); onNavigate(id); }} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
-        {moreNav.length > 0 && <button type="button" className={moreOpen || moreNav.some(item => item.id === page) ? 'is-active' : ''} onClick={() => setMoreOpen(value => !value)} aria-haspopup="menu" aria-expanded={moreOpen}><Layers3 size={17}/><span>More</span></button>}
-        {moreOpen && moreNav.length > 0 && <div className="ec-mobile-more-menu" role="menu" aria-label="More dashboard sections">
+        {moreNav.length > 0 && <button ref={moreButtonRef} type="button" className={moreOpen || moreNav.some(item => item.id === page) ? 'is-active' : ''} onClick={() => setMoreOpen(value => !value)} aria-haspopup="menu" aria-controls="ec-mobile-more-menu" aria-expanded={moreOpen}><Layers3 size={17}/><span>More</span></button>}
+        {moreOpen && moreNav.length > 0 && <div id="ec-mobile-more-menu" className="ec-mobile-more-menu" role="menu" aria-label="More dashboard sections">
           {moreNav.map(({id,label,icon:Icon}) => <button key={id} type="button" role="menuitem" className={page === id ? 'is-active' : ''} onClick={() => { setMoreOpen(false); onNavigate(id); }}><Icon size={17}/><span>{label}</span></button>)}
         </div>}
       </nav>
