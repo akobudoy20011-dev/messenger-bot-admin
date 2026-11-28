@@ -61,6 +61,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState<DashboardTheme>(readTheme);
   const [customAccent, setCustomAccent] = useState<string>(readAccent);
+  const [backupNotice, setBackupNotice] = useState('');
   const mobileNavRef = useRef<HTMLElement | null>(null);
   const moreButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -96,11 +97,38 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
 
   const applyTheme = (nextTheme: DashboardTheme, accent = customAccent) => {
     setTheme(nextTheme);
-    try { localStorage.setItem(THEME_STORAGE_KEY, nextTheme); } catch { /* Theme remains active for this session. */ }
-    if (nextTheme === 'custom') {
-      setCustomAccent(accent);
-      try { localStorage.setItem(ACCENT_STORAGE_KEY, accent); } catch { /* Theme remains active for this session. */ }
-    }
+    setCustomAccent(accent);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+      localStorage.setItem(ACCENT_STORAGE_KEY, accent);
+    } catch { /* Theme remains active for this session. */ }
+  };
+  const exportAppearanceBackup = () => {
+    const backup = { format: 'eclipse-dashboard-appearance', version: 1, theme, customAccent, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl; link.download = 'eclipse-appearance-backup.json';
+    link.click(); link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    setBackupNotice('Appearance backup exported. No credentials or session data are included.');
+  };
+  const importAppearanceBackup = async (file?: File) => {
+    if (!file) return;
+    setBackupNotice('');
+    try {
+      if (file.size > 64 * 1024) throw new Error('Backup file is too large. Select an appearance backup under 64 KB.');
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('This is not a valid ECLIPSE appearance backup.');
+      const backup = parsed as Record<string, unknown>;
+      const validTheme = backup.theme === 'gold' || backup.theme === 'violet' || backup.theme === 'crimson' || backup.theme === 'custom';
+      if (backup.format !== 'eclipse-dashboard-appearance' || backup.version !== 1 || !validTheme || typeof backup.customAccent !== 'string' || !/^#[0-9a-f]{6}$/i.test(backup.customAccent)) throw new Error('Unsupported or invalid appearance backup. Nothing was changed.');
+      const accent = backup.customAccent;
+      const themeLabel = backup.theme === 'gold' ? 'Obsidian Gold' : backup.theme === 'violet' ? 'Midnight Violet' : backup.theme === 'crimson' ? 'Crimson' : 'Custom';
+      if (!window.confirm(`Apply the ${themeLabel} appearance and its accent color on this device?`)) return;
+      applyTheme(backup.theme as DashboardTheme, accent);
+      setBackupNotice('Appearance restored on this device.');
+    } catch (error) { setBackupNotice(error instanceof Error ? error.message : 'Could not read this appearance backup.'); }
   };
   return <div className="ec-dashboard" data-theme={theme} style={{ '--ec-theme-accent': theme === 'custom' ? customAccent : undefined } as CSSProperties}>
     <aside className="ec-sidebar">
@@ -143,6 +171,17 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
                 <input type="color" aria-label="Choose custom accent color" value={customAccent} onChange={event => applyTheme('custom', event.target.value)} />
               </label>
               {theme === 'custom' && <p className="mt-2 text-[9px] text-white/35">Your custom accent is active and saved on this device.</p>}
+              <div className="ec-theme-backup">
+                <p>APPEARANCE BACKUP</p>
+                <div>
+                  <button type="button" className="ec-theme-option" onClick={exportAppearanceBackup}>Export backup</button>
+                  <label className="ec-theme-option ec-theme-import">Import backup
+                    <input type="file" accept=".json,application/json" aria-label="Import appearance backup" onChange={event => { void importAppearanceBackup(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+                  </label>
+                </div>
+                <p className="ec-theme-backup-note">Only theme and accent settings. Credentials and sessions are never exported.</p>
+                {backupNotice && <p className="ec-theme-backup-status" role="status" aria-live="polite">{backupNotice}</p>}
+              </div>
             </section>}
           </div>
           <button className="ec-refresh" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} /></button>
