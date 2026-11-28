@@ -1,9 +1,10 @@
 /* Dashboard theme presets. Kept separate from feature and operational styles. */
 .ec-dashboard[data-theme="gold"] {
-  --ec-theme-accent: #d6ad62;
-  --ec-theme-accent-soft: rgba(214,173,98,.13);
-  --ec-theme-accent-border: rgba(214,173,98,.32);
-  --ec-theme-accent-text: #f4dfb6;
+  /* Legacy storage key retained for compatibility; visual accent is red. */
+  --ec-theme-accent: #c75a6a;
+  --ec-theme-accent-soft: rgba(199,90,106,.13);
+  --ec-theme-accent-border: rgba(199,90,106,.32);
+  --ec-theme-accent-text: #f4dfe2;
 }
 .ec-dashboard[data-theme="violet"] {
   --ec-theme-accent: #b6a1df;

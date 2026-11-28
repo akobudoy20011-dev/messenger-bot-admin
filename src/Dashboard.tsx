@@ -19,9 +19,9 @@ type Props = {
 type DashboardTheme = 'gold' | 'violet' | 'crimson' | 'custom';
 const THEME_STORAGE_KEY = 'eclipse_dashboard_theme';
 const ACCENT_STORAGE_KEY = 'eclipse_dashboard_custom_accent';
-const DEFAULT_ACCENT = '#d6ad62';
+const DEFAULT_ACCENT = '#c75a6a';
 const THEME_OPTIONS: Array<{ id: Exclude<DashboardTheme, 'custom'>; label: string; color: string }> = [
-  { id: 'gold', label: 'Obsidian Gold', color: '#d6ad62' },
+  { id: 'gold', label: 'Obsidian Red', color: '#c75a6a' },
   { id: 'violet', label: 'Midnight Violet', color: '#b6a1df' },
   { id: 'crimson', label: 'Crimson', color: '#c75a6a' },
 ];
