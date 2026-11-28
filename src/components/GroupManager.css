@@ -727,3 +727,19 @@
 .gm .gm-cache-status {
   margin: 7px 0 0;
 }
+
+/* Action-review modal: scroll-safe and respectful of mobile safe areas. */
+.gm-action-backdrop { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.gm-action-sheet { max-height: min(86dvh, 680px); overflow-y: auto; overscroll-behavior: contain; }
+.gm-action-target { display:grid; gap:5px; margin:0; }
+.gm-action-target strong { display:block; color:var(--eclipse-text, #f4eff8); font-size:14px; overflow-wrap:anywhere; }
+.gm-action-target span { overflow-wrap:anywhere; }
+.gm-action-description { line-height:1.55; }
+.gm-action-buttons { justify-content:flex-end; }
+.gm-action-buttons button { min-height:42px; }
+.gm-action-buttons .is-danger-action { color:#ff6b7d; border-color:rgba(255,70,90,.55); background:rgba(255,70,90,.14); }
+@media (max-width:420px) {
+ .gm-action-sheet { width:100%; padding:15px; }
+ .gm-action-buttons { display:grid; grid-template-columns:1fr 1fr; }
+ .gm-action-buttons button { justify-content:center; min-width:0; padding-inline:8px; }
+}

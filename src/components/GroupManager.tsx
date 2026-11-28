@@ -28,6 +28,7 @@ export type Group = {
 };
 export type GroupMember = { user_id: string; name: string };
 type SettingKey = 'bot_enabled' | 'roast_enabled' | 'slash_pool_enabled' | 'fun_enabled';
+type PendingGroupAction = { kind: 'archive' | 'restore' | 'leave'; group: Group };
 
 type Props = {
   groups: Group[];
@@ -93,6 +94,7 @@ export default function GroupManager(p: Props) {
   const [memberQuery, setMemberQuery] = useState('');
   const [targetPickerOpen, setTargetPickerOpen] = useState(false);
   const [targetNotice, setTargetNotice] = useState('');
+  const [pendingAction, setPendingAction] = useState<PendingGroupAction | null>(null);
   const acc = useOneOpen();
 
   useEffect(() => {
@@ -255,13 +257,13 @@ export default function GroupManager(p: Props) {
               </button>}
               {!group.left
                 ? <button type="button" className="gm-link" disabled={off}
-                    onClick={() => p.onArchive(group, !group.archived)}>
+                    onClick={() => setPendingAction({ kind: group.archived ? 'restore' : 'archive', group })}>
                     {group.archived ? <RotateCcw size={14} /> : <Archive size={14} />}
                     {group.archived ? 'Restore group' : 'Archive'}
                   </button>
                 : <span className="gm-note">Left Messenger group</span>}
               {!group.left && <button type="button" className="gm-link is-danger" disabled={off}
-                onClick={() => p.onLeave(group)}>
+                onClick={() => setPendingAction({ kind: 'leave', group })}>
                 <LogOut size={14} /> Leave group
               </button>}
             </div>
@@ -269,6 +271,38 @@ export default function GroupManager(p: Props) {
         </article>;
       })}
     </div>
+
+      {pendingAction && <div className="gm-sheet-backdrop gm-action-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setPendingAction(null); }}>
+        <section className="gm-sheet gm-action-sheet" role="dialog" aria-modal="true" aria-labelledby="gm-action-title" aria-describedby="gm-action-description">
+          <div className="gm-sheet-head">
+            <div><span className="gm-sheet-eyebrow">REVIEW GROUP ACTION</span><h3 id="gm-action-title">{pendingAction.kind === 'leave' ? 'Leave this group?' : pendingAction.kind === 'archive' ? 'Archive this group?' : 'Restore this group?'}</h3></div>
+            <button type="button" className="gm-sheet-close" aria-label="Cancel group action" onClick={() => setPendingAction(null)}><X size={18} /></button>
+          </div>
+          <div className="gm-note gm-action-target">
+            <strong>{pendingAction.group.name}</strong>
+            <span>Thread ID: {pendingAction.group.thread_id}</span>
+          </div>
+          <div id="gm-action-description" className="gm-note gm-action-description">
+            {pendingAction.kind === 'leave'
+              ? 'ECLIPSE will leave this Messenger group and archive it. No request has been sent yet.'
+              : pendingAction.kind === 'archive'
+                ? 'This group will be archived and ignored by ECLIPSE. Saved settings remain available for restoration. No request has been sent yet.'
+                : 'This group will return to the active group list. No request has been sent yet.'}
+          </div>
+          <div className="gm-actions gm-action-buttons">
+            <button type="button" className="gm-btn gm-action-pill" onClick={() => setPendingAction(null)}>Cancel</button>
+            <button type="button" className={`gm-btn gm-action-pill ${pendingAction.kind === 'leave' ? 'is-danger-action' : 'is-primary'}`} onClick={() => {
+              const action = pendingAction;
+              setPendingAction(null);
+              if (action.kind === 'leave') p.onLeave(action.group);
+              else p.onArchive(action.group, action.kind === 'archive');
+            }}>
+              {pendingAction.kind === 'leave' ? <LogOut size={14} /> : pendingAction.kind === 'archive' ? <Archive size={14} /> : <RotateCcw size={14} />}
+              {pendingAction.kind === 'leave' ? 'Confirm leave' : pendingAction.kind === 'archive' ? 'Confirm archive' : 'Confirm restore'}
+            </button>
+          </div>
+        </section>
+      </div>}
 
       {targetPickerOpen && <div className="gm-sheet-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setTargetPickerOpen(false); }}>
         <section className="gm-sheet" role="dialog" aria-modal="true" aria-labelledby="gm-sheet-title">

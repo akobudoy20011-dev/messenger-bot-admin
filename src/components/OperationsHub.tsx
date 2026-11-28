@@ -665,7 +665,7 @@ export default function OperationsHub({
   };
 
   const leaveGroup = async (group: Group) => {
-    if (!window.confirm('Leave "' + group.name + '"? ECLIPSE will be removed from this Messenger group, and the group will be archived.')) return;
+    // GroupManager provides an explicit consequence preview before invoking this action.
     setBusy(true);
     setApiError('');
     try {
