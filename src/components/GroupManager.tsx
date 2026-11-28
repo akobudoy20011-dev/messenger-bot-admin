@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Section, Row, useOneOpen } from './Compact';
 import type { CSSProperties, ReactNode } from 'react';
-import { Archive, Check, LogOut, MessageCircle, RotateCcw, Search, Trash2, X } from 'lucide-react';
+import { Archive, Check, Clock3, LogOut, MessageCircle, RotateCcw, Search, Trash2, X } from 'lucide-react';
 import './GroupManager.css';
 
 export type Group = {
@@ -291,14 +291,14 @@ export default function GroupManager(p: Props) {
           </div>
           <div className="gm-actions gm-action-buttons">
             <button type="button" className="gm-btn gm-action-pill" onClick={() => setPendingAction(null)}>Cancel</button>
-            <button type="button" className={`gm-btn gm-action-pill ${pendingAction.kind === 'leave' ? 'is-danger-action' : 'is-primary'}`} onClick={() => {
+            <button type="button" className={`gm-btn gm-action-pill ${pendingAction.kind === 'leave' ? 'is-danger-action' : 'is-primary'}`} disabled={p.busy} onClick={() => {
               const action = pendingAction;
               setPendingAction(null);
               if (action.kind === 'leave') p.onLeave(action.group);
               else p.onArchive(action.group, action.kind === 'archive');
             }}>
-              {pendingAction.kind === 'leave' ? <LogOut size={14} /> : pendingAction.kind === 'archive' ? <Archive size={14} /> : <RotateCcw size={14} />}
-              {pendingAction.kind === 'leave' ? 'Confirm leave' : pendingAction.kind === 'archive' ? 'Confirm archive' : 'Confirm restore'}
+              {p.busy ? <Clock3 size={14} className="animate-spin" /> : pendingAction.kind === 'leave' ? <LogOut size={14} /> : pendingAction.kind === 'archive' ? <Archive size={14} /> : <RotateCcw size={14} />}
+              {p.busy ? 'Working…' : pendingAction.kind === 'leave' ? 'Confirm leave' : pendingAction.kind === 'archive' ? 'Confirm archive' : 'Confirm restore'}
             </button>
           </div>
         </section>

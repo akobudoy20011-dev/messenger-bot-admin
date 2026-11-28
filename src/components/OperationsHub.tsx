@@ -70,6 +70,10 @@ type LiveHealth = {
   };
 };
 
+// Keep identical concurrent requests from triggering duplicate network actions.
+const inFlightDashboardRequests = new Map<string, Promise<unknown>>();
+const DASHBOARD_REQUEST_TIMEOUT_MS = 15000;
+
 const API_URL = String(import.meta.env.VITE_ECLIPSE_API_URL || '').replace(/\/$/, '');
 const APPEARANCE_KEY = 'eclipse-dashboard-appearance-v1';
 const AUDIT_KEY = 'eclipse-dashboard-local-audit-v1';
@@ -458,6 +462,7 @@ export default function OperationsHub({
   const [liveHealth, setLiveHealth] = useState<LiveHealth | null>(null);
   const [healthCheckedAt, setHealthCheckedAt] = useState<string | null>(null);
   const [healthError, setHealthError] = useState('');
+  const [browserOnline, setBrowserOnline] = useState(() => navigator.onLine);
   const [liveChatStats, setLiveChatStats] = useState<LiveChatStats | null>(null);
   const [liveChatStatsError, setLiveChatStatsError] = useState('');
   const [deliveryAnalytics, setDeliveryAnalytics] = useState<DeliveryAnalytics | null>(null);
@@ -489,20 +494,43 @@ export default function OperationsHub({
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (dashboardKey) headers['X-ECLIPSE-DASHBOARD-KEY'] = dashboardKey;
     if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && csrf) headers['X-ECLIPSE-CSRF-TOKEN'] = csrf;
-    const response = await fetch(API_URL + path, {
-      method,
-      headers,
-      credentials: 'include',
-      cache: 'no-store',
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      if (response.status === 401 && !dashboardKey) window.dispatchEvent(new Event('eclipse-access-expired'));
-      if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
-      throw new Error(String(payload.error || 'Bot API returned ' + response.status));
+    const requestBody = body === undefined ? undefined : JSON.stringify(body);
+    const requestKey = API_URL + ':' + dashboardKey + ':' + method.toUpperCase() + ':' + path + ':' + (requestBody || '');
+    const existingRequest = inFlightDashboardRequests.get(requestKey);
+    if (existingRequest) return existingRequest;
+    const requestPromise = (async () => {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), DASHBOARD_REQUEST_TIMEOUT_MS);
+      try {
+        const response = await fetch(API_URL + path, {
+          method,
+          headers,
+          credentials: 'include',
+          cache: 'no-store',
+          body: requestBody,
+          signal: controller.signal,
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          if (response.status === 401 && !dashboardKey) window.dispatchEvent(new Event('eclipse-access-expired'));
+          if (response.status === 404) throw new Error('This route is missing on the deployed bot. Redeploy mess-bot main and check the dashboard API URL.');
+          throw new Error(String(payload.error || 'Bot API returned ' + response.status));
+        }
+        return payload;
+      } catch (error) {
+        if (controller.signal.aborted) throw new Error(method.toUpperCase() === 'GET' ? 'Request timed out after 15 seconds. Check the bot connection and retry.' : 'Request timed out after 15 seconds. The server may have received this action; check its current state before retrying.');
+        if (error instanceof TypeError) throw new Error('Network connection failed. Check the bot API URL or connection and retry.');
+        throw error;
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    })();
+    inFlightDashboardRequests.set(requestKey, requestPromise);
+    try {
+      return await requestPromise;
+    } finally {
+      if (inFlightDashboardRequests.get(requestKey) === requestPromise) inFlightDashboardRequests.delete(requestKey);
     }
-    return payload;
   }, [dashboardKey]);
 
   useEffect(() => {
@@ -823,7 +851,7 @@ export default function OperationsHub({
       setHealthCheckedAt(new Date().toISOString());
       setHealthError('');
     } catch (error) {
-      setLiveHealth(null);
+      // Keep the last successful snapshot visible; healthError marks it as stale.
       setHealthError(error instanceof Error ? error.message : 'Live health check failed.');
     }
   }, [authenticated, request]);
@@ -901,14 +929,38 @@ export default function OperationsHub({
     void refreshLiveHealth();
     void refreshLiveChatStats();
     void refreshDeliveryAnalytics();
-    const timer = window.setInterval(() => {
+    const refreshAll = () => {
       void refreshGroups();
       void refreshDeployment();
       void refreshLiveHealth();
       void refreshLiveChatStats();
       void refreshDeliveryAnalytics();
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) refreshAll();
+    };
+    const handleOnline = () => {
+      setBrowserOnline(true);
+      refreshAll();
+    };
+    const handleOffline = () => {
+      setBrowserOnline(false);
+      setHealthError('Your device is offline. Dashboard checks will resume when connectivity returns.');
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    const timer = window.setInterval(() => {
+      // Avoid background polling while the mobile app/tab is hidden or the device is offline.
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+      refreshAll();
     }, 30000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, [refreshGroups, refreshDeployment, refreshLiveHealth, refreshLiveChatStats, refreshDeliveryAnalytics]);
 
   const diagnosticEvents = useMemo(() => {
@@ -1636,8 +1688,8 @@ export default function OperationsHub({
       <div style={{ display: activeTab === 'status' ? 'contents' : 'none' }}>
       <Panel title="Deployment health" eyebrow="HOSTING" icon={GitBranch}>
         <div className="ops-health-summary">
-          <div><span className="ops-health-label">Live process check</span><strong>{liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
-          <span className={'ops-health-pill ' + (liveHealth ? (liveHealth.ok ? 'is-good' : 'is-bad') : (healthError ? 'is-bad' : 'is-pending'))}>{liveHealth ? (liveHealth.ok ? 'HEALTHY' : 'DEGRADED') : (healthError ? 'OFFLINE' : 'CHECKING')}</span>
+          <div><span className="ops-health-label">Live process check</span><strong>{!browserOnline ? 'Device offline' : healthError && liveHealth ? 'Stale data' : liveHealth ? (liveHealth.ok ? 'Healthy' : 'Degraded') : (healthError ? 'Unavailable' : 'Checking…')}</strong></div>
+          <span className={'ops-health-pill ' + (!browserOnline ? 'is-bad' : healthError && liveHealth ? 'is-pending' : liveHealth ? (liveHealth.ok ? 'is-good' : 'is-bad') : (healthError ? 'is-bad' : 'is-pending'))}>{!browserOnline ? 'DEVICE OFFLINE' : healthError && liveHealth ? 'STALE' : liveHealth ? (liveHealth.ok ? 'HEALTHY' : 'DEGRADED') : (healthError ? 'OFFLINE' : 'CHECKING')}</span>
         </div>
         <div className="ops-status-row"><span>Messenger connection</span><b>{typeof liveHealth?.watchdog?.messengerConnected === 'boolean' ? (liveHealth.watchdog.messengerConnected ? 'Connected' : 'Disconnected') : 'Unknown'}</b></div>
         <div className="ops-status-row"><span>Database</span><b>{liveHealth?.database === true ? 'Reachable' : liveHealth?.database === false ? 'Unavailable' : 'Unknown'}</b></div>
