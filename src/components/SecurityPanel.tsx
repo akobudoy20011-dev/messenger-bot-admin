@@ -166,17 +166,18 @@ export default function SecurityPanel() {
         repository: registrationRepository.trim(),
         installation_id: registrationId.trim(),
       });
-      if (!result.installation_id || !result.activation_code) {
+      const installation = result.installation || result;
+      if (!installation.installation_id || !result.activation_code) {
         throw new Error('The authority did not return an installation ID and activation code.');
       }
       setGeneratedRegistration({
-        installation_id: String(result.installation_id),
+        installation_id: String(installation.installation_id),
         activation_code: String(result.activation_code),
-        expires_at: result.expires_at ? String(result.expires_at) : undefined,
+        expires_at: installation.activation_code_expires_at ? String(installation.activation_code_expires_at) : undefined,
         app: registrationApp,
         label: registrationLabel.trim(),
       });
-      setRegistrationId(String(result.installation_id));
+      setRegistrationId(String(installation.installation_id));
       await refresh();
       setNotice('Registration created. Copy the activation code now; it is shown only once.');
     } catch (value) {
