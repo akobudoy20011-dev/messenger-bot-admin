@@ -15,6 +15,7 @@ import './eclipse-dark-final.css';
 import './readable.css'; // Keep readability overrides last in the stylesheet cascade.
 import './ec.css'; // Final ECLIPSE OPS visual layer — intentionally loaded last.
 import './meetroom.css';
+import './eclipse-classic.css'; // Classic obsidian + antique-gold visual layer, scoped to the dashboard.
 
 class DashboardErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
