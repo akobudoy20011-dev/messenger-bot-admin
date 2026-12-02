@@ -6,7 +6,7 @@ import SpotifyListeningRoom from './SpotifyListeningRoom';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
-type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { name: string; images?: Array<{ url: string }> }; duration_ms: number };
+type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ name: string }>; album: { id?: string; name: string; images?: Array<{ url: string }> }; duration_ms: number };
 type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; items?: { total: number }; tracks?: { total: number }; owner?: { display_name: string } };
 type SpotifyPlaylistEntry = { item?: SpotifyTrack | null; track?: SpotifyTrack | null; is_local?: boolean };
 type SpotifyRecentEntry = { track?: SpotifyTrack | null; played_at?: string };
