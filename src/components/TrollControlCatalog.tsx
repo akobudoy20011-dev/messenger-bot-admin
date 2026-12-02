@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, Clock3, Layers3, ShieldCheck } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, CheckCircle2, Clock3, Layers3, Save, ShieldCheck } from 'lucide-react';
 
 type TrollMode = {
   id: string; name: string; category: string; status: 'available' | 'planned';
@@ -10,34 +10,127 @@ type CatalogResponse = {
   catalog?: { version: number; generated_at: string; selection_changes_runtime: boolean; modes: TrollMode[] };
   error?: string;
 };
+type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
+type Profile = { thread_id: string; mode_id: string; updated_at: string };
+type ActiveRun = { thread_id: string; mode: string; content_mode: string; started_at: string; requested_messages: number };
+type StatusResponse = { ok: boolean; status?: { active_count: number; active_runs: ActiveRun[]; updated_at: string } };
 
-export default function TrollControlCatalog({ request }: {
+export default function TrollControlCatalog({ request, groups, recordAudit }: {
   request: (path: string, method?: string, body?: unknown) => Promise<any>;
+  groups: Group[];
+  recordAudit: (message: string) => void;
 }) {
   const [catalog, setCatalog] = useState<CatalogResponse['catalog'] | null>(null);
   const [status, setStatus] = useState('Loading verified mode catalogue…');
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [selectedGroup, setSelectedGroup] = useState('');
+  const [selectedMode, setSelectedMode] = useState('');
+  const [profileStatus, setProfileStatus] = useState('Group profiles are owner-managed.');
+  const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
+  const [activityStatus, setActivityStatus] = useState('Loading live activity…');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const availableGroups = useMemo(() => groups.filter(group => group.thread_id && !group.archived && !group.left), [groups]);
+  const selectedProfile = profiles.find(profile => profile.thread_id === selectedGroup);
+  const selectedGroupName = availableGroups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
 
   useEffect(() => {
     let cancelled = false;
+    const loadActivity = () => request('/api/dashboard/troll-control/status')
+      .then((payload: StatusResponse) => {
+        if (cancelled) return;
+        if (!payload?.ok || !Array.isArray(payload.status?.active_runs)) throw new Error('Live activity response is invalid.');
+        setActiveRuns(payload.status.active_runs);
+        setActivityStatus('Live status refreshed.');
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setActivityStatus(error instanceof Error ? error.message : 'Live activity is unavailable.');
+      });
     request('/api/dashboard/troll-control/catalog')
       .then((payload: CatalogResponse) => {
         if (cancelled) return;
-        if (!payload?.ok || !Array.isArray(payload.catalog?.modes)) {
-          throw new Error(payload?.error || 'The mode catalogue is unavailable.');
-        }
+        if (!payload?.ok || !Array.isArray(payload.catalog?.modes)) throw new Error(payload?.error || 'The mode catalogue is unavailable.');
         setCatalog(payload.catalog);
         setStatus('Verified against the current bot feature registry.');
       })
       .catch((error: unknown) => {
         if (!cancelled) setStatus(error instanceof Error ? error.message : 'Could not load mode catalogue.');
       });
-    return () => { cancelled = true; };
+    request('/api/dashboard/troll-control/profiles')
+      .then((payload: { ok: boolean; profiles?: Profile[]; error?: string }) => {
+        if (cancelled) return;
+        if (!payload?.ok || !Array.isArray(payload.profiles)) throw new Error(payload?.error || 'Owner access is required to manage group profiles.');
+        setProfiles(payload.profiles);
+        setProfileStatus('Saved group preferences loaded. They do not change runtime behavior yet.');
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setProfileStatus(error instanceof Error ? error.message : 'Group profiles are unavailable.');
+      });
+    void loadActivity();
+    const timer = window.setInterval(() => { void loadActivity(); }, 15000);
+    return () => { cancelled = true; window.clearInterval(timer); };
   }, [request]);
 
   const available = catalog?.modes.filter(mode => mode.status === 'available') || [];
   const planned = catalog?.modes.filter(mode => mode.status === 'planned') || [];
+  const saveProfile = async () => {
+    if (!selectedGroup || !selectedMode || savingProfile) return;
+    setSavingProfile(true);
+    setProfileStatus('Saving group preference…');
+    try {
+      const payload = await request('/api/dashboard/troll-control/profiles/' + encodeURIComponent(selectedGroup), 'PUT', { mode_id: selectedMode });
+      if (!payload?.ok || !payload.profile) throw new Error(payload?.error || 'Could not save group profile.');
+      setProfiles(current => [payload.profile, ...current.filter(profile => profile.thread_id !== selectedGroup)]);
+      setProfileStatus('Saved preference for ' + selectedGroupName + '. Runtime behavior was not changed.');
+      recordAudit('Saved Troll Control profile for ' + selectedGroupName);
+    } catch (error) {
+      setProfileStatus(error instanceof Error ? error.message : 'Could not save group profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
-  return <section className="ops-panel" aria-labelledby="troll-control-catalog-title">
+  return <>
+  <section className="ops-panel" aria-labelledby="troll-control-activity-title">
+    <header className="ops-panel-head">
+      <div><p>LIVE OPERATIONS</p><h3 id="troll-control-activity-title">Activity center</h3></div>
+      <Activity size={18} />
+    </header>
+    <div className="ops-status-row"><span><Activity size={14} /> Active Burst & Roast runs</span><b>{activeRuns.length}</b></div>
+    {activeRuns.length ? <div className="ops-mode-catalog">
+      {activeRuns.map(run => <article className="ops-mode-catalog-item" key={run.thread_id}>
+        <div className="ops-mode-catalog-title"><strong>{availableGroups.find(group => group.thread_id === run.thread_id)?.name || 'Group ' + run.thread_id}</strong><span>Running</span></div>
+        <p>{run.mode === 'burst' ? 'Burst' : 'Roast'} · {run.content_mode} content · {run.requested_messages} requested messages</p>
+        <small>Started {new Date(run.started_at).toLocaleString()}</small>
+      </article>)}
+    </div> : <p className="ops-copy">No active Burst & Roast runs are currently reported.</p>}
+    <p className="ops-footnote" role="status">{activityStatus} · Refreshes every 15 seconds.</p>
+  </section>
+  <section className="ops-panel" aria-labelledby="troll-control-profiles-title">
+    <header className="ops-panel-head">
+      <div><p>GROUP CONFIGURATION</p><h3 id="troll-control-profiles-title">Saved group profiles</h3></div>
+      <Save size={18} />
+    </header>
+    <p className="ops-copy">Save a preferred feature for each group. This stores a configuration choice only; it does not activate the feature or send messages. Owner access is required.</p>
+    <label className="ops-copy" htmlFor="troll-profile-group">Group</label>
+    <select id="troll-profile-group" value={selectedGroup} onChange={event => {
+      const nextGroup = event.target.value;
+      setSelectedGroup(nextGroup);
+      setSelectedMode(profiles.find(profile => profile.thread_id === nextGroup)?.mode_id || '');
+    }}>
+      <option value="">Select a known group</option>
+      {availableGroups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name}</option>)}
+    </select>
+    <label className="ops-copy" htmlFor="troll-profile-mode">Preferred feature</label>
+    <select id="troll-profile-mode" value={selectedMode} onChange={event => setSelectedMode(event.target.value)} disabled={!selectedGroup}>
+      <option value="">Select an implemented feature</option>
+      {available.map(mode => <option key={mode.id} value={mode.id}>{mode.name}</option>)}
+    </select>
+    <button type="button" onClick={() => void saveProfile()} disabled={!selectedGroup || !selectedMode || savingProfile}>
+      <Save size={14} /> {savingProfile ? 'Saving…' : 'Save group preference'}
+    </button>
+    <p className="ops-footnote" role="status">{profileStatus}{selectedProfile ? ' · Current saved choice: ' + (available.find(mode => mode.id === selectedProfile.mode_id)?.name || selectedProfile.mode_id) : ''}</p>
+  </section>
+  <section className="ops-panel" aria-labelledby="troll-control-catalog-title">
     <header className="ops-panel-head">
       <div><p>TROLL CONTROL</p><h3 id="troll-control-catalog-title">Mode catalogue</h3></div>
       <Layers3 size={18} />
@@ -59,5 +152,6 @@ export default function TrollControlCatalog({ request }: {
       </article>)}
     </div>}
     <p className="ops-footnote" role="status"><ShieldCheck size={13} /> {status}</p>
-  </section>;
+  </section>
+  </>;
 }
