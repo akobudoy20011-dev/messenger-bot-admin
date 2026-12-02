@@ -420,7 +420,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
         {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
       </button>
-      <button type="button" className="spotify-mini-connect" onClick={() => setExpanded(true)}>{authenticated ? 'CONNECTED' : 'CONNECT SPOTIFY'}</button>
+      <button type="button" className="spotify-mini-connect" onClick={() => { setExpanded(true); if (!authenticated && clientId.trim()) void connect(); }}>{authenticated ? 'CONNECTED' : 'CONNECT SPOTIFY'}</button>
     </div>}
     <div className={view === 'full' || expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={view !== 'full' && !expanded}>
       <div className="spotify-expanded-inner">
