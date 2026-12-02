@@ -8,11 +8,11 @@ type TrollMode = {
 };
 type CatalogResponse = {
   ok: boolean;
-  catalog?: { version: number; generated_at: string; selection_changes_runtime: boolean; modes: TrollMode[] };
+  catalog?: { version: number; generated_at: string; selection_changes_runtime: boolean; modes: TrollMode[]; group_presets: { id: string; name: string; description: string; settings: Record<string, boolean> }[] };
   error?: string;
 };
 type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
-type Profile = { thread_id: string; mode_id: string; updated_at: string };
+type Profile = { thread_id: string; mode_id: string; applied_mode_id?: string | null; rollback_available?: boolean; updated_at: string };
 type ActiveRun = { thread_id: string; mode: string; content_mode: string; started_at: string; requested_messages: number };
 type StatusResponse = { ok: boolean; status?: { active_count: number; active_runs: ActiveRun[]; updated_at: string } };
 
@@ -29,7 +29,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   const [profileStatus, setProfileStatus] = useState('Group profiles are owner-managed.');
   const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
   const [activityStatus, setActivityStatus] = useState('Loading live activity…');
-  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);\n  const [applyingProfile, setApplyingProfile] = useState(false);
   const availableGroups = useMemo(() => groups.filter(group => group.thread_id && !group.archived && !group.left), [groups]);
   const selectedProfile = profiles.find(profile => profile.thread_id === selectedGroup);
   const selectedGroupName = availableGroups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
@@ -61,7 +61,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
         if (cancelled) return;
         if (!payload?.ok || !Array.isArray(payload.profiles)) throw new Error(payload?.error || 'Owner access is required to manage group profiles.');
         setProfiles(payload.profiles);
-        setProfileStatus('Saved group preferences loaded. They do not change runtime behavior yet.');
+        setProfileStatus('Saved group presets loaded. Apply is a separate, confirmed action.');
       })
       .catch((error: unknown) => {
         if (!cancelled) setProfileStatus(error instanceof Error ? error.message : 'Group profiles are unavailable.');
@@ -72,7 +72,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   }, [request]);
 
   const available = catalog?.modes.filter(mode => mode.status === 'available') || [];
-  const planned = catalog?.modes.filter(mode => mode.status === 'planned') || [];
+  const planned = catalog?.modes.filter(mode => mode.status === 'planned') || [];\n  const groupPresets = catalog?.group_presets || [];
   const saveProfile = async () => {
     if (!selectedGroup || !selectedMode || savingProfile) return;
     setSavingProfile(true);
@@ -87,6 +87,41 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       setProfileStatus(error instanceof Error ? error.message : 'Could not save group profile.');
     } finally {
       setSavingProfile(false);
+    }
+  };
+  const applyProfile = async () => {
+    if (!selectedGroup || !selectedProfile || selectedProfile.mode_id !== selectedMode || applyingProfile) return;
+    const preset = groupPresets.find(item => item.id === selectedMode);
+    if (!preset || !window.confirm('Apply ' + preset.name + ' to ' + selectedGroupName + '? This changes this group’s bot, Banat, and games settings.')) return;
+    setApplyingProfile(true);
+    setProfileStatus('Applying ' + preset.name + '…');
+    try {
+      const payload = await request('/api/dashboard/troll-control/profiles/' + encodeURIComponent(selectedGroup) + '/apply', 'POST', {});
+      if (!payload?.ok) throw new Error(payload?.error || 'Could not apply group preset.');
+      setProfiles(current => current.map(profile => profile.thread_id === selectedGroup ? { ...profile, applied_mode_id: selectedMode, rollback_available: true } : profile));
+      setProfileStatus(preset.name + ' is now active for ' + selectedGroupName + '.');
+      recordAudit('Applied ' + preset.name + ' Troll Control preset to ' + selectedGroupName);
+    } catch (error) {
+      setProfileStatus(error instanceof Error ? error.message : 'Could not apply group preset.');
+    } finally {
+      setApplyingProfile(false);
+    }
+  };
+  const rollbackProfile = async () => {
+    if (!selectedGroup || !selectedProfile?.rollback_available || applyingProfile) return;
+    if (!window.confirm('Restore the group settings that were in place before the last Troll Control preset?')) return;
+    setApplyingProfile(true);
+    setProfileStatus('Restoring previous group settings…');
+    try {
+      const payload = await request('/api/dashboard/troll-control/profiles/' + encodeURIComponent(selectedGroup) + '/rollback', 'POST', {});
+      if (!payload?.ok) throw new Error(payload?.error || 'Could not restore previous group settings.');
+      setProfiles(current => current.map(profile => profile.thread_id === selectedGroup ? { ...profile, applied_mode_id: null, rollback_available: false } : profile));
+      setProfileStatus('Previous settings restored for ' + selectedGroupName + '.');
+      recordAudit('Restored previous Troll Control settings for ' + selectedGroupName);
+    } catch (error) {
+      setProfileStatus(error instanceof Error ? error.message : 'Could not restore previous settings.');
+    } finally {
+      setApplyingProfile(false);
     }
   };
 
@@ -111,7 +146,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       <div><p>GROUP CONFIGURATION</p><h3 id="troll-control-profiles-title">Saved group profiles</h3></div>
       <Save size={18} />
     </header>
-    <p className="ops-copy">Save a preferred feature for each group. This stores a configuration choice only; it does not activate the feature or send messages. Owner access is required.</p>
+    <p className="ops-copy">Save a per-group preset, then apply it with a separate confirmation. Applying changes only the existing bot, Banat, and games switches; it never sends messages. Owner access is required.</p>
     <label className="ops-copy" htmlFor="troll-profile-group">Group</label>
     <select id="troll-profile-group" value={selectedGroup} onChange={event => {
       const nextGroup = event.target.value;
@@ -121,15 +156,23 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       <option value="">Select a known group</option>
       {availableGroups.map(group => <option key={group.thread_id} value={group.thread_id}>{group.name}</option>)}
     </select>
-    <label className="ops-copy" htmlFor="troll-profile-mode">Preferred feature</label>
+    <label className="ops-copy" htmlFor="troll-profile-mode">Group preset</label>
     <select id="troll-profile-mode" value={selectedMode} onChange={event => setSelectedMode(event.target.value)} disabled={!selectedGroup}>
       <option value="">Select an implemented feature</option>
       {available.map(mode => <option key={mode.id} value={mode.id}>{mode.name}</option>)}
     </select>
-    <button type="button" onClick={() => void saveProfile()} disabled={!selectedGroup || !selectedMode || savingProfile}>
-      <Save size={14} /> {savingProfile ? 'Saving…' : 'Save group preference'}
-    </button>
-    <p className="ops-footnote" role="status">{profileStatus}{selectedProfile ? ' · Current saved choice: ' + (available.find(mode => mode.id === selectedProfile.mode_id)?.name || selectedProfile.mode_id) : ''}</p>
+    <div className="troll-control-actions">
+      <button type="button" onClick={() => void saveProfile()} disabled={!selectedGroup || !selectedMode || savingProfile || applyingProfile}>
+        <Save size={14} /> {savingProfile ? 'Saving…' : 'Save preset'}
+      </button>
+      <button type="button" onClick={() => void applyProfile()} disabled={!selectedGroup || !selectedProfile || selectedProfile.mode_id !== selectedMode || applyingProfile || savingProfile}>
+        <ShieldCheck size={14} /> {applyingProfile ? 'Applying…' : 'Apply saved preset'}
+      </button>
+      <button type="button" className="troll-control-secondary" onClick={() => void rollbackProfile()} disabled={!selectedGroup || !selectedProfile?.rollback_available || applyingProfile || savingProfile}>
+        Restore previous settings
+      </button>
+    </div>
+    <p className="ops-footnote" role="status">{profileStatus}{selectedProfile ? ' · Saved: ' + (groupPresets.find(preset => preset.id === selectedProfile.mode_id)?.name || selectedProfile.mode_id) + (selectedProfile.applied_mode_id ? ' · Applied: ' + selectedProfile.applied_mode_id : '') : ''}</p>
   </section>
   <section className="ops-panel troll-control-panel troll-control-catalog" aria-labelledby="troll-control-catalog-title">
     <header className="ops-panel-head">
