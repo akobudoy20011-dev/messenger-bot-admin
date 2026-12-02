@@ -67,7 +67,7 @@ function StatusPill({ status }: { status: string }) {
 }
 
 export default function SecurityPanel() {
-  const [apiUrl, setApiUrl] = useState(() => sessionStorage.getItem(URL_STORAGE) || import.meta.env.VITE_TEST_BOT_SECURITY_API_URL || '');
+  const [apiUrl, setApiUrl] = useState(() => sessionStorage.getItem(URL_STORAGE) || import.meta.env.VITE_TEST_BOT_SECURITY_API_URL || 'https://test-bot-2-0-mq5u.onrender.com');
   const [apiKey, setApiKey] = useState(() => sessionStorage.getItem(KEY_STORAGE) || '');
   const [snapshot, setSnapshot] = useState<SecuritySnapshot | null>(null);
   const [busy, setBusy] = useState(false);
@@ -264,15 +264,15 @@ export default function SecurityPanel() {
       <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-white/75"><KeyRound size={15}/> License authority connection</div>
         <div className="grid gap-3 md:grid-cols-[1.3fr_1fr_auto]">
-          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">Original Test Bot service URL
+          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">License authority service URL
             <input value={apiUrl} onChange={event => setApiUrl(event.target.value)} placeholder="https://your-test-bot.onrender.com" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
           </label>
-          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">Test Bot dashboard API key
-            <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Paste the private API key" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
+          <label className="block text-[10px] uppercase tracking-[.12em] text-white/35">License authority owner key
+            <input type="password" value={apiKey} onChange={event => setApiKey(event.target.value)} placeholder="Paste the private owner key" className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs normal-case tracking-normal text-white/80 outline-none focus:border-cyan-300/40"/>
           </label>
           <button type="button" disabled={busy} onClick={() => void refresh()} className="self-end rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-4 py-2.5 text-xs font-semibold text-cyan-100 disabled:opacity-40"><span className="inline-flex items-center gap-2"><RefreshCw size={14} className={busy ? 'animate-spin' : ''}/> Connect</span></button>
         </div>
-        <p className="mt-3 text-[10px] leading-5 text-white/35">The URL and key are stored in this browser tab's session storage. Do not put the signing private key here; only the dashboard API key belongs in this connection.</p>
+        <p className="mt-3 text-[10px] leading-5 text-white/35">The URL and owner key are stored in this browser tab's session storage. Do not put the Ed25519 signing private key here; use only the authority's owner dashboard key.</p>
       </div>
 
       {error && <div className="flex items-start gap-2 rounded-xl border border-rose-300/20 bg-rose-300/5 p-3 text-xs text-rose-100/80"><AlertTriangle size={15} className="mt-0.5 shrink-0"/>{error}</div>}
