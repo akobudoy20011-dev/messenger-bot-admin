@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 import SpotifyListeningRoom from './SpotifyListeningRoom';
 
@@ -68,6 +68,8 @@ function SpotifyButton({ children, onClick, disabled = false, title, pressed }: 
 
 export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full' } = {}) {
   const [expanded, setExpanded] = useState(false);
+  const [isNocturneOpen, setIsNocturneOpen] = useState(false);
+  const [autoRotate, setAutoRotate] = useState(true);
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
@@ -104,6 +106,15 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   // Spotify requires an exact redirect URI. Keep OAuth on the dashboard route,
   // even if the player is opened from another dashboard URL.
   const redirectUri = useMemo(() => window.location.origin + '/dashboard', []);
+
+  useEffect(() => {
+    if (!isNocturneOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsNocturneOpen(false); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown); };
+  }, [isNocturneOpen]);
 
   const copyRedirectUri = async () => {
     try {
@@ -401,7 +412,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '')} style={playerStyle}>
+  return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
     {view !== 'full' && <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
       <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
       <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
@@ -412,10 +423,25 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
+          <div className="spotify-nocturne-toolbar">
+            <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">☾</span><div><strong>NOCTURNE</strong><small>YOUR MUSIC, IN THE MOMENT</small></div></div>
+            <div className="spotify-nocturne-actions">
+              <button type="button" className={autoRotate ? 'spotify-nocturne-action is-on' : 'spotify-nocturne-action'} onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} title="Adapt layout when your phone rotates"><RotateCw size={14}/><span>Auto rotate {autoRotate ? 'on' : 'off'}</span></button>
+              <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => setIsNocturneOpen(false)} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
+            </div>
+          </div>
           <div className="spotify-now-playing">
             <div className="spotify-hero-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
             <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p></div>
           </div>
+          <aside className="spotify-nocturne-side">
+            <p className="spotify-nocturne-eyebrow">NOW IN YOUR SOUNDTRACK</p>
+            <h3>{current?.album?.name || 'Your listening space'}</h3>
+            <p className="spotify-nocturne-side-copy">{artistLabel ? `A moment with ${artistLabel}.` : 'Connect Spotify and start a song to settle in.'}</p>
+            <div className={playback?.is_playing ? 'spotify-visualizer is-active spotify-nocturne-wave' : 'spotify-visualizer spotify-nocturne-wave'} aria-label={playback?.is_playing ? 'Playback animation' : 'Playback paused'}>{Array.from({length: 24}, (_, index) => <i key={index}/>)}</div>
+            <button type="button" onClick={() => setLyricsOnlyOpen(true)} disabled={!current} className="spotify-nocturne-lyrics" aria-label="Open live lyrics"><Sparkles size={16}/><span><strong>Open live lyrics</strong><small>Follow along with the song</small></span><ExternalLink size={14}/></button>
+            <p className="spotify-nocturne-note">Lyrics availability depends on the track and lyrics provider.</p>
+          </aside>
           {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress" disabled={roomRole === 'participant'}/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
           <div className="spotify-hero-controls">
             <button type="button" className={'spotify-control' + (playback?.shuffle_state ? ' is-active' : '')} onClick={toggleShuffle} disabled={Boolean(busy) || roomRole === 'participant'} aria-label={playback?.shuffle_state ? 'Turn shuffle off' : 'Turn shuffle on'} aria-pressed={Boolean(playback?.shuffle_state)}><Shuffle size={16}/></button>
