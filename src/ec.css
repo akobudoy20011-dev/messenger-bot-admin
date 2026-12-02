@@ -1439,7 +1439,7 @@
   position:relative!important;
   display:grid!important;
   grid-template-columns:minmax(0,1.05fr) minmax(280px,.95fr)!important;
-  grid-template-rows:auto minmax(0,1fr) auto auto!important;
+  grid-template-rows:auto minmax(0,1fr) auto auto auto!important;
   grid-template-areas:"toolbar toolbar" "now side" "progress side" "controls side" "wave side"!important;
   align-content:stretch!important;
   align-items:center!important;
