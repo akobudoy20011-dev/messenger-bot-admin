@@ -352,7 +352,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     <div className="nocturne-lyrics-heading"><span>LYRICS</span><small>{timed ? "SYNCED TO SPOTIFY" : allLines.length ? "UNSYNCED LYRICS" : "WAITING FOR LYRICS"}</small></div>
     <div ref={compactStageRef} className="nocturne-lyrics-list" aria-live="off">
       {!allLines.length && <p className="nocturne-lyrics-status">{status}</p>}
-      {allLines.map((line, index) => <p key={index} className={"nocturne-lyric-line" + (index === activeIndex ? " is-current" : "") + (activeIndex >= 0 && index < activeIndex ? " is-past" : "")}>{line.text}</p>)}
+      {allLines.map((line, index) => <p key={index} data-lyric-line={index} className={"nocturne-lyric-line" + (index === activeIndex ? " is-current" : "") + (activeIndex >= 0 && index < activeIndex ? " is-past" : "")}>{line.text}</p>)}
     </div>
     <div className="nocturne-lyrics-foot"><span>{source || "LYRIC DISPLAY"}</span><span>{timed && activeIndex >= 0 ? (activeIndex + 1) + " / " + allLines.length : allLines.length ? "UNSYNCED" : "—"}</span></div>
   </div>;
