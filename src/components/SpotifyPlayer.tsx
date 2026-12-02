@@ -436,13 +436,9 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p></div>
           </div>
           <aside className="spotify-nocturne-side">
-            <p className="spotify-nocturne-eyebrow">NOW IN YOUR SOUNDTRACK</p>
-            <h3>{current?.album?.name || 'Your listening space'}</h3>
-            <p className="spotify-nocturne-side-copy">{artistLabel ? `A moment with ${artistLabel}.` : 'Connect Spotify and start a song to settle in.'}</p>
-            <div className={playback?.is_playing ? 'spotify-visualizer is-active spotify-nocturne-wave' : 'spotify-visualizer spotify-nocturne-wave'} aria-label={playback?.is_playing ? 'Playback animation' : 'Playback paused'}>{Array.from({length: 24}, (_, index) => <i key={index}/>)}</div>
-            <button type="button" onClick={() => setLyricsOnlyOpen(true)} disabled={!current} className="spotify-nocturne-lyrics" aria-label="Open live lyrics"><Sparkles size={16}/><span><strong>Open live lyrics</strong><small>Follow along with the song</small></span><ExternalLink size={14}/></button>
-            <p className="spotify-nocturne-note">Lyrics availability depends on the track and lyrics provider.</p>
+            <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)} compact/>
           </aside>
+          <div className={playback?.is_playing ? "spotify-visualizer is-active spotify-nocturne-wave" : "spotify-visualizer spotify-nocturne-wave"} aria-label={playback?.is_playing ? "Playback animation" : "Playback paused"}>{Array.from({length: 36}, (_, index) => <i key={index}/>)}</div>
           {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress" disabled={roomRole === 'participant'}/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
           <div className="spotify-hero-controls">
             <button type="button" className={'spotify-control' + (playback?.shuffle_state ? ' is-active' : '')} onClick={toggleShuffle} disabled={Boolean(busy) || roomRole === 'participant'} aria-label={playback?.shuffle_state ? 'Turn shuffle off' : 'Turn shuffle on'} aria-pressed={Boolean(playback?.shuffle_state)}><Shuffle size={16}/></button>

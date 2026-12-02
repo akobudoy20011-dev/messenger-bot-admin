@@ -177,12 +177,13 @@ function getLayout(section: string, phraseIndex: number, phraseCount: number): L
   return ['hero', 'editorial', 'split', 'minimal', 'impact'][phraseIndex % 5] as LayoutKind;
 }
 
-export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor = '116, 94, 126', onClose }: {
+export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor = '116, 94, 126', onClose, compact = false }: {
   track: TrackInfo | null;
   progressMs: number;
   isPlaying: boolean;
   artworkColor?: string;
   onClose: () => void;
+  compact?: boolean;
 }) {
   const [lines, setLines] = useState<LyricLine[]>([]);
   const [source, setSource] = useState('');
@@ -193,6 +194,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
   const [youtubeVideoId, setYoutubeVideoId] = useState('');
   const [autoFollow, setAutoFollow] = useState(true);
   const stageRef = useRef<HTMLDivElement>(null);
+  const compactStageRef = useRef<HTMLDivElement>(null);
   const artist = track?.artists.map(a => a.name).join(', ') || '';
   const mood = useMemo(() => chooseLyricMood(track, lines), [track?.id, track?.name, artist, lines]);
   const palette = MOOD_PALETTES[mood];
@@ -270,7 +272,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
   const activeLineRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const stage = stageRef.current;
+    const stage = stageRef.current || compactStageRef.current;
     if (!stage || !timed) return;
     if (activeIndex < 0) {
       activeLineRef.current?.querySelectorAll<HTMLElement>('.w').forEach(word => {
@@ -304,7 +306,7 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
   }, [activeIndex, progressMs, timed, pages]);
 
   useEffect(() => {
-    const stage = stageRef.current;
+    const stage = stageRef.current || compactStageRef.current;
     if (!stage || !pages.length || activeIndex < 0 || !timed || !autoFollow) return;
     const line = stage.querySelector<HTMLElement>(`[data-lyric-line="${activeIndex}"]`);
     if (!line) return;
@@ -346,6 +348,14 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, allLines, pages.length, timed, autoFollow]);
 
+  if (compact) return <div className="nocturne-live-lyrics" data-lyric-mood={mood}>
+    <div className="nocturne-lyrics-heading"><span>LYRICS</span><small>{timed ? "SYNCED TO SPOTIFY" : allLines.length ? "UNSYNCED LYRICS" : "WAITING FOR LYRICS"}</small></div>
+    <div ref={compactStageRef} className="nocturne-lyrics-list" aria-live="off">
+      {!allLines.length && <p className="nocturne-lyrics-status">{status}</p>}
+      {allLines.map((line, index) => <p key={index} className={"nocturne-lyric-line" + (index === activeIndex ? " is-current" : "") + (activeIndex >= 0 && index < activeIndex ? " is-past" : "")}>{line.text}</p>)}
+    </div>
+    <div className="nocturne-lyrics-foot"><span>{source || "LYRIC DISPLAY"}</span><span>{timed && activeIndex >= 0 ? (activeIndex + 1) + " / " + allLines.length : allLines.length ? "UNSYNCED" : "—"}</span></div>
+  </div>;
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent, '--lyric-art-color': artworkColor } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
