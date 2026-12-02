@@ -414,12 +414,15 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
   const player = <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' + (autoRotate ? ' is-auto-rotate' : '') : '')} style={playerStyle}>
-    {view !== 'full' && <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
-      <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
-      <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
-      <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
-      {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
-    </button>}
+    {view !== 'full' && <div className="spotify-mini-wrap">
+      <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
+        <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={18}/>}<span className="spotify-mini-ring"/></span>
+        <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Not connected')}</span><span className="spotify-mini-duration">{duration(progress)} / {duration(total)}</span></span>
+        <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
+        {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
+      </button>
+      <button type="button" className="spotify-mini-connect" onClick={() => setExpanded(true)}>{authenticated ? 'CONNECTED' : 'CONNECT SPOTIFY'}</button>
+    </div>}
     <div className={view === 'full' || expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={view !== 'full' && !expanded}>
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
@@ -428,7 +431,6 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">☾</span><div><strong>NOCTURNE</strong><small>YOUR MUSIC, IN THE MOMENT</small></div></div>
             <div className="spotify-nocturne-actions">
               {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => setIsNocturneOpen(true)}><Maximize2 size={14}/><span>Full view</span></button>}
-              <button type="button" className={autoRotate ? 'spotify-nocturne-action is-on' : 'spotify-nocturne-action'} onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} title="Adapt layout when your phone rotates"><RotateCw size={14}/><span>Auto rotate {autoRotate ? 'on' : 'off'}</span></button>
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
           </div>
@@ -456,7 +458,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
-        <span className={authenticated ? 'rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[9px] tracking-widest text-emerald-200' : 'rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[9px] tracking-widest text-white/45'}>{authenticated ? 'ACCOUNT CONNECTED' : 'NOT CONNECTED'}</span>
+        <div className="flex items-center gap-2"><span className={authenticated ? 'rounded-full border border-emerald-300/20 bg-emerald-300/10 px-3 py-1 text-[9px] tracking-widest text-emerald-200' : 'rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[9px] tracking-widest text-white/45'}>{authenticated ? 'ACCOUNT CONNECTED' : 'NOT CONNECTED'}</span><button type="button" onClick={() => { setIsNocturneOpen(true); setExpanded(true); }} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-amber-200/20 bg-amber-100/[.07] px-3 text-[10px] font-semibold text-amber-100"><Maximize2 size={13}/> Full view</button></div>
       </div>
       {!authenticated ? <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4">
         <p className="text-xs leading-relaxed text-white/55">Connect your Spotify account securely with Spotify OAuth. Your client ID is saved in this browser; access and refresh tokens stay in this browser session and are not sent to the ECLIPSE bot.</p>
