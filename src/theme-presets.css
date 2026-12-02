@@ -1,10 +1,10 @@
 /* Dashboard theme presets. Kept separate from feature and operational styles. */
 .ec-dashboard[data-theme="gold"] {
-  /* Legacy storage key retained for compatibility; visual accent is red. */
-  --ec-theme-accent: #c75a6a;
-  --ec-theme-accent-soft: rgba(199,90,106,.13);
-  --ec-theme-accent-border: rgba(199,90,106,.32);
-  --ec-theme-accent-text: #f4dfe2;
+  /* Keep the existing storage key while making its default appearance classic gold. */
+  --ec-theme-accent: #b99a5b;
+  --ec-theme-accent-soft: rgba(185,154,91,.13);
+  --ec-theme-accent-border: rgba(185,154,91,.34);
+  --ec-theme-accent-text: #f0dfb8;
 }
 .ec-dashboard[data-theme="violet"] {
   --ec-theme-accent: #b6a1df;
