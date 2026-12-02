@@ -29,7 +29,8 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   const [profileStatus, setProfileStatus] = useState('Group profiles are owner-managed.');
   const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
   const [activityStatus, setActivityStatus] = useState('Loading live activity…');
-  const [savingProfile, setSavingProfile] = useState(false);\n  const [applyingProfile, setApplyingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [applyingProfile, setApplyingProfile] = useState(false);
   const availableGroups = useMemo(() => groups.filter(group => group.thread_id && !group.archived && !group.left), [groups]);
   const selectedProfile = profiles.find(profile => profile.thread_id === selectedGroup);
   const selectedGroupName = availableGroups.find(group => group.thread_id === selectedGroup)?.name || selectedGroup;
@@ -72,7 +73,8 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   }, [request]);
 
   const available = catalog?.modes.filter(mode => mode.status === 'available') || [];
-  const planned = catalog?.modes.filter(mode => mode.status === 'planned') || [];\n  const groupPresets = catalog?.group_presets || [];
+  const planned = catalog?.modes.filter(mode => mode.status === 'planned') || [];
+  const groupPresets = catalog?.group_presets || [];
   const saveProfile = async () => {
     if (!selectedGroup || !selectedMode || savingProfile) return;
     setSavingProfile(true);
