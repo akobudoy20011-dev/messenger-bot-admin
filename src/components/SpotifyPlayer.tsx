@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Activity, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
+import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 import SpotifyListeningRoom from './SpotifyListeningRoom';
 
@@ -99,8 +99,21 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [volume, setVolumeValue] = useState(50);
   const [lyricsOnlyOpen, setLyricsOnlyOpen] = useState(false);
   const [roomRole, setRoomRole] = useState<'host' | 'participant' | null>(null);
+  const [redirectCopied, setRedirectCopied] = useState(false);
 
-  const redirectUri = useMemo(() => window.location.origin + window.location.pathname, []);
+  // Spotify requires an exact redirect URI. Keep OAuth on the dashboard route,
+  // even if the player is opened from another dashboard URL.
+  const redirectUri = useMemo(() => window.location.origin + '/dashboard', []);
+
+  const copyRedirectUri = async () => {
+    try {
+      await navigator.clipboard.writeText(redirectUri);
+      setRedirectCopied(true);
+      window.setTimeout(() => setRedirectCopied(false), 2200);
+    } catch {
+      setError('Could not copy automatically. Select and copy the redirect URI shown below.');
+    }
+  };
   const authenticated = Boolean(token?.access_token);
 
   const api = useCallback(async (path: string, method = 'GET', body?: unknown) => {
@@ -153,7 +166,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
     if (!code) {
-      if (params.get('error')) setError('Spotify authorization was cancelled or denied.');
+      if (params.get('error')) setError('Spotify authorization was cancelled or denied. Check that the registered Redirect URI exactly matches the one shown in Connection details.');
       return;
     }
     const state = params.get('state') || '';
@@ -425,7 +438,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         <p className="text-xs leading-relaxed text-white/55">Connect your Spotify account securely with Spotify OAuth. Your client ID is saved in this browser; access and refresh tokens stay in this browser session and are not sent to the ECLIPSE bot.</p>
         <label className="mt-4 block text-[9px] uppercase tracking-[.16em] text-white/45">Spotify Client ID</label>
         <input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Paste your Spotify app Client ID" className="eclipse-input mt-2 w-full"/>
-        <p className="mt-2 break-all text-[10px] text-white/35">Redirect URI to add in Spotify Developer Dashboard: {redirectUri}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="min-w-0 flex-1 break-all text-[10px] text-white/55">Redirect URI to add in Spotify Developer Dashboard: <strong className="font-semibold text-white/85">{redirectUri}</strong></p>
+          <button type="button" onClick={() => void copyRedirectUri()} className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-white/10 bg-white/[.06] px-3 text-[10px] font-semibold text-white/75 hover:bg-white/10"><Copy size={13}/>{redirectCopied ? 'Copied' : 'Copy URI'}</button>
+        </div>
+        <p className="mt-2 text-[10px] text-amber-200/70">Register this exact HTTPS URL in Spotify Developer Dashboard → Settings → Redirect URIs, then save your Spotify app settings.</p>
         <button type="button" disabled={busy === 'connect'} onClick={() => void connect()} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#1ed760] px-4 text-xs font-bold text-black disabled:opacity-50">{busy === 'connect' ? <Loader2 size={15} className="animate-spin"/> : <ExternalLink size={15}/>} Connect Spotify</button>
       </div> : <>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-white/60">Connected as <b className="text-white/85">{profile?.display_name || 'Spotify user'}</b></p><SpotifyButton onClick={disconnect}><LogOut size={14}/> Disconnect</SpotifyButton></div>
