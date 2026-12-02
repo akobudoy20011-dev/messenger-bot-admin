@@ -1719,3 +1719,101 @@
  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-side{padding:11px 14px!important}
  .ec-dashboard > .spotify-nocturne-fullscreen .nocturne-lyric-line{font-size:clamp(12px,2.4vh,17px)!important;margin-bottom:8px!important}
 }
+
+
+/* Nocturne reference correction: stable two-column landscape layout. */
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-expanded.is-open {
+  display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-expanded-content {
+  display:grid!important;
+  grid-template-columns:minmax(0,1.08fr) minmax(270px,.92fr)!important;
+  grid-template-rows:auto minmax(110px,1fr) auto auto minmax(24px,auto)!important;
+  grid-template-areas:"toolbar toolbar" "now side" "progress side" "controls side" "wave side"!important;
+  align-items:stretch!important;min-height:0!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-now-playing {
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  min-height:110px!important;min-width:0!important;overflow:visible!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-art {
+  display:grid!important;place-items:center!important;position:relative!important;
+  visibility:visible!important;opacity:1!important;width:clamp(112px,25vh,220px)!important;
+  height:auto!important;min-width:112px!important;min-height:112px!important;aspect-ratio:1/1!important;
+  flex:0 0 auto!important;overflow:hidden!important;border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(0,0,0,.28))!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.32)!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-art img {
+  display:block!important;width:100%!important;height:100%!important;min-width:100%!important;
+  min-height:100%!important;object-fit:cover!important;opacity:1!important;visibility:visible!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-meta {
+  display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-side {min-height:0!important;align-self:stretch!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-live-lyrics {display:flex!important;flex:1 1 auto!important;min-height:0!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-lyrics-list {flex:1 1 auto!important;min-height:0!important}
+@media (orientation:landscape) {
+  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-expanded-inner {
+    width:min(1180px,calc(100vw - 32px))!important;
+    height:min(690px,calc(100dvh - 24px))!important;max-width:none!important;
+  }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-expanded-content {
+    grid-template-columns:minmax(0,1.02fr) minmax(250px,.98fr)!important;
+    grid-template-rows:auto minmax(96px,1fr) auto auto minmax(20px,auto)!important;gap:7px 18px!important;
+  }
+  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-art {
+    width:min(24vh,142px)!important;min-width:96px!important;min-height:96px!important;
+  }
+  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-title {font-size:clamp(18px,3.1vh,29px)!important}
+}
+
+
+/* Reference-style tabs and secondary panels inside Nocturne. */
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-side {gap:12px!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-panel-tabs {
+  display:flex!important;align-items:center!important;gap:7px!important;flex:0 0 auto!important;
+  padding-bottom:10px!important;border-bottom:1px solid rgba(255,255,255,.09)!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-panel-tabs button {
+  min-height:26px!important;padding:0 11px!important;border:1px solid transparent!important;
+  border-radius:999px!important;background:transparent!important;color:rgba(255,255,255,.55)!important;
+  font-size:10px!important;font-weight:600!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-panel-tabs button.is-active {
+  background:rgba(255,255,255,.92)!important;color:#211923!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-panel,
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel {
+  min-height:0!important;overflow-y:auto!important;flex:1 1 auto!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-heading {
+  display:flex!important;justify-content:space-between!important;margin:4px 0 14px!important;
+  color:rgba(255,255,255,.7)!important;font-size:10px!important;letter-spacing:.16em!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-heading small {color:rgba(255,255,255,.35)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item {
+  display:flex!important;align-items:center!important;gap:10px!important;padding:8px 4px!important;
+  border-bottom:1px solid rgba(255,255,255,.06)!important;min-width:0!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item img {
+  width:34px!important;height:34px!important;flex:0 0 34px!important;object-fit:cover!important;border-radius:7px!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item div {min-width:0!important;flex:1!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item strong,
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item small {
+  display:block!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item strong {font-size:11px!important;color:rgba(255,255,255,.88)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item small,
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-item > span {font-size:9px!important;color:rgba(255,255,255,.42)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-queue-empty {padding:28px 8px!important;text-align:center!important;color:rgba(255,255,255,.42)!important;font-size:11px!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel > span {font-size:9px!important;letter-spacing:.16em!important;color:#d8a17f!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel h3 {margin-top:14px!important;font-size:22px!important;font-weight:700!important;color:white!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel p {margin-top:5px!important;color:rgba(255,255,255,.58)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel dl {display:grid!important;grid-template-columns:90px 1fr!important;gap:12px!important;margin-top:24px!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel dt {font-size:9px!important;letter-spacing:.12em!important;color:rgba(255,255,255,.38)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .nocturne-credits-panel dd {font-size:11px!important;color:rgba(255,255,255,.78)!important;min-width:0!important}
