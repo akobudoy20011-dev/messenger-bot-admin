@@ -389,7 +389,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     }, 200);
     return () => window.clearInterval(timer);
   }, [playback?.is_playing, total, current?.id]);
-  const image = current?.album?.images?.[0]?.url;
+  const image = current?.album?.images?.find(item => typeof item?.url === 'string' && item.url.trim())?.url || '';
   const trackKey = current?.id || current?.uri || 'idle';
   const progressPercent = total > 0 ? Math.min(100, Math.max(0, progress / total * 100)) : 0;
   useEffect(() => {
@@ -412,7 +412,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  const player = <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
+  const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
     {view !== 'full' && <div className="spotify-mini-wrap">
       <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
         <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={18}/>}<span className="spotify-mini-ring"/></span>
@@ -429,7 +429,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">☾</span><div><strong>NOCTURNE</strong><small>YOUR MUSIC, IN THE MOMENT</small></div></div>
             <div className="spotify-nocturne-actions">
-              {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => setIsNocturneOpen(true)}><Maximize2 size={14}/><span>Full view</span></button>}
+              {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => { setExpanded(true); setIsNocturneOpen(true); }}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
           </div>
