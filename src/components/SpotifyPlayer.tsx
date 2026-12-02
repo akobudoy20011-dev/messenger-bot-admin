@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2, RotateCw } from 'lucide-react';
+import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2 } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 import SpotifyListeningRoom from './SpotifyListeningRoom';
 
@@ -70,7 +70,6 @@ function SpotifyButton({ children, onClick, disabled = false, title, pressed }: 
 export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full' } = {}) {
   const [expanded, setExpanded] = useState(false);
   const [isNocturneOpen, setIsNocturneOpen] = useState(false);
-  const [autoRotate, setAutoRotate] = useState(true);
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
@@ -413,7 +412,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  const player = <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' + (autoRotate ? ' is-auto-rotate' : '') : '')} style={playerStyle}>
+  const player = <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
     {view !== 'full' && <div className="spotify-mini-wrap">
       <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
         <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={18}/>}<span className="spotify-mini-ring"/></span>
