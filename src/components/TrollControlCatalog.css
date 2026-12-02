@@ -1,0 +1,22 @@
+.troll-control-panel { min-width: 0; }
+.troll-control-panel .ops-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.troll-control-panel .ops-panel-head p { margin:0 0 4px; color:var(--ops-accent,#d65a72); font-size:9px; font-weight:800; letter-spacing:.16em; }
+.troll-control-panel .ops-panel-head h3 { margin:0; color:var(--text,#f1f2f5); font-size:16px; font-weight:750; }
+.troll-control-panel .ops-copy { color:var(--text-muted,#aeb4c2); font-size:11px; line-height:1.55; }
+.troll-control-panel .ops-status-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 0; border-top:1px solid rgba(255,255,255,.08); color:var(--text,#eceef2); font-size:11px; }
+.troll-control-panel .ops-status-row span { display:flex; align-items:center; gap:7px; color:var(--text-muted,#aeb4c2); }
+.troll-control-panel .ops-status-row b { font-variant-numeric:tabular-nums; }
+.troll-control-panel .ops-mode-catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:8px; margin:8px 0 14px; }
+.troll-control-panel .ops-mode-catalog-item { min-width:0; padding:11px; border:1px solid rgba(255,255,255,.09); border-radius:10px; background:rgba(5,7,12,.35); }
+.troll-control-panel .ops-mode-catalog-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.troll-control-panel .ops-mode-catalog-title strong { color:var(--text,#f0f1f4); font-size:12px; }
+.troll-control-panel .ops-mode-catalog-title span { color:var(--ops-accent,#d65a72); font-size:9px; text-transform:uppercase; letter-spacing:.08em; }
+.troll-control-panel .ops-mode-catalog-item p { margin:7px 0; color:var(--text-muted,#aeb4c2); font-size:11px; line-height:1.45; }
+.troll-control-panel .ops-mode-catalog-item small { color:rgba(220,224,233,.55); font-size:9px; line-height:1.5; overflow-wrap:anywhere; }
+.troll-control-panel .ops-footnote { display:flex; align-items:flex-start; gap:6px; color:var(--text-muted,#9299a8); font-size:10px; line-height:1.5; }
+.troll-control-profiles label { display:block; margin:10px 0 5px; color:var(--text-muted,#aeb4c2); font-size:10px; }
+.troll-control-profiles select { display:block; width:100%; min-height:38px; margin:0 0 9px; padding:8px 10px; border:1px solid rgba(255,255,255,.13); border-radius:8px; background:#11131a; color:var(--text,#f1f2f5); font:inherit; font-size:11px; }
+.troll-control-profiles button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:8px 12px; border:1px solid rgba(214,90,114,.42); border-radius:8px; background:rgba(153,48,72,.22); color:#fff; font:inherit; font-size:11px; font-weight:700; cursor:pointer; }
+.troll-control-profiles button:disabled { opacity:.45; cursor:not-allowed; }
+.troll-control-profiles button:focus-visible, .troll-control-profiles select:focus-visible { outline:2px solid var(--ops-accent,#d65a72); outline-offset:2px; }
+@media (max-width:560px) { .troll-control-panel .ops-mode-catalog { grid-template-columns:1fr; } }
