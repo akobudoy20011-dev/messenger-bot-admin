@@ -1216,3 +1216,7 @@
 .nocturne-lyrics-foot{display:flex;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08);font-size:8px;letter-spacing:.1em;color:rgba(255,255,255,.35)}
 @media(orientation:landscape) and (max-height:560px){.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-side{max-height:calc(100dvh - 104px);padding:14px 20px}.ec-dashboard .spotify-nocturne-fullscreen .nocturne-lyric-line{margin-bottom:12px;font-size:clamp(14px,2.6vh,20px)}.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-wave{height:38px}}
 @media(orientation:portrait){.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-side{max-height:38vh;min-height:220px}.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-wave{height:42px}.ec-dashboard .spotify-nocturne-fullscreen .nocturne-lyric-line{font-size:clamp(14px,4.3vw,20px);margin-bottom:12px}}
+
+@media(orientation:portrait){
+ .ec-dashboard .spotify-nocturne-fullscreen.is-auto-rotate .spotify-expanded-content{grid-template-areas:"toolbar" "now" "progress" "controls" "wave" "side" "feedback"}
+}
