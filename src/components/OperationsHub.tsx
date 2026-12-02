@@ -1380,7 +1380,7 @@ export default function OperationsHub({
     <div className="ops-feature-grid">
       {activeTab === 'security' && <div style={{gridColumn:'1 / -1'}}><SecurityPanel /></div>}
       {activeTab === 'auto-welcome' && <AutoWelcomePanel selectedGroup={selectedGroup} groups={groups} onSelectGroup={setSelectedGroup} request={request} recordAudit={recordAudit} />}
-      {activeTab === 'burst-roast' && <><TrollControlCatalog request={request} /><BurstRoastPanel request={request} recordAudit={recordAudit} /></>}
+      {activeTab === 'burst-roast' && <><TrollControlCatalog request={request} groups={groups} recordAudit={recordAudit} /><BurstRoastPanel request={request} recordAudit={recordAudit} /></>}
       {activeTab === 'moderation' && <>
         <Panel title="Moderation queue" eyebrow="REVIEW REQUIRED" icon={ShieldCheck}>
           <p className="ops-copy">Review Raid Shield removal requests for a group. Approving a removal requires a confirmation prompt; rejecting does not remove the member.</p>
