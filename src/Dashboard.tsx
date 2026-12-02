@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import SpotifyPlayer from './components/SpotifyPlayer';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera, Check } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera, Check, KeyRound } from 'lucide-react';
 import './ec.css';
 import './theme-presets.css';
 
@@ -54,6 +54,7 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'modules', label: 'Modules', icon: Layers3 },
   { id: 'creative', label: 'Creative Studio', icon: Palette },
   { id: 'photos', label: 'Photos', icon: Camera },
+  { id: 'security', label: 'License & Security', icon: KeyRound },
 ];
 
 export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
@@ -93,7 +94,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       ? NAV.filter((item) => ['overview', 'analytics', 'modules'].includes(item.id))
       : NAV.filter((item) => ['overview', 'analytics'].includes(item.id));
   const primaryNav = visibleNav.filter((item) => ['overview', 'groups', 'pm', 'moderation', 'analytics'].includes(item.id));
-  const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules', 'photos'].includes(item.id));
+  const moreNav = visibleNav.filter((item) => ['session', 'creative', 'modules', 'photos', 'security'].includes(item.id));
 
   const applyTheme = (nextTheme: DashboardTheme, accent = customAccent) => {
     setTheme(nextTheme);
