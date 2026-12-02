@@ -1220,3 +1220,25 @@
 @media(orientation:portrait){
  .ec-dashboard .spotify-nocturne-fullscreen.is-auto-rotate .spotify-expanded-content{grid-template-areas:"toolbar" "now" "progress" "controls" "wave" "side" "feedback"}
 }
+
+
+/* Keep the header Spotify mini-player untouched while Nocturne restyles only its main panel. */
+.ec-dashboard .spotify-dock.spotify-nocturne-fullscreen{
+  position:relative!important;inset:auto!important;z-index:10001!important;
+  display:flex!important;width:auto!important;height:auto!important;
+  max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;
+  overflow:visible!important;background:transparent!important;flex:0 1 330px!important;
+}
+.ec-dashboard .spotify-nocturne-fullscreen .spotify-mini{
+  display:flex!important;position:relative!important;z-index:10002!important;
+}
+.ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded{
+  position:fixed!important;inset:0!important;z-index:10000!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;
+  max-height:none!important;right:auto!important;top:0!important;
+  overflow:auto!important;opacity:1!important;transform:none!important;
+  pointer-events:auto!important;visibility:visible!important;
+}
+.ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded-inner{
+  box-sizing:border-box;min-height:100%;border-radius:0;
+}
