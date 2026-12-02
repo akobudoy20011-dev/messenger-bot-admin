@@ -412,7 +412,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
 
-  return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
+  return <section className={'spotify-dock' + (expanded ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' + (autoRotate ? ' is-auto-rotate' : '') : '')} style={playerStyle}>
     {view !== 'full' && <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
       <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey} src={image} alt=""/> : <Disc3 size={19}/>}<span className="spotify-mini-ring"/></span>
       <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Tap to set up your player')}</span></span>
@@ -426,6 +426,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">☾</span><div><strong>NOCTURNE</strong><small>YOUR MUSIC, IN THE MOMENT</small></div></div>
             <div className="spotify-nocturne-actions">
+              {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => setIsNocturneOpen(true)}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className={autoRotate ? 'spotify-nocturne-action is-on' : 'spotify-nocturne-action'} onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} title="Adapt layout when your phone rotates"><RotateCw size={14}/><span>Auto rotate {autoRotate ? 'on' : 'off'}</span></button>
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => setIsNocturneOpen(false)} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
