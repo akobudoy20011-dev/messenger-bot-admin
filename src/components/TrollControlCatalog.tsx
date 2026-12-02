@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, CheckCircle2, Clock3, Layers3, Save, ShieldCheck } from 'lucide-react';
+import './TrollControlCatalog.css';
 
 type TrollMode = {
   id: string; name: string; category: string; status: 'available' | 'planned';
@@ -90,7 +91,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   };
 
   return <>
-  <section className="ops-panel" aria-labelledby="troll-control-activity-title">
+  <section className="ops-panel troll-control-panel troll-control-activity" aria-labelledby="troll-control-activity-title">
     <header className="ops-panel-head">
       <div><p>LIVE OPERATIONS</p><h3 id="troll-control-activity-title">Activity center</h3></div>
       <Activity size={18} />
@@ -105,7 +106,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
     </div> : <p className="ops-copy">No active Burst & Roast runs are currently reported.</p>}
     <p className="ops-footnote" role="status">{activityStatus} · Refreshes every 15 seconds.</p>
   </section>
-  <section className="ops-panel" aria-labelledby="troll-control-profiles-title">
+  <section className="ops-panel troll-control-panel troll-control-profiles" aria-labelledby="troll-control-profiles-title">
     <header className="ops-panel-head">
       <div><p>GROUP CONFIGURATION</p><h3 id="troll-control-profiles-title">Saved group profiles</h3></div>
       <Save size={18} />
@@ -130,7 +131,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
     </button>
     <p className="ops-footnote" role="status">{profileStatus}{selectedProfile ? ' · Current saved choice: ' + (available.find(mode => mode.id === selectedProfile.mode_id)?.name || selectedProfile.mode_id) : ''}</p>
   </section>
-  <section className="ops-panel" aria-labelledby="troll-control-catalog-title">
+  <section className="ops-panel troll-control-panel troll-control-catalog" aria-labelledby="troll-control-catalog-title">
     <header className="ops-panel-head">
       <div><p>TROLL CONTROL</p><h3 id="troll-control-catalog-title">Mode catalogue</h3></div>
       <Layers3 size={18} />
