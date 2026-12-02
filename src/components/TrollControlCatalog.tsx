@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, CheckCircle2, Clock3, Layers3, Save, ShieldCheck } from 'lucide-react';
+import { Activity, CheckCircle2, Clock3, Layers3, Save, ShieldCheck, Square } from 'lucide-react';
 import './TrollControlCatalog.css';
 
 type TrollMode = {
@@ -11,7 +11,7 @@ type CatalogResponse = {
   catalog?: { version: number; generated_at: string; selection_changes_runtime: boolean; modes: TrollMode[]; group_presets: { id: string; name: string; description: string; settings: Record<string, boolean> }[] };
   error?: string;
 };
-type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
+type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };\ntype DashboardEvent = { id: string; type: string; message: string; created_at: string };
 type Profile = { thread_id: string; mode_id: string; applied_mode_id?: string | null; rollback_available?: boolean; updated_at: string };
 type ActiveRun = { thread_id: string; mode: string; content_mode: string; started_at: string; requested_messages: number };
 type StatusResponse = { ok: boolean; status?: { active_count: number; active_runs: ActiveRun[]; updated_at: string } };
@@ -28,7 +28,7 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   const [selectedMode, setSelectedMode] = useState('');
   const [profileStatus, setProfileStatus] = useState('Group profiles are owner-managed.');
   const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
-  const [activityStatus, setActivityStatus] = useState('Loading live activity…');
+  const [activityStatus, setActivityStatus] = useState('Loading live activity…');\n  const [recentEvents, setRecentEvents] = useState<DashboardEvent[]>([]);\n  const [stoppingRuns, setStoppingRuns] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [applyingProfile, setApplyingProfile] = useState(false);
   const availableGroups = useMemo(() => groups.filter(group => group.thread_id && !group.archived && !group.left), [groups]);
@@ -37,16 +37,23 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
 
   useEffect(() => {
     let cancelled = false;
-    const loadActivity = () => request('/api/dashboard/troll-control/status')
-      .then((payload: StatusResponse) => {
-        if (cancelled) return;
-        if (!payload?.ok || !Array.isArray(payload.status?.active_runs)) throw new Error('Live activity response is invalid.');
-        setActiveRuns(payload.status.active_runs);
-        setActivityStatus('Live status refreshed.');
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setActivityStatus(error instanceof Error ? error.message : 'Live activity is unavailable.');
-      });
+    const loadActivity = () => {
+      void request('/api/dashboard/troll-control/status')
+        .then((payload: StatusResponse) => {
+          if (cancelled) return;
+          if (!payload?.ok || !Array.isArray(payload.status?.active_runs)) throw new Error('Live activity response is invalid.');
+          setActiveRuns(payload.status.active_runs);
+          setActivityStatus('Live status refreshed.');
+        })
+        .catch((error: unknown) => {
+          if (!cancelled) setActivityStatus(error instanceof Error ? error.message : 'Live activity is unavailable.');
+        });
+      void request('/api/dashboard/events?limit=8')
+        .then((payload: { ok: boolean; events?: DashboardEvent[] }) => {
+          if (!cancelled && payload?.ok && Array.isArray(payload.events)) setRecentEvents(payload.events);
+        })
+        .catch(() => { if (!cancelled) setActivityStatus('Activity feed is temporarily unavailable.'); });
+    };
     request('/api/dashboard/troll-control/catalog')
       .then((payload: CatalogResponse) => {
         if (cancelled) return;
@@ -109,6 +116,27 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       setApplyingProfile(false);
     }
   };
+  const stopAllRuns = async () => {
+    const threadIds = activeRuns.map(run => run.thread_id).filter(Boolean);
+    if (!threadIds.length || stoppingRuns) return;
+    if (!window.confirm('Stop all currently active Burst & Roast runs?')) return;
+    setStoppingRuns(true);
+    setActivityStatus('Stopping active runs…');
+    try {
+      for (let offset = 0; offset < threadIds.length; offset += 20) {
+        const batch = threadIds.slice(offset, offset + 20);
+        const payload = await request('/api/dashboard/burst-roast/stop', 'POST', { thread_ids: batch });
+        if (!payload?.ok) throw new Error(payload?.error || 'Could not stop all active runs.');
+      }
+      setActiveRuns([]);
+      setActivityStatus('Stop request completed for all active runs.');
+      recordAudit('Emergency-stopped all active Burst & Roast runs');
+    } catch (error) {
+      setActivityStatus(error instanceof Error ? error.message : 'Could not stop active runs.');
+    } finally {
+      setStoppingRuns(false);
+    }
+  };
   const rollbackProfile = async () => {
     if (!selectedGroup || !selectedProfile?.rollback_available || applyingProfile) return;
     if (!window.confirm('Restore the group settings that were in place before the last Troll Control preset?')) return;
@@ -134,6 +162,9 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       <Activity size={18} />
     </header>
     <div className="ops-status-row"><span><Activity size={14} /> Active Burst & Roast runs</span><b>{activeRuns.length}</b></div>
+    {activeRuns.length > 0 && <button type="button" className="troll-control-stop" onClick={() => void stopAllRuns()} disabled={stoppingRuns}>
+      <Square size={13} /> {stoppingRuns ? 'Stopping…' : 'Emergency stop all runs'}
+    </button>}
     {activeRuns.length ? <div className="ops-mode-catalog">
       {activeRuns.map(run => <article className="ops-mode-catalog-item" key={run.thread_id}>
         <div className="ops-mode-catalog-title"><strong>{availableGroups.find(group => group.thread_id === run.thread_id)?.name || 'Group ' + run.thread_id}</strong><span>Running</span></div>
@@ -141,6 +172,12 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
         <small>Started {new Date(run.started_at).toLocaleString()}</small>
       </article>)}
     </div> : <p className="ops-copy">No active Burst & Roast runs are currently reported.</p>}
+    {recentEvents.length > 0 && <div className="troll-control-events">
+      <div className="ops-status-row"><span>Recent dashboard activity</span><b>{recentEvents.length}</b></div>
+      {recentEvents.slice(0, 6).map(event => <div className="troll-control-event" key={event.id}>
+        <span>{event.message}</span><small>{new Date(event.created_at).toLocaleTimeString()}</small>
+      </div>)}
+    </div>}
     <p className="ops-footnote" role="status">{activityStatus} · Refreshes every 15 seconds.</p>
   </section>
   <section className="ops-panel troll-control-panel troll-control-profiles" aria-labelledby="troll-control-profiles-title">
