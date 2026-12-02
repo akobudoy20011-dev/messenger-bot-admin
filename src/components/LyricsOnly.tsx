@@ -177,12 +177,13 @@ function getLayout(section: string, phraseIndex: number, phraseCount: number): L
   return ['hero', 'editorial', 'split', 'minimal', 'impact'][phraseIndex % 5] as LayoutKind;
 }
 
-export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor = '116, 94, 126', onClose }: {
+export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor = '116, 94, 126', onClose, compact = false }: {
   track: TrackInfo | null;
   progressMs: number;
   isPlaying: boolean;
   artworkColor?: string;
   onClose: () => void;
+  compact?: boolean;
 }) {
   const [lines, setLines] = useState<LyricLine[]>([]);
   const [source, setSource] = useState('');
@@ -346,6 +347,14 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, allLines, pages.length, timed, autoFollow]);
 
+  if (compact) return <div className="nocturne-live-lyrics" data-lyric-mood={mood}>
+    <div className="nocturne-lyrics-heading"><span>LYRICS</span><small>{timed ? "SYNCED TO SPOTIFY" : allLines.length ? "UNSYNCED LYRICS" : "WAITING FOR LYRICS"}</small></div>
+    <div className="nocturne-lyrics-list" aria-live="off">
+      {!allLines.length && <p className="nocturne-lyrics-status">{status}</p>}
+      {allLines.map((line, index) => <p key={index} className={"nocturne-lyric-line" + (index === activeIndex ? " is-current" : "") + (activeIndex >= 0 && index < activeIndex ? " is-past" : "")}>{line.text}</p>)}
+    </div>
+    <div className="nocturne-lyrics-foot"><span>{source || "LYRIC DISPLAY"}</span><span>{timed && activeIndex >= 0 ? (activeIndex + 1) + " / " + allLines.length : allLines.length ? "UNSYNCED" : "—"}</span></div>
+  </div>;
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent, '--lyric-art-color': artworkColor } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
