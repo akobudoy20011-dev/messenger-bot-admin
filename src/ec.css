@@ -1220,3 +1220,141 @@
 @media(orientation:portrait){
  .ec-dashboard .spotify-nocturne-fullscreen.is-auto-rotate .spotify-expanded-content{grid-template-areas:"toolbar" "now" "progress" "controls" "wave" "side" "feedback"}
 }
+
+
+/* Full-page Spotify tab: occupy the available dashboard content width.
+   This class is only applied to the full Spotify workspace, not the header mini-player. */
+.ec-dashboard .spotify-dock.spotify-full-view {
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+  flex:1 1 100%!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded {
+  position:relative!important;
+  inset:auto!important;
+  width:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-inner {
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content {
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-width:0!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content>* {min-width:0}
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.grid {
+  width:100%;
+  min-width:0;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content .command-surface,
+.ec-dashboard .spotify-full-view .spotify-expanded-content form {min-width:0}
+.ec-dashboard .spotify-full-view .spotify-expanded-content form input {
+  min-width:0;
+  width:100%;
+}
+@media(max-width:760px) {
+  .ec-dashboard .spotify-full-view .spotify-expanded-content>.grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+
+/* Immersive Nocturne landscape: hide dashboard chrome and use the full viewport. */
+@media (orientation:landscape) {
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) {
+    overflow:hidden!important;
+  }
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .ec-sidebar,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .ec-topbar,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .ec-mobile-nav,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .ec-content,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-hero,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-stat-grid,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-workspace-tabs,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-module-nav,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-events,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .deadpool-detail {
+    visibility:hidden!important;
+    pointer-events:none!important;
+  }
+  /* The Nocturne dock may live inside the hidden topbar; restore only its own subtree. */
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .spotify-nocturne-fullscreen,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .spotify-nocturne-fullscreen .spotify-expanded,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .spotify-nocturne-fullscreen .spotify-expanded-inner,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .spotify-nocturne-fullscreen .spotify-expanded-content,
+  .ec-dashboard:has(.spotify-nocturne-fullscreen) .spotify-nocturne-fullscreen .spotify-expanded-content * {
+    visibility:visible!important;
+    pointer-events:auto!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen {
+    position:fixed!important;
+    inset:0!important;
+    z-index:10000!important;
+    display:block!important;
+    width:100vw!important;
+    height:100vh!important;
+    height:100dvh!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    overflow:hidden!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-mini {display:none!important}
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded {
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    max-height:none!important;
+    overflow:hidden!important;
+    opacity:1!important;
+    visibility:visible!important;
+    pointer-events:auto!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded-inner {
+    box-sizing:border-box;
+    min-height:100%!important;
+    height:100%!important;
+    overflow:hidden!important;
+    border-radius:0!important;
+    padding:calc(12px + env(safe-area-inset-top,0px)) clamp(18px,4vw,64px) calc(12px + env(safe-area-inset-bottom,0px))!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-toolbar {display:none!important}
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded-content {
+    width:min(1400px,100%)!important;
+    height:100%!important;
+    max-height:100%!important;
+    grid-template-columns:minmax(0,1fr) minmax(280px,.95fr)!important;
+    grid-template-areas:"now side" "progress side" "controls side" "wave side"!important;
+    gap:clamp(8px,2vh,20px) clamp(20px,4vw,56px)!important;
+    align-content:center!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-now-playing {
+    gap:clamp(10px,2vw,24px)!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-hero-art {
+    width:clamp(130px,31vh,310px)!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-hero-title {
+    font-size:clamp(20px,4vh,44px)!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-side {
+    height:100%!important;
+    max-height:100%!important;
+    min-height:0!important;
+    padding:clamp(14px,2.5vh,28px)!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-wave {
+    height:clamp(28px,7vh,58px)!important;
+  }
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-feedback {display:none!important}
+}
