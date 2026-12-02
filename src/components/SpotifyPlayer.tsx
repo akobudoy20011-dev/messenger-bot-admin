@@ -111,7 +111,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     if (!isNocturneOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setIsNocturneOpen(false); };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') { setIsNocturneOpen(false); setExpanded(false); } };
     window.addEventListener('keydown', onKeyDown);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown); };
   }, [isNocturneOpen]);
@@ -428,7 +428,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             <div className="spotify-nocturne-actions">
               {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => setIsNocturneOpen(true)}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className={autoRotate ? 'spotify-nocturne-action is-on' : 'spotify-nocturne-action'} onClick={() => setAutoRotate(value => !value)} aria-pressed={autoRotate} title="Adapt layout when your phone rotates"><RotateCw size={14}/><span>Auto rotate {autoRotate ? 'on' : 'off'}</span></button>
-              <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => setIsNocturneOpen(false)} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
+              <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
           </div>
           <div className="spotify-now-playing">
