@@ -11,7 +11,8 @@ type CatalogResponse = {
   catalog?: { version: number; generated_at: string; selection_changes_runtime: boolean; modes: TrollMode[]; group_presets: { id: string; name: string; description: string; settings: Record<string, boolean> }[] };
   error?: string;
 };
-type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };\ntype DashboardEvent = { id: string; type: string; message: string; created_at: string };
+type Group = { thread_id: string; name: string; archived?: boolean; left?: boolean };
+type DashboardEvent = { id: string; type: string; message: string; created_at: string };
 type Profile = { thread_id: string; mode_id: string; applied_mode_id?: string | null; rollback_available?: boolean; updated_at: string };
 type ActiveRun = { thread_id: string; mode: string; content_mode: string; started_at: string; requested_messages: number };
 type StatusResponse = { ok: boolean; status?: { active_count: number; active_runs: ActiveRun[]; updated_at: string } };
@@ -28,7 +29,9 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
   const [selectedMode, setSelectedMode] = useState('');
   const [profileStatus, setProfileStatus] = useState('Group profiles are owner-managed.');
   const [activeRuns, setActiveRuns] = useState<ActiveRun[]>([]);
-  const [activityStatus, setActivityStatus] = useState('Loading live activity…');\n  const [recentEvents, setRecentEvents] = useState<DashboardEvent[]>([]);\n  const [stoppingRuns, setStoppingRuns] = useState(false);
+  const [activityStatus, setActivityStatus] = useState('Loading live activity…');
+  const [recentEvents, setRecentEvents] = useState<DashboardEvent[]>([]);
+  const [stoppingRuns, setStoppingRuns] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const [applyingProfile, setApplyingProfile] = useState(false);
   const availableGroups = useMemo(() => groups.filter(group => group.thread_id && !group.archived && !group.left), [groups]);
