@@ -217,10 +217,12 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
     <p className="ops-footnote" role="status">{profileStatus}{selectedProfile ? ' · Saved: ' + (groupPresets.find(preset => preset.id === selectedProfile.mode_id)?.name || selectedProfile.mode_id) + (selectedProfile.applied_mode_id ? ' · Applied: ' + selectedProfile.applied_mode_id : '') : ''}</p>
   </section>
   <section className="ops-panel troll-control-panel troll-control-catalog" aria-labelledby="troll-control-catalog-title">
-    <header className="ops-panel-head">
-      <div><p>TROLL CONTROL</p><h3 id="troll-control-catalog-title">Mode catalogue</h3></div>
-      <Layers3 size={18} />
-    </header>
+    <details className="troll-control-catalog-disclosure">
+      <summary className="ops-panel-head">
+        <div><p>TROLL CONTROL</p><h3 id="troll-control-catalog-title">Mode catalogue</h3></div>
+        <Layers3 size={18} aria-hidden="true" />
+      </summary>
+      <div className="troll-control-catalog-content">
     <p className="ops-copy">A verified inventory of existing ECLIPSE features. This catalogue does not start messaging or change a group’s runtime settings.</p>
     <div className="ops-status-row"><span><CheckCircle2 size={14} /> Available modes</span><b>{catalog ? available.length : '—'}</b></div>
     <div className="ops-mode-catalog">
@@ -238,6 +240,8 @@ export default function TrollControlCatalog({ request, groups, recordAudit }: {
       </article>)}
     </div>}
     <p className="ops-footnote" role="status"><ShieldCheck size={13} /> {status}</p>
+      </div>
+    </details>
   </section>
   </>;
 }

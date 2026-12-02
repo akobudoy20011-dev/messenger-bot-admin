@@ -30,3 +30,33 @@
 .troll-control-event { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px solid rgba(255,255,255,.05); color:var(--text-muted,#aeb4c2); font-size:10px; line-height:1.45; }
 .troll-control-event span { min-width:0; overflow-wrap:anywhere; }
 .troll-control-event small { flex:none; color:rgba(220,224,233,.48); font-size:9px; }
+
+/* Keep the long mode inventory tucked away until the operator needs it. */
+.troll-control-catalog-disclosure > summary {
+  display:flex;
+  list-style:none;
+  cursor:pointer;
+  user-select:none;
+}
+.troll-control-catalog-disclosure > summary::-webkit-details-marker { display:none; }
+.troll-control-catalog-disclosure > summary::after {
+  content:'+';
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:24px;
+  height:24px;
+  margin-left:auto;
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:50%;
+  color:var(--text-muted,#aeb4c2);
+  font-size:16px;
+  line-height:1;
+}
+.troll-control-catalog-disclosure[open] > summary::after { content:'−'; }
+.troll-control-catalog-disclosure > summary:focus-visible {
+  outline:2px solid var(--ops-accent,#d65a72);
+  outline-offset:4px;
+  border-radius:8px;
+}
+.troll-control-catalog-content { padding-top:4px; }
