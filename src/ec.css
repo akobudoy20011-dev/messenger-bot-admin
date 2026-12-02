@@ -1220,3 +1220,31 @@
 @media(orientation:portrait){
  .ec-dashboard .spotify-nocturne-fullscreen.is-auto-rotate .spotify-expanded-content{grid-template-areas:"toolbar" "now" "progress" "controls" "wave" "side" "feedback"}
 }
+
+
+/* Full-page Spotify tab: let the main panel use the dashboard's full content width.
+   The compact header player is a separate instance and keeps its original sizing. */
+.ec-dashboard .spotify-dock.spotify-full-view{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-width:0!important;flex:1 1 100%!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded{
+  position:relative!important;inset:auto!important;width:100%!important;
+  max-width:none!important;max-height:none!important;overflow:visible!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-inner{
+  width:100%!important;max-width:none!important;box-sizing:border-box;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content{
+  display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content>*{min-width:0}
+.ec-dashboard .spotify-full-view .spotify-expanded-content>.grid{
+  width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.ec-dashboard .spotify-full-view .spotify-expanded-content .command-surface,
+.ec-dashboard .spotify-full-view .spotify-expanded-content form{min-width:0}
+.ec-dashboard .spotify-full-view .spotify-expanded-content form input{min-width:0;width:100%}
+@media(max-width:760px){
+  .ec-dashboard .spotify-full-view .spotify-expanded-content>.grid{grid-template-columns:minmax(0,1fr)}
+}
