@@ -455,6 +455,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
+          <div className="nocturne-rotate-notice" role="status">
+            <span aria-hidden="true">↻</span>
+            <strong>Turn your phone sideways</strong>
+            <small>Nocturne is designed for a wide, landscape view.</small>
+          </div>
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
             <nav className="nocturne-top-nav" aria-label="Nocturne sections">
