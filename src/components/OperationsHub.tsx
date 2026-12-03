@@ -16,7 +16,6 @@ import TrollControlCatalog from './TrollControlCatalog';
 import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import MessengerProxyMonitor from './MessengerProxyMonitor';
-import SpotifyPlayer from './SpotifyPlayer';
 import './OperationsHubHealth.css';
 
 type Appearance = { theme: 'eclipse' | 'gold' | 'nebula' | 'custom'; background: string; overlay: number; accent: string; glass: number; compact: boolean };
@@ -1395,7 +1394,7 @@ export default function OperationsHub({
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'system' && <><MessengerProxyMonitor request={request} authenticated={authenticated} /><MessengerProxySettings request={request} authenticated={authenticated} /><DatabaseAiCenter request={request} dashboardKey={dashboardKey} /></>}
-      {activeTab === 'spotify' && <div className="ops-spotify-full" style={{gridColumn:'1 / -1',minWidth:0}}><SpotifyPlayer view="full" /></div>}
+      {activeTab === 'spotify' && <section className="ops-panel" style={{gridColumn:'1 / -1'}}><header className="ops-panel-head"><div><p>PERSONAL AUDIO / SPOTIFY</p><h3>Nocturne</h3></div></header><p className="ops-copy">Nocturne runs as a single player across ECLIPSE. Open the player from here without mounting a second Spotify session.</p><button type="button" className="ops-button" onClick={() => window.dispatchEvent(new Event('eclipse:open-nocturne'))}>Open Nocturne</button></section>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
         <header className="ops-panel-head"><div><p>JAIDEN TARGET</p><h3>Countdown result message</h3></div><Save size={18}/></header>
