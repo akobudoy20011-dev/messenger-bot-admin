@@ -1868,3 +1868,10 @@
 @media (prefers-reduced-motion:reduce) {
   .ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave i {animation:none!important}
 }
+
+
+/* Compact 10-second seek controls beside standard Spotify transport. */
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-hero-controls {gap:clamp(8px,1.4vw,16px)!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-control {position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:2px!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-seek-label {font-size:8px!important;font-weight:700!important;line-height:1!important;letter-spacing:-.04em!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-control:focus-visible {outline:2px solid rgba(255,210,174,.9)!important;outline-offset:4px!important}
