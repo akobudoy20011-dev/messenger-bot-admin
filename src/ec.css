@@ -1069,20 +1069,6 @@
 }
 
 
-  width:100%;max-width:none;min-width:0;min-height:48px;gap:9px;padding:5px 10px;
-  border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(17,18,23,.78);
-  box-shadow:none;backdrop-filter:blur(14px)
-}
-.ec-dashboard .spotify-mini-duration{font-size:8px;line-height:1.2;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.38)}
-.ec-dashboard .spotify-mini-connect{
-  align-self:flex-start;min-height:18px;padding:0 7px;border:0;background:transparent;
-  color:rgba(255,255,255,.4);font-size:8px;font-weight:700;letter-spacing:.13em
-}
-.ec-dashboard .spotify-mini-connect:hover{color:#f2c69d}
-@media(max-width:850px){
-
-}
-
 
 
 
