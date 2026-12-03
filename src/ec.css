@@ -1343,3 +1343,20 @@
   .ec-dashboard .spotify-nocturne-fullscreen .nocturne-control-side{flex:1}
   .ec-dashboard .spotify-nocturne-fullscreen .nocturne-control-center{order:-1;width:100%;justify-content:center}
 }
+
+
+/* Nocturne replaces the old Spotify mini-player dock. Keep only a compact
+   track / artist / duration pill as the entry point to the full player. */
+.ec-dashboard .spotify-dock{display:flex;flex:0 1 auto;position:relative;z-index:45;min-width:0;justify-content:flex-end}
+.ec-dashboard .spotify-now-pill{display:flex;align-items:center;gap:8px;min-width:0;max-width:min(440px,48vw);padding:9px 14px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(17,18,23,.72);color:#f0f0f3;box-shadow:0 5px 22px rgba(0,0,0,.16);backdrop-filter:blur(18px);cursor:pointer;text-align:left}
+.ec-dashboard .spotify-now-pill:hover{background:rgba(27,28,35,.88);border-color:rgba(255,255,255,.17)}
+.ec-dashboard .spotify-now-pill-title,.ec-dashboard .spotify-now-pill-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ec-dashboard .spotify-now-pill-title{font-size:11px;font-weight:700}
+.ec-dashboard .spotify-now-pill-artist,.ec-dashboard .spotify-now-pill-duration{font-size:10px;color:#9295a0}
+.ec-dashboard .spotify-now-pill-artist:before,.ec-dashboard .spotify-now-pill-duration:before{content:"·";margin-right:8px;color:#777d89}
+@media(max-width:850px){
+ .ec-dashboard .spotify-dock{flex:1 1 auto}
+ .ec-dashboard .spotify-now-pill{max-width:100%;gap:5px;padding:8px 10px}
+ .ec-dashboard .spotify-now-pill-title{font-size:10px}
+ .ec-dashboard .spotify-now-pill-artist,.ec-dashboard .spotify-now-pill-duration{font-size:9px}
+}
