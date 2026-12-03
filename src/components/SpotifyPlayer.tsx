@@ -477,8 +477,8 @@ export default function SpotifyPlayer() {
       type="button"
       className="spotify-now-pill"
       onClick={() => setIsNocturneOpen(true)}
-      aria-label="Open Nocturne"
-      title="Open Nocturne"
+      aria-label="Open ECLIPSE"
+      title="Open ECLIPSE"
     >
       <span className="spotify-now-pill-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span>
       {authenticated && <span className="spotify-now-pill-artist">{artistLabel || 'Spotify'}</span>}
@@ -493,8 +493,8 @@ export default function SpotifyPlayer() {
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
           <div className="spotify-nocturne-toolbar">
-            <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
-            <nav className="nocturne-top-nav" aria-label="Nocturne sections">
+            <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>ECLIPSE</strong><small>MOOD-BASED MUSIC</small></div></div>
+            <nav className="nocturne-top-nav" aria-label="ECLIPSE sections">
               <button type="button" aria-current={nocturneSection === 'listen' ? 'page' : undefined} className={nocturneSection === 'listen' ? 'is-active' : ''} onClick={() => setNocturneSection('listen')}>Listen now</button>
               <button type="button" aria-current={nocturneSection === 'moods' ? 'page' : undefined} className={nocturneSection === 'moods' ? 'is-active' : ''} onClick={() => setNocturneSection('moods')}>Moods</button>
               <button type="button" aria-current={nocturneSection === 'library' ? 'page' : undefined} className={nocturneSection === 'library' ? 'is-active' : ''} onClick={() => setNocturneSection('library')}>Library</button>
@@ -505,7 +505,7 @@ export default function SpotifyPlayer() {
                 <span className="nocturne-now-copy"><strong>{current?.name || 'Nothing playing'}</strong><small>{artistLabel || 'Spotify'}</small></span>
                 <span className="nocturne-now-duration">{duration(progress)} / {duration(total)}</span>
               </div>
-              <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => setIsNocturneOpen(false)} aria-label="Close Nocturne"><Minimize2 size={16}/><span>Close</span></button>
+              <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => setIsNocturneOpen(false)} aria-label="Close ECLIPSE"><Minimize2 size={16}/><span>Close</span></button>
             </div>
           </div>
 
@@ -594,7 +594,7 @@ export default function SpotifyPlayer() {
                 {nocturneSection === 'moods' ? <div className="nocturne-mood-library">
                   <span className="nocturne-eyebrow">MOOD COLLECTION</span>
                   <h3>Choose the atmosphere</h3>
-                  <p>Change the look and feel of Nocturne without changing the music playing on Spotify.</p>
+                  <p>Change the look and feel of ECLIPSE without changing the music playing on Spotify.</p>
                   <div className="nocturne-mood-cards">
                     <button type="button" data-mood-card="energised" className={nocturneMood === 'energised' ? 'is-active' : ''} onClick={() => setNocturneMood('energised')}><i/><strong>Energised</strong><small>Bright, warm and full of movement</small></button>
                     <button type="button" data-mood-card="nostalgic" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}><i/><strong>Nostalgic</strong><small>Soft amber and faded memories</small></button>
