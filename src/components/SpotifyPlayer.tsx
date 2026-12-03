@@ -73,7 +73,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [resolvedArtwork, setResolvedArtwork] = useState('');
   const [artworkFailed, setArtworkFailed] = useState(false);
-  const [nocturneTab, setNocturneTab] = useState<'lyrics' | 'queue' | 'credits'>('lyrics');
+  const [nocturneTab, setNocturneTab] = useState<'lyrics' | 'queue' | 'credits' | 'moods' | 'library' | 'radio'>('lyrics');
   const [nocturneMood, setNocturneMood] = useState<'energised' | 'nostalgic' | 'melancholy'>('energised');
   const [moodSync, setMoodSync] = useState(true);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
@@ -457,10 +457,10 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
             <div className="nocturne-top-nav" aria-label="Nocturne sections">
-              <button type="button" className="is-active" onClick={() => setNocturneTab('lyrics')}>Listen now</button>
-              <button type="button" onClick={() => setNocturneTab('credits')}>Moods</button>
-              <button type="button" onClick={() => setNocturneTab('queue')}>Library</button>
-              <button type="button" onClick={() => setNocturneTab('queue')}>Radio</button>
+              <button type="button" className={nocturneTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturneTab('lyrics')}>Listen now</button>
+              <button type="button" className={nocturneTab === 'moods' ? 'is-active' : ''} onClick={() => setNocturneTab('moods')}>Moods</button>
+              <button type="button" className={nocturneTab === 'library' ? 'is-active' : ''} onClick={() => setNocturneTab('library')}>Library</button>
+              <button type="button" className={nocturneTab === 'radio' ? 'is-active' : ''} onClick={() => setNocturneTab('radio')}>Radio</button>
             </div>
             <div className="spotify-nocturne-actions">
               <button type="button" className="nocturne-sync" onClick={() => setMoodSync(value => !value)} aria-pressed={moodSync}><span>Mood sync</span><i className={moodSync ? 'is-on' : ''}/></button>
