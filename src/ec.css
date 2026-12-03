@@ -1918,3 +1918,15 @@
 @media (prefers-reduced-motion:reduce) {
   .ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i {animation:none!important}
 }
+
+
+/* The full Spotify workspace hides its legacy hero for the regular page.
+   Nocturne reuses that same markup, so restore the artwork and transport
+   controls when the fullscreen player is opened from that workspace. */
+.ec-dashboard .spotify-nocturne-fullscreen.spotify-full-view .spotify-expanded-content>.spotify-now-playing{display:flex!important}
+.ec-dashboard .spotify-nocturne-fullscreen.spotify-full-view .spotify-expanded-content>.spotify-progress-wrap{display:grid!important}
+.ec-dashboard .spotify-nocturne-fullscreen.spotify-full-view .spotify-expanded-content>.spotify-hero-controls{display:flex!important}
+@media(orientation:portrait){
+  .ec-dashboard .spotify-nocturne-fullscreen.spotify-full-view .spotify-expanded-content>.spotify-now-playing{display:grid!important;grid-template-columns:minmax(110px,36vw) minmax(0,1fr);align-items:center;gap:16px}
+  .ec-dashboard .spotify-nocturne-fullscreen.spotify-full-view .spotify-hero-art{width:100%;max-width:240px;height:auto;aspect-ratio:1}
+}
