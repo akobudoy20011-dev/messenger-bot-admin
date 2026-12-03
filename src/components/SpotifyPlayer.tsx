@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { createPortal } from 'react-dom';
 import { Activity, Copy, Disc3, ExternalLink, Heart, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
-import SpotifyListeningRoom from './SpotifyListeningRoom';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
@@ -16,9 +15,6 @@ type Playback = { is_playing: boolean; progress_ms: number; item?: SpotifyTrack 
 const CLIENT_KEY = 'eclipse_spotify_client_id';
 const TOKEN_KEY = 'eclipse_spotify_token';
 const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played','user-top-read','user-library-modify'];
-
-// Temporarily hide Listening Rooms from the dashboard without removing the feature.
-const LISTENING_ROOM_PANEL_ENABLED = false;
 
 function readToken(): SpotifyToken | null {
   try { const raw = sessionStorage.getItem(TOKEN_KEY); return raw ? JSON.parse(raw) as SpotifyToken : null; } catch { return null; }
@@ -67,7 +63,7 @@ function SpotifyButton({ children, onClick, disabled = false, title, pressed }: 
   return <button type="button" title={title} aria-pressed={pressed} disabled={disabled} onClick={onClick} className={'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-35 ' + (pressed ? 'border-emerald-400/40 bg-emerald-400/10 text-[#1ed760]' : 'border-white/10 bg-white/[.055] text-white/75 hover:bg-white/10')}>{children}</button>;
 }
 
-export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full' } = {}) {
+export default function SpotifyPlayer() {
   const [expanded, setExpanded] = useState(false);
   const [isNocturneOpen, setIsNocturneOpen] = useState(false);
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
@@ -122,6 +118,12 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     window.addEventListener('keydown', onKeyDown);
     return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown); };
   }, [isNocturneOpen]);
+
+  useEffect(() => {
+    const openNocturne = () => { setExpanded(true); setIsNocturneOpen(true); };
+    window.addEventListener('eclipse:open-nocturne', openNocturne);
+    return () => window.removeEventListener('eclipse:open-nocturne', openNocturne);
+  }, []);
 
   const copyRedirectUri = async () => {
     try {
@@ -463,8 +465,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
       ? [{ label: 'Energy', value: 52 }, { label: 'Warmth', value: 82 }, { label: 'Tempo', value: 58 }]
       : [{ label: 'Energy', value: 28 }, { label: 'Warmth', value: 35 }, { label: 'Tempo', value: 42 }];
 
-  const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
-    {view !== 'full' && <div className="spotify-mini-wrap">
+  const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
+    <div className="spotify-mini-wrap">
       <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
         <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-mini-art'} src={image} alt="" onError={handleArtworkError}/> : <Disc3 size={18}/>}<span className="spotify-mini-ring"/></span>
         <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Not connected')}</span><span className="spotify-mini-duration">{duration(progress)} / {duration(total)}</span></span>
@@ -472,16 +474,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
       </button>
       <button type="button" className="spotify-mini-connect" onClick={() => { setExpanded(true); if (!authenticated && clientId.trim()) void connect(); }}>{authenticated ? 'CONNECTED' : 'CONNECT SPOTIFY'}</button>
-    </div>}
-    <div className={view === 'full' || expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={view !== 'full' && !expanded}>
+    </div>
+    <div className={expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!expanded && !isNocturneOpen}>
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
-          <div className="nocturne-rotate-notice" role="status">
-            <span aria-hidden="true">↻</span>
-            <strong>Turn your phone sideways</strong>
-            <small>Nocturne is designed for a wide, landscape view.</small>
-          </div>
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
             <nav className="nocturne-top-nav" aria-label="Nocturne sections">
@@ -492,11 +489,9 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             </nav>
             <div className="spotify-nocturne-actions">
               <div className="nocturne-now-playing" title={current ? current.name + ' — ' + artistLabel : 'Nothing playing'}>
-                <span className="nocturne-now-art">{image ? <img src={image} alt=""/> : <Disc3 size={14}/>}</span>
                 <span className="nocturne-now-copy"><strong>{current?.name || 'Nothing playing'}</strong><small>{artistLabel || 'Spotify'}</small></span>
                 <span className="nocturne-now-duration">{duration(progress)} / {duration(total)}</span>
               </div>
-              <button type="button" className="nocturne-sync" onClick={() => setMoodSync(value => !value)} aria-pressed={moodSync}><span>Mood sync</span><i className={moodSync ? 'is-on' : ''}/></button>
               {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => { setExpanded(true); setIsNocturneOpen(true); }}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
@@ -509,7 +504,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                   {image ? <img key={trackKey + '-nocturne-cover'} src={image} alt={current?.album?.name || 'Album artwork'} onError={handleArtworkError}/> : <div className="nocturne-cover-empty"><Disc3 size={52}/></div>}
                 </div>
                 <div className="nocturne-track-info">
-                  <span className="nocturne-mood-tag"><i/>{nocturneMood === 'energised' ? 'Energised' : nocturneMood === 'nostalgic' ? 'Nostalgic' : 'Melancholy'}</span>
+                  <div className="nocturne-track-meta"><span className="nocturne-mood-tag"><i/>{nocturneMood === 'energised' ? 'Energised' : nocturneMood === 'nostalgic' ? 'Nostalgic' : 'Melancholy'}</span><button type="button" className="nocturne-sync" onClick={() => setMoodSync(value => !value)} aria-pressed={moodSync}><span>Mood sync</span><i className={moodSync ? 'is-on' : ''}/></button></div>
                   <h2>{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</h2>
                   <p className="nocturne-artist">{artistLabel || (authenticated ? 'Start a track on your Spotify device' : 'Your music, in the moment')}</p>
                   <div className="nocturne-vibe">
@@ -619,8 +614,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
             </aside>         </div>
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
           {!authenticated && <div className="nocturne-connect-inline"><p>Connect your Spotify account to use real playback, album artwork, queue and lyrics.</p><label>Spotify Client ID<input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID"/></label><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? 'Connecting…' : 'Connect Spotify'}</button><small>Redirect URI: {redirectUri}</small></div>}
-          {authenticated && LISTENING_ROOM_PANEL_ENABLED && <SpotifyListeningRoom authenticated={authenticated} spotifyName={profile?.display_name || 'Spotify listener'} playback={playback} progress={progress} queue={customQueue} onApplyRemoteState={applyRemoteRoomState} onRoleChange={setRoomRole} />}
-          <details className="spotify-advanced" open={view === 'full'}><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
+          <details className="spotify-advanced"><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
     <div className="command-surface overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-2xl border border-emerald-300/20 bg-emerald-400/10 text-emerald-300"><Disc3 size={22}/></div><div><p className="text-[9px] uppercase tracking-[.22em] text-white/40">PERSONAL AUDIO / SPOTIFY CONNECT</p><h3 className="mt-1 text-base font-semibold text-white/90">Spotify player</h3></div></div>
