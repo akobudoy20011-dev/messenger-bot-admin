@@ -1354,6 +1354,13 @@
 .ec-dashboard .nocturne-mood-cards button small{margin-top:3px;color:rgba(255,255,255,.43);font-size:8px}
 .ec-dashboard .nocturne-mood-cards button.is-active{border-color:var(--nocturne-accent);background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(255,255,255,.035) inset}
 .ec-dashboard .nocturne-mood-sync-note{margin-top:14px;color:rgba(255,255,255,.38);font-size:8px;line-height:1.5}
+.ec-dashboard .nocturne-vibe-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:13px}
+.ec-dashboard .nocturne-vibe-meter{display:grid;gap:6px;min-width:0}
+.ec-dashboard .nocturne-vibe-meter>span{color:rgba(255,255,255,.46);font-size:8px}
+.ec-dashboard .nocturne-vibe-meter>i{display:block;height:4px;overflow:hidden;border-radius:99px;background:rgba(255,255,255,.1)}
+.ec-dashboard .nocturne-vibe-meter>i>b{display:block;height:100%;border-radius:inherit;background:var(--nocturne-accent);transition:width .35s ease}
+.ec-dashboard .nocturne-track-actions button[aria-pressed="true"]{color:#f0a5b5;border-color:rgba(240,165,181,.3);background:rgba(240,165,181,.1)}
+
 @media(max-width:1050px){
   .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-toolbar{grid-template-columns:minmax(100px,.7fr) minmax(190px,auto) minmax(220px,1fr);gap:8px}
   .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-actions{flex-wrap:wrap}
