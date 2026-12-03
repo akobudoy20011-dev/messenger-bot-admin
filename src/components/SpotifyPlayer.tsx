@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ChevronUp, ChevronDown, Copy, Disc3, Heart, ListPlus, Loader2, LogOut, Pause, Play, Plus, RefreshCw, Search, SkipBack, SkipForward, Repeat, Shuffle, Trash2, Volume2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
-import HeartbeatLine from './HeartbeatLine';
 import { createPortal } from 'react-dom';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
@@ -543,8 +542,18 @@ export default function SpotifyPlayer() {
                 </div>
               </div>
 
-              <HeartbeatLine playing={Boolean(playback?.is_playing)} progressPercent={progressPercent} />
-              {authenticated && <>{authenticated && current ? <div className="nocturne-progress">
+              {authenticated && <>
+              <div className={playback?.is_playing ? 'nocturne-waveform is-playing' : 'nocturne-waveform'} aria-label={playback?.is_playing ? 'Animated playback visualizer' : 'Playback paused'}>
+                {Array.from({length:64}, (_, index) => {
+                  const seed = Array.from(trackKey).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+                  const wave = Math.abs(Math.sin((index + seed) * .71) * .55 + Math.sin((index + seed) * .19 + .8) * .45);
+                  const height = 5 + Math.round(wave * 35);
+                  const delay = (index * 37 + seed * 3) % 760;
+                  const speed = 430 + ((index * 83 + seed) % 690);
+                  return <i key={index} className={index / 64 <= progressPercent / 100 ? 'is-played' : ''} style={{'--bar-height': height + 'px', '--bar-delay': delay + 'ms', '--bar-duration': speed + 'ms'} as CSSProperties}/>;
+                })}
+              </div>
+              {authenticated && current ? <div className="nocturne-progress">
                 <input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} disabled={roomRole === 'participant'}/>
                 <div><span>{duration(progress)}</span><span>{duration(total)}</span></div>
               </div> : <p className="nocturne-idle">{authenticated ? 'Start playback on an active Spotify device.' : 'Connect your Spotify account in the player settings below.'}</p>}
