@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Copy, Disc3, ExternalLink, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
+import { Activity, Copy, Disc3, ExternalLink, Heart, ListMusic, ListPlus, Loader2, LogOut, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, VolumeX, Sparkles, ArrowUp, ArrowDown, X, Maximize2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 import SpotifyListeningRoom from './SpotifyListeningRoom';
 
@@ -15,7 +15,7 @@ type Playback = { is_playing: boolean; progress_ms: number; item?: SpotifyTrack 
 
 const CLIENT_KEY = 'eclipse_spotify_client_id';
 const TOKEN_KEY = 'eclipse_spotify_token';
-const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played','user-top-read'];
+const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played','user-top-read','user-library-modify'];
 
 // Temporarily hide Listening Rooms from the dashboard without removing the feature.
 const LISTENING_ROOM_PANEL_ENABLED = false;
@@ -77,6 +77,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [nocturnePanelTab, setNocturnePanelTab] = useState<'lyrics' | 'queue' | 'credits'>('lyrics');
   const [nocturneMood, setNocturneMood] = useState<'energised' | 'nostalgic' | 'melancholy'>('energised');
   const [moodSync, setMoodSync] = useState(true);
+  const [isSaved, setIsSaved] = useState(false);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
   const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
@@ -365,6 +366,14 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
 
   const current = playback?.item;
   const total = current?.duration_ms || 0;
+  useEffect(() => {
+    if (!current?.id || !authenticated) { setIsSaved(false); return; }
+    let cancelled = false;
+    void api('/me/tracks/contains?ids=' + encodeURIComponent(current.id))
+      .then((saved: boolean[]) => { if (!cancelled) setIsSaved(Boolean(saved?.[0])); })
+      .catch(() => { if (!cancelled) setIsSaved(false); });
+    return () => { cancelled = true; };
+  }, [current?.id, authenticated, api]);
   const applyRemoteRoomState = useCallback(async (state: { track?: { uri: string } | null; is_playing?: boolean; progress_ms?: number; updated_at?: string }) => {
     if (!token || !state.track?.uri) return;
     await ensureFreshToken();
@@ -433,6 +442,14 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
 
   const artistLabel = current?.artists?.map(a => a.name).join(', ') || '';
   const togglePlayback = () => { if (!current || busy) return; void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT')); };
+  const toggleSavedTrack = () => {
+    if (!current || !authenticated || busy) return;
+    const nextSaved = !isSaved;
+    void run('save', async () => {
+      await api('/me/tracks?ids=' + encodeURIComponent(current.id), nextSaved ? 'PUT' : 'DELETE');
+      setIsSaved(nextSaved);
+    });
+  };
   const toggleShuffle = () => { const next = !playback?.shuffle_state; void run('shuffle', () => api('/me/player/shuffle?state=' + String(next), 'PUT')); };
   const cycleRepeat = () => {
     const next = playback?.repeat_state === 'off' ? 'context' : playback?.repeat_state === 'context' ? 'track' : 'off';
@@ -440,6 +457,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   };
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
   const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%', '--nocturne-accent': moodSync ? 'rgb(' + artworkColor + ')' : '#c9b8ff' } as CSSProperties;
+  const moodMetrics = nocturneMood === 'energised'
+    ? [{ label: 'Energy', value: 88 }, { label: 'Warmth', value: 64 }, { label: 'Tempo', value: 92 }]
+    : nocturneMood === 'nostalgic'
+      ? [{ label: 'Energy', value: 52 }, { label: 'Warmth', value: 82 }, { label: 'Tempo', value: 58 }]
+      : [{ label: 'Energy', value: 28 }, { label: 'Warmth', value: 35 }, { label: 'Tempo', value: 42 }];
 
   const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
     {view !== 'full' && <div className="spotify-mini-wrap">
@@ -497,12 +519,17 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                       <button type="button" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}>Nostalgic</button>
                       <button type="button" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}>Melancholy</button>
                     </div>
-                    <p className="nocturne-vibe-note">Mood is a visual listening preset. Spotify does not provide live audio-feature analysis here.</p>
+                    <div className="nocturne-vibe-meters" aria-label="Visual mood preset levels">
+                      {moodMetrics.map(metric => <div className="nocturne-vibe-meter" key={metric.label}>
+                        <span>{metric.label}</span><i><b style={{width: metric.value + '%'}}/></i>
+                      </div>)}
+                    </div>
+                    <p className="nocturne-vibe-note">Visual preset levels only — not live Spotify audio analysis.</p>
                   </div>
                   <div className="nocturne-track-actions">
-                    <span title="Like this track in Spotify is not available through this player yet">♫</span>
-                    <button type="button" onClick={() => { if (current) void addToQueue(current); }} disabled={!current || Boolean(busy) || roomRole === 'participant'} aria-label="Add track to Spotify queue" title="Add to Spotify queue">＋</button>
-                    <button type="button" onClick={() => { if (current?.uri) void navigator.clipboard?.writeText(current.uri).then(() => setNotice('Spotify track URI copied.')).catch(() => setError('Could not copy the Spotify track URI.')); }} aria-label="Copy track URI">↗</button>
+                    <button type="button" onClick={toggleSavedTrack} disabled={!current || !authenticated || Boolean(busy)} aria-pressed={isSaved} aria-label={isSaved ? 'Remove from Spotify library' : 'Save to Spotify library'} title={isSaved ? 'Remove from Your Library' : 'Save to Your Library'}><Heart size={14} fill={isSaved ? 'currentColor' : 'none'}/></button>
+                    <button type="button" onClick={() => { if (current) void addToQueue(current); }} disabled={!current || Boolean(busy) || roomRole === 'participant'} aria-label="Add track to Spotify queue" title="Add to Spotify queue"><ListPlus size={14}/></button>
+                    <button type="button" onClick={() => { if (current?.uri) void navigator.clipboard?.writeText(current.uri).then(() => setNotice('Spotify track URI copied.')).catch(() => setError('Could not copy the Spotify track URI.')); }} aria-label="Copy track URI" title="Copy Spotify track URI"><Copy size={14}/></button>
                   </div>
                 </div>
               </div>
