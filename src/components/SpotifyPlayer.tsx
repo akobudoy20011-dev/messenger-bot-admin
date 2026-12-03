@@ -490,7 +490,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                   </div>
                   <div className="nocturne-track-actions">
                     <span title="Like this track in Spotify is not available through this player yet">♫</span>
-                    <button type="button" onClick={() => setNocturneTab('queue')} aria-label="Open queue">＋</button>
+                    <button type="button" onClick={() => { if (current) void addToQueue(current); }} disabled={!current || Boolean(busy) || roomRole === 'participant'} aria-label="Add track to Spotify queue" title="Add to Spotify queue">＋</button>
                     <button type="button" onClick={() => { if (current?.uri) void navigator.clipboard?.writeText(current.uri).then(() => setNotice('Spotify track URI copied.')).catch(() => setError('Could not copy the Spotify track URI.')); }} aria-label="Copy track URI">↗</button>
                   </div>
                 </div>
