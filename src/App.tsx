@@ -1360,6 +1360,16 @@ return (
         </div>
       </header>
 
+      {dashboardPage === 'groups' && (
+        <section className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#101014] p-5 sm:mx-6" aria-label="Nocturne music player">
+          <div>
+            <p className="text-[9px] uppercase tracking-[.2em] text-white/40">PERSONAL AUDIO / SPOTIFY</p>
+            <h2 className="mt-1 text-lg font-semibold text-white/90">Nocturne</h2>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-white/45">Your Spotify player, available across ECLIPSE. Open the same player without starting another Spotify session.</p>
+          </div>
+          <button type="button" onClick={() => window.dispatchEvent(new Event('eclipse:open-nocturne'))} className="inline-flex min-h-10 items-center rounded-xl border border-amber-200/20 bg-amber-100/[.08] px-4 text-xs font-semibold text-amber-100 transition hover:bg-amber-100/[.13]">Open Nocturne</button>
+        </section>
+      )}
 
       {!dashboardKey && !accessAccount ? (
         <section className="deadpool-login">
