@@ -74,6 +74,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [resolvedArtwork, setResolvedArtwork] = useState('');
   const [artworkFailed, setArtworkFailed] = useState(false);
   const [nocturneTab, setNocturneTab] = useState<'lyrics' | 'queue' | 'credits'>('lyrics');
+  const [nocturneMood, setNocturneMood] = useState<'energised' | 'nostalgic' | 'melancholy'>('energised');
+  const [moodSync, setMoodSync] = useState(true);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
   const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
@@ -436,7 +438,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
     void run('repeat', () => api('/me/player/repeat?state=' + next, 'PUT'));
   };
   const hasActiveDevice = devices.some(device => device.is_active && Boolean(device.id));
-  const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%' } as CSSProperties;
+  const playerStyle = { '--spotify-art-color': artworkColor, '--spotify-progress': progressPercent + '%', '--nocturne-accent': moodSync ? 'rgb(' + artworkColor + ')' : '#c9b8ff' } as CSSProperties;
 
   const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (view === 'full' ? ' spotify-full-view' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
     {view !== 'full' && <div className="spotify-mini-wrap">
@@ -453,50 +455,108 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
           <div className="spotify-nocturne-toolbar">
-            <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">☾</span><div><strong>NOCTURNE</strong><small>YOUR MUSIC, IN THE MOMENT</small></div></div>
+            <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
+            <div className="nocturne-top-nav" aria-label="Nocturne sections">
+              <button type="button" className="is-active" onClick={() => setNocturneTab('lyrics')}>Listen now</button>
+              <button type="button" onClick={() => setNocturneTab('credits')}>Moods</button>
+              <button type="button" onClick={() => setNocturneTab('queue')}>Library</button>
+              <button type="button" onClick={() => setNocturneTab('queue')}>Radio</button>
+            </div>
             <div className="spotify-nocturne-actions">
+              <button type="button" className="nocturne-sync" onClick={() => setMoodSync(value => !value)} aria-pressed={moodSync}><span>Mood sync</span><i className={moodSync ? 'is-on' : ''}/></button>
               {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => { setExpanded(true); setIsNocturneOpen(true); }}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
             </div>
           </div>
-          <div className="spotify-now-playing">
-            <div className="spotify-hero-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-hero'} src={image} alt={current?.album?.name || 'Album artwork'} onError={handleArtworkError}/> : <Disc3 size={42}/>}<span className="spotify-hero-ring"/></div>
-            <div className="spotify-hero-meta"><p className="spotify-hero-kicker">{busy ? 'SYNCING PLAYBACK' : playback?.is_playing ? 'NOW PLAYING' : current ? 'PAUSED' : 'SPOTIFY CONNECT'}</p><h3 key={trackKey + '-title'} className="spotify-hero-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect your account')}</h3><p key={trackKey + '-artist'} className="spotify-hero-artist">{artistLabel || (authenticated ? 'Choose a track to begin' : 'Your music, in one place')}</p></div>
+
+          <div className="nocturne-main-grid" data-mood={nocturneMood} data-sync={moodSync ? 'on' : 'off'}>
+            <section className="nocturne-player-panel">
+              <div className="nocturne-track-layout">
+                <div className="nocturne-cover">
+                  {image ? <img key={trackKey + '-nocturne-cover'} src={image} alt={current?.album?.name || 'Album artwork'} onError={handleArtworkError}/> : <div className="nocturne-cover-empty"><Disc3 size={52}/></div>}
+                </div>
+                <div className="nocturne-track-info">
+                  <span className="nocturne-mood-tag"><i/>{nocturneMood === 'energised' ? 'Energised' : nocturneMood === 'nostalgic' ? 'Nostalgic' : 'Melancholy'}</span>
+                  <h2>{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</h2>
+                  <p className="nocturne-artist">{artistLabel || (authenticated ? 'Start a track on your Spotify device' : 'Your music, in the moment')}</p>
+                  <div className="nocturne-vibe">
+                    <div className="nocturne-vibe-head"><span>THE VIBE</span><span>{moodSync ? 'Palette follows album artwork' : 'Manual mood palette'}</span></div>
+                    <div className="nocturne-mood-choices">
+                      <button type="button" className={nocturneMood === 'energised' ? 'is-active' : ''} onClick={() => setNocturneMood('energised')}>Energised</button>
+                      <button type="button" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}>Nostalgic</button>
+                      <button type="button" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}>Melancholy</button>
+                    </div>
+                    <p className="nocturne-vibe-note">Mood is a visual listening preset. Spotify does not provide live audio-feature analysis here.</p>
+                  </div>
+                  <div className="nocturne-track-actions">
+                    <span title="Like this track in Spotify is not available through this player yet">♫</span>
+                    <button type="button" onClick={() => setNocturneTab('queue')} aria-label="Open queue">＋</button>
+                    <button type="button" onClick={() => { if (current?.uri) void navigator.clipboard?.writeText(current.uri).then(() => setNotice('Spotify track URI copied.')).catch(() => setError('Could not copy the Spotify track URI.')); }} aria-label="Copy track URI">↗</button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={playback?.is_playing ? 'nocturne-waveform is-playing' : 'nocturne-waveform'} aria-label={playback?.is_playing ? 'Playback waveform animation' : 'Playback paused'}>
+                {Array.from({length:64}, (_, index) => {
+                  const value = Math.abs(Math.sin(index * .71) * .58 + Math.sin(index * .23 + .7) * .42);
+                  const height = 7 + Math.round(value * 34);
+                  return <i key={index} className={index / 64 <= progressPercent / 100 ? 'is-played' : ''} style={{'--bar-height': height + 'px', '--bar-delay': ((index * 17) % 900) + 'ms'} as CSSProperties}/>;
+                })}
+              </div>
+              {authenticated && current ? <div className="nocturne-progress">
+                <input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} disabled={roomRole === 'participant'}/>
+                <div><span>{duration(progress)}</span><span>{duration(total)}</span></div>
+              </div> : <p className="nocturne-idle">{authenticated ? 'Start playback on an active Spotify device.' : 'Connect your Spotify account in the player settings below.'}</p>}
+              <div className="nocturne-controls">
+                <div className="nocturne-control-side">
+                  <button type="button" className={playback?.shuffle_state ? 'is-active' : ''} onClick={toggleShuffle} disabled={!authenticated || Boolean(busy) || roomRole === 'participant'} aria-label="Shuffle" title="Shuffle"><Shuffle size={17}/></button>
+                  <button type="button" className={playback?.repeat_state && playback.repeat_state !== 'off' ? 'is-active' : ''} onClick={cycleRepeat} disabled={!authenticated || Boolean(busy) || roomRole === 'participant'} aria-label="Repeat" title="Repeat"><Repeat size={17}/></button>
+                </div>
+                <div className="nocturne-control-center">
+                  <button type="button" onClick={() => void run('seek', () => api('/me/player/seek?position_ms=' + Math.max(0, progress - 10000), 'PUT'))} disabled={!authenticated || !current || Boolean(busy) || roomRole === 'participant'} aria-label="Rewind 10 seconds" title="Rewind 10 seconds"><RotateCcw size={16}/><small>10</small></button>
+                  <button type="button" onClick={() => void run('previous', () => api('/me/player/previous','POST'))} disabled={!authenticated || Boolean(busy) || roomRole === 'participant'} aria-label="Previous track" title="Previous track"><SkipBack size={18}/></button>
+                  <button type="button" className="nocturne-play" onClick={togglePlayback} disabled={!authenticated || !current || Boolean(busy) || roomRole === 'participant'} aria-label={playback?.is_playing ? 'Pause' : 'Play'}>{busy ? <Loader2 size={19} className="animate-spin"/> : playback?.is_playing ? <Pause size={20}/> : <Play size={20}/>}</button>
+                  <button type="button" onClick={() => void run('next', () => api('/me/player/next','POST'))} disabled={!authenticated || Boolean(busy) || roomRole === 'participant'} aria-label="Next track" title="Next track"><SkipForward size={18}/></button>
+                  <button type="button" onClick={() => void run('seek', () => api('/me/player/seek?position_ms=' + Math.min(total, progress + 10000), 'PUT'))} disabled={!authenticated || !current || Boolean(busy) || roomRole === 'participant'} aria-label="Forward 10 seconds" title="Forward 10 seconds"><RotateCw size={16}/><small>10</small></button>
+                </div>
+                <div className="nocturne-control-side nocturne-volume">
+                  <Volume2 size={16}/>
+                  <input aria-label="Volume" type="range" min={0} max={100} value={volume} disabled={!hasActiveDevice} onChange={e => changeVolume(Number(e.target.value))}/>
+                </div>
+              </div>
+            </section>
+
+            <aside className="spotify-nocturne-side">
+              <div className="nocturne-panel-tabs" role="tablist" aria-label="Nocturne panel">
+                <button type="button" role="tab" aria-selected={nocturneTab === 'lyrics'} className={nocturneTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturneTab('lyrics')}>Lyrics</button>
+                <button type="button" role="tab" aria-selected={nocturneTab === 'queue'} className={nocturneTab === 'queue' ? 'is-active' : ''} onClick={() => setNocturneTab('queue')}>Up next</button>
+                <button type="button" role="tab" aria-selected={nocturneTab === 'credits'} className={nocturneTab === 'credits' ? 'is-active' : ''} onClick={() => setNocturneTab('credits')}>Credits</button>
+              </div>
+              <div className="nocturne-side-content">
+                {nocturneTab === 'lyrics' ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)} compact/> : nocturneTab === 'queue' ? <div className="nocturne-queue-panel">
+                  <div className="nocturne-queue-heading"><span>UP NEXT</span><small>{queue.length} TRACKS</small></div>
+                  {queue.map((track, index) => <div className="nocturne-queue-item" key={track.uri || track.id || index}>
+                    <img src={track.album?.images?.find(item => item?.url)?.url || ''} alt=""/>
+                    <div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div>
+                    <span>{duration(track.duration_ms)}</span>
+                  </div>)}
+                  {!queue.length && <p className="nocturne-queue-empty">Your Spotify queue is empty.</p>}
+                  {customQueue.length > 0 && <p className="nocturne-queue-custom">ECLIPSE queue · {customQueue.length} saved tracks</p>}
+                </div> : <div className="nocturne-credits-panel">
+                  <span>NOW PLAYING</span><h3>{current?.name || 'No track selected'}</h3>
+                  <p>{artistLabel || 'Unknown artist'}</p>
+                  <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>PLAYBACK</dt><dd>{playback?.is_playing ? 'Playing' : 'Paused'}</dd></dl>
+                </div>}
+              </div>
+              <div className="nocturne-mood-next">
+                <span className="nocturne-next-art">{queue[0]?.album?.images?.[0]?.url ? <img src={queue[0].album.images[0].url} alt=""/> : <Disc3 size={17}/>}</span>
+                <span><small>UP NEXT</small><strong>{queue[0]?.name || 'Your next track'}</strong></span>
+                <span className="nocturne-next-arrow">→</span>
+              </div>
+            </aside>
           </div>
-          <aside className="spotify-nocturne-side">
-            <div className="nocturne-panel-tabs" role="tablist" aria-label="Nocturne panel">
-              <button type="button" role="tab" aria-selected={nocturneTab === 'lyrics'} className={nocturneTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturneTab('lyrics')}>Lyrics</button>
-              <button type="button" role="tab" aria-selected={nocturneTab === 'queue'} className={nocturneTab === 'queue' ? 'is-active' : ''} onClick={() => setNocturneTab('queue')}>Up next</button>
-              <button type="button" role="tab" aria-selected={nocturneTab === 'credits'} className={nocturneTab === 'credits' ? 'is-active' : ''} onClick={() => setNocturneTab('credits')}>Credits</button>
-            </div>
-            {nocturneTab === 'lyrics' ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)} compact/> : nocturneTab === 'queue' ? <div className="nocturne-queue-panel">
-              <div className="nocturne-queue-heading"><span>UP NEXT</span><small>{queue.length} TRACKS</small></div>
-              {queue.map((track, index) => <div className="nocturne-queue-item" key={track.uri || track.id || index}>
-                <img src={track.album?.images?.find(item => item?.url)?.url || ''} alt="" />
-                <div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div>
-                <span>{duration(track.duration_ms)}</span>
-              </div>)}
-              {!queue.length && <p className="nocturne-queue-empty">Your Spotify queue is empty.</p>}
-            </div> : <div className="nocturne-credits-panel">
-              <span>NOW PLAYING</span><h3>{current?.name || 'No track selected'}</h3>
-              <p>{artistLabel || 'Unknown artist'}</p>
-              <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>LYRICS</dt><dd>LRCLIB timestamped lyrics when available</dd></dl>
-            </div>}
-          </aside>
-          <div className={playback?.is_playing ? "spotify-visualizer is-active spotify-nocturne-wave" : "spotify-visualizer spotify-nocturne-wave"} aria-label={playback?.is_playing ? "Playback animation" : "Playback paused"}>{Array.from({length: 52}, (_, index) => { const t = index / 51; const envelope = 0.18 + Math.pow(Math.sin(Math.PI * t), 0.8) * 0.82; const harmonic = 0.42 + Math.abs(Math.sin(index * 0.71)) * 0.36 + Math.abs(Math.sin(index * 0.19 + 1.4)) * 0.22; const height = Math.round(5 + envelope * harmonic * 34); return <i key={index} style={{ "--wave-height": height + "px", "--wave-delay": (index % 13) * -0.11 + "s" } as CSSProperties}/>; })}</div>
-          {authenticated && current && <><div className="spotify-progress-wrap"><input aria-label="Playback position" type="range" min={0} max={Math.max(total,1)} value={Math.min(progress,total || 0)} onChange={e => setProgress(Number(e.target.value))} onMouseUp={e => void seek(Number((e.target as HTMLInputElement).value))} onTouchEnd={e => void seek(Number((e.target as HTMLInputElement).value))} className="spotify-progress" disabled={roomRole === 'participant'}/><div className="spotify-time-row"><span>{duration(progress)}</span><span>{duration(total)}</span></div></div>
-          <div className="spotify-hero-controls">
-            <button type="button" className={'spotify-control' + (playback?.shuffle_state ? ' is-active' : '')} onClick={toggleShuffle} disabled={Boolean(busy) || roomRole === 'participant'} aria-label={playback?.shuffle_state ? 'Turn shuffle off' : 'Turn shuffle on'} aria-pressed={Boolean(playback?.shuffle_state)}><Shuffle size={16}/></button>
-            <button type="button" className="spotify-control" onClick={() => void run('seek', () => api('/me/player/seek?position_ms=' + Math.max(0, progress - 10000) + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT'))} disabled={Boolean(busy) || roomRole === 'participant' || progress <= 0} aria-label="Rewind 10 seconds" title="Rewind 10 seconds"><RotateCcw size={15}/><span className="spotify-seek-label">10</span></button>
-            <button type="button" className="spotify-control" onClick={() => void run('previous', () => api('/me/player/previous','POST'))} disabled={Boolean(busy) || roomRole === 'participant'} aria-label="Previous track" title="Previous track"><SkipBack size={17}/></button>
-            <button type="button" className="spotify-control spotify-control-primary" onClick={togglePlayback} disabled={Boolean(busy) || roomRole === 'participant'} aria-label={playback?.is_playing ? 'Pause' : 'Play'} title={playback?.is_playing ? 'Pause' : 'Play'}>{busy ? <Loader2 size={17} className="animate-spin"/> : playback?.is_playing ? <Pause size={18}/> : <Play size={18}/>}</button>
-            <button type="button" className="spotify-control" onClick={() => void run('next', () => api('/me/player/next','POST'))} disabled={Boolean(busy) || roomRole === 'participant'} aria-label="Next track" title="Next track"><SkipForward size={17}/></button>
-            <button type="button" className="spotify-control" onClick={() => void run('seek', () => api('/me/player/seek?position_ms=' + Math.min(total, progress + 10000) + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT'))} disabled={Boolean(busy) || roomRole === 'participant' || progress >= total} aria-label="Forward 10 seconds" title="Forward 10 seconds"><RotateCw size={15}/><span className="spotify-seek-label">10</span></button>
-            <button type="button" className={'spotify-control' + (playback?.repeat_state && playback.repeat_state !== 'off' ? ' is-active' : '')} onClick={cycleRepeat} disabled={Boolean(busy) || roomRole === 'participant'} aria-label={'Repeat ' + (playback?.repeat_state || 'off')} aria-pressed={Boolean(playback?.repeat_state && playback.repeat_state !== 'off')}><Repeat size={16}/><span className="spotify-repeat-state">{playback?.repeat_state === 'track' ? '1' : ''}</span></button>
-          </div></>}
-          {authenticated && !current && <p className="spotify-idle-note">Start playback on one of your Spotify Connect devices.</p>}
-          {!authenticated && <div className="spotify-connect-inline"><input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID" className="eclipse-input"/><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? <Loader2 size={14} className="animate-spin"/> : <ExternalLink size={14}/>} Connect</button><p>Redirect URI: {redirectUri}</p></div>}
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
+          {!authenticated && <div className="nocturne-connect-inline"><p>Connect your Spotify account to use real playback, album artwork, queue and lyrics.</p><label>Spotify Client ID<input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID"/></label><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? 'Connecting…' : 'Connect Spotify'}</button><small>Redirect URI: {redirectUri}</small></div>}
           {authenticated && LISTENING_ROOM_PANEL_ENABLED && <SpotifyListeningRoom authenticated={authenticated} spotifyName={profile?.display_name || 'Spotify listener'} playback={playback} progress={progress} queue={customQueue} onApplyRemoteState={applyRemoteRoomState} onRoleChange={setRoomRole} />}
           <details className="spotify-advanced" open={view === 'full'}><summary>{authenticated ? 'Library & playback settings' : 'Connection details'}</summary>
     <div className="command-surface overflow-hidden">
