@@ -542,6 +542,25 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                   </div>)}
                   {!queue.length && <p className="nocturne-queue-empty">Your Spotify queue is empty.</p>}
                   {customQueue.length > 0 && <p className="nocturne-queue-custom">ECLIPSE queue · {customQueue.length} saved tracks</p>}
+                </div> : nocturneTab === 'moods' ? <div className="nocturne-credits-panel">
+                  <span>CHOOSE YOUR MOOD</span><h3>Set the atmosphere</h3><p>This changes Nocturne’s visual palette. It does not alter the Spotify track.</p>
+                  <div className="nocturne-mood-choices">
+                    <button type="button" className={nocturneMood === 'energised' ? 'is-active' : ''} onClick={() => setNocturneMood('energised')}>Energised</button>
+                    <button type="button" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}>Nostalgic</button>
+                    <button type="button" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}>Melancholy</button>
+                  </div>
+                </div> : nocturneTab === 'library' ? <div className="nocturne-queue-panel">
+                  <div className="nocturne-queue-heading"><span>YOUR PLAYLISTS</span><small>{playlists.length} LOADED</small></div>
+                  {playlists.map(playlist => <button type="button" className="nocturne-queue-item" key={playlist.id} onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)}>
+                    <img src={playlist.images?.[0]?.url || ''} alt=""/><div><strong>{playlist.name}</strong><small>{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks</small></div><Play size={13}/>
+                  </button>)}
+                  {!playlists.length && <p className="nocturne-queue-empty">Connect Spotify or refresh your library to load playlists.</p>}
+                </div> : nocturneTab === 'radio' ? <div className="nocturne-queue-panel">
+                  <div className="nocturne-queue-heading"><span>RECENTLY PLAYED</span><small>{recentTracks.length} TRACKS</small></div>
+                  {recentTracks.slice(0,12).map((track,index) => <button type="button" className="nocturne-queue-item" key={track.uri || track.id || index} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}>
+                    <img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/>
+                  </button>)}
+                  {!recentTracks.length && <p className="nocturne-queue-empty">Your recent listening history will appear here.</p>}
                 </div> : <div className="nocturne-credits-panel">
                   <span>NOW PLAYING</span><h3>{current?.name || 'No track selected'}</h3>
                   <p>{artistLabel || 'Unknown artist'}</p>
