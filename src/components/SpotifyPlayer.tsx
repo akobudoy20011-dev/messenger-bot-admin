@@ -476,7 +476,7 @@ export default function SpotifyPlayer() {
     >
       <span className="spotify-now-pill-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span>
       {authenticated && <span className="spotify-now-pill-artist">{artistLabel || 'Spotify'}</span>}
-      {authenticated && total > 0 && <span className="spotify-now-pill-duration">{duration(total)}</span>
+      {authenticated && total > 0 && <span className="spotify-now-pill-duration">{duration(total)}</span>}
     </button>
 
   </section>;
