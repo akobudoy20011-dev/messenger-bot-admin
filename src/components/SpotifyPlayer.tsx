@@ -463,6 +463,11 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
               <button type="button" className={nocturneTab === 'radio' ? 'is-active' : ''} onClick={() => setNocturneTab('radio')}>Radio</button>
             </div>
             <div className="spotify-nocturne-actions">
+              <div className="nocturne-now-playing" title={current ? current.name + ' — ' + artistLabel : 'Nothing playing'}>
+                <span className="nocturne-now-art">{image ? <img src={image} alt=""/> : <Disc3 size={14}/>}</span>
+                <span className="nocturne-now-copy"><strong>{current?.name || 'Nothing playing'}</strong><small>{artistLabel || 'Spotify'}</small></span>
+                <span className="nocturne-now-duration">{duration(progress)} / {duration(total)}</span>
+              </div>
               <button type="button" className="nocturne-sync" onClick={() => setMoodSync(value => !value)} aria-pressed={moodSync}><span>Mood sync</span><i className={moodSync ? 'is-on' : ''}/></button>
               {!isNocturneOpen && <button type="button" className="spotify-nocturne-action" onClick={() => { setExpanded(true); setIsNocturneOpen(true); }}><Maximize2 size={14}/><span>Full view</span></button>}
               <button type="button" className="spotify-nocturne-action spotify-nocturne-exit" onClick={() => { setIsNocturneOpen(false); setExpanded(false); }} aria-label="Exit full view"><Minimize2 size={16}/><span>Exit</span></button>
