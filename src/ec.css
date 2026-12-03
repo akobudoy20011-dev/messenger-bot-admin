@@ -1164,6 +1164,7 @@
 /* Nocturne mood-based player replacement */
 .ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded-inner{
   align-items:flex-start;justify-content:flex-start;overflow-y:auto;overflow-x:hidden;
+  padding:20px max(20px,env(safe-area-inset-left,0px)) 20px max(20px,env(safe-area-inset-right,0px));
   background:
     radial-gradient(110% 90% at 0% 0%,rgba(var(--spotify-art-color),.34),transparent 58%),
     radial-gradient(90% 80% at 100% 10%,rgba(125,29,76,.48),transparent 62%),
@@ -1324,9 +1325,6 @@
 }
 
 /* Nocturne responsive stage, navigation panels and live track pill */
-.ec-dashboard .spotify-nocturne-fullscreen .spotify-expanded-inner{
-  padding:20px max(20px,env(safe-area-inset-left,0px)) 20px max(20px,env(safe-area-inset-right,0px));
-}
 .ec-dashboard .nocturne-now-playing{
   display:flex;min-width:0;max-width:290px;align-items:center;gap:9px;
   padding:6px 10px;border:1px solid rgba(255,255,255,.09);border-radius:999px;
@@ -1393,7 +1391,4 @@
   .ec-dashboard .spotify-nocturne-fullscreen .nocturne-rotate-notice>span{display:grid;width:58px;height:58px;place-items:center;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.06);color:#f2c69d;font-size:30px}
   .ec-dashboard .spotify-nocturne-fullscreen .nocturne-rotate-notice strong{color:#f6efe6;font-size:18px;font-weight:700}
   .ec-dashboard .spotify-nocturne-fullscreen .nocturne-rotate-notice small{color:rgba(255,255,255,.48);font-size:11px;line-height:1.5}
-}
-@media(prefers-reduced-motion:reduce){
-  .ec-dashboard .nocturne-waveform.is-playing i{animation:none!important;will-change:auto}
 }
