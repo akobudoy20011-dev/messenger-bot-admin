@@ -1322,3 +1322,42 @@
 .ec-dashboard .nocturne-main-grid[data-mood="energised"] .spotify-nocturne-side{
   background:linear-gradient(145deg,rgba(94,42,32,.42),rgba(60,20,49,.48));
 }
+
+
+/* Nocturne header now-playing pill */
+.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-toolbar{
+  grid-template-columns:minmax(145px,.8fr) minmax(220px,auto) minmax(300px,1.35fr);
+}
+.ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-actions{
+  display:flex;min-width:0;gap:8px;align-items:center;justify-content:flex-end;
+}
+.ec-dashboard .nocturne-now-playing{
+  display:flex;min-width:0;max-width:290px;align-items:center;gap:9px;
+  padding:6px 10px;border:1px solid rgba(255,255,255,.09);border-radius:999px;
+  background:rgba(0,0,0,.24);
+}
+.ec-dashboard .nocturne-now-art{
+  display:grid;width:29px;height:29px;flex:0 0 29px;place-items:center;overflow:hidden;
+  border-radius:7px;background:rgba(255,255,255,.08);color:rgba(255,255,255,.5);
+}
+.ec-dashboard .nocturne-now-art img{width:100%;height:100%;object-fit:cover}
+.ec-dashboard .nocturne-now-copy{display:grid;min-width:0;gap:2px}
+.ec-dashboard .nocturne-now-copy strong,.ec-dashboard .nocturne-now-copy small{
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.ec-dashboard .nocturne-now-copy strong{color:rgba(255,255,255,.88);font-size:10px;font-weight:650}
+.ec-dashboard .nocturne-now-copy small{color:rgba(255,255,255,.43);font-size:8px}
+.ec-dashboard .nocturne-now-duration{
+  margin-left:auto;color:rgba(255,255,255,.42);font-size:8px;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+@media(max-width:1050px){
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-toolbar{grid-template-columns:1fr auto;gap:10px}
+  .ec-dashboard .spotify-nocturne-fullscreen .nocturne-top-nav{grid-column:1/-1;grid-row:2;justify-self:center}
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-actions{grid-column:2;grid-row:1;flex-wrap:wrap}
+  .ec-dashboard .spotify-nocturne-fullscreen .nocturne-now-playing{max-width:220px}
+}
+@media(max-width:620px){
+  .ec-dashboard .spotify-nocturne-fullscreen .spotify-nocturne-actions{grid-column:1/-1;grid-row:3;justify-content:center}
+  .ec-dashboard .spotify-nocturne-fullscreen .nocturne-now-playing{max-width:min(100%,240px)}
+  .ec-dashboard .spotify-nocturne-fullscreen .nocturne-now-duration{display:none}
+}
