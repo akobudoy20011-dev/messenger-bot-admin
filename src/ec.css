@@ -1458,10 +1458,10 @@
   transition:color .28s ease,opacity .28s ease,transform .28s ease,border-color .28s ease,background .28s ease;
 }
 .ec-dashboard .nocturne-lyric-line.is-current{
-  padding-top:7px;padding-bottom:7px;border-left-color:#1ed760;
-  background:linear-gradient(90deg,rgba(30,215,96,.13),rgba(30,215,96,.025) 78%,transparent);
+  padding-top:7px;padding-bottom:7px;border-left-color:#fff;
+  background:linear-gradient(90deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 78%,transparent);
   color:#fff;font-size:clamp(16px,1.55vw,21px);font-weight:780;line-height:1.42;
-  opacity:1;text-shadow:0 0 22px rgba(30,215,96,.2);
+  opacity:1;text-shadow:0 0 22px rgba(255,255,255,.2);
 }
 .ec-dashboard .nocturne-lyrics-status{
   margin:auto 0;color:rgba(255,255,255,.42);font-size:11px;line-height:1.6;
