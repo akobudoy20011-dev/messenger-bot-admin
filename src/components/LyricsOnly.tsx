@@ -348,14 +348,24 @@ export default function LyricsOnly({ track, progressMs, isPlaying, artworkColor 
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, allLines, pages.length, timed, autoFollow]);
 
-  if (compact) return <div className="nocturne-live-lyrics" data-lyric-mood={mood}>
-    <div className="nocturne-lyrics-heading"><span>LYRICS</span><small>{timed ? "SYNCED TO SPOTIFY" : allLines.length ? "UNSYNCED LYRICS" : "WAITING FOR LYRICS"}</small></div>
-    <div ref={compactStageRef} className="nocturne-lyrics-list" aria-live="off">
-      {!allLines.length && <p className="nocturne-lyrics-status">{status}</p>}
-      {allLines.map((line, index) => <p key={index} data-lyric-line={index} className={"nocturne-lyric-line" + (index === activeIndex ? " is-current" : "") + (activeIndex >= 0 && index < activeIndex ? " is-past" : "")}>{line.text}</p>)}
-    </div>
-    <div className="nocturne-lyrics-foot"><span>{source || "LYRIC DISPLAY"}</span><span>{timed && activeIndex >= 0 ? (activeIndex + 1) + " / " + allLines.length : allLines.length ? "UNSYNCED" : "—"}</span></div>
-  </div>;
+  if (compact) {
+    // Keep the compact panel focused on the live line and what is coming next.
+    // Completed lines are removed from the window instead of accumulating above it.
+    const visibleStart = timed && activeIndex >= 0 ? activeIndex : 0;
+    const visibleLines = allLines.slice(visibleStart, visibleStart + 5);
+    return <div className="nocturne-live-lyrics" data-lyric-mood={mood}>
+      <div className="nocturne-lyrics-heading"><span>LYRICS</span><small>{timed ? "SYNCED TO SPOTIFY" : allLines.length ? "UNSYNCED LYRICS" : "WAITING FOR LYRICS"}</small></div>
+      <div ref={compactStageRef} className="nocturne-lyrics-list" aria-live="off">
+        {!allLines.length && <p className="nocturne-lyrics-status">{status}</p>}
+        {visibleLines.map((line, offset) => {
+          const index = visibleStart + offset;
+          const isCurrent = timed && index === activeIndex;
+          return <p key={index} data-lyric-line={index} aria-current={isCurrent ? 'true' : undefined} className={"nocturne-lyric-line" + (isCurrent ? " is-current" : "")} style={{'--lyric-step': offset} as React.CSSProperties}>{line.text}</p>;
+        })}
+      </div>
+      <div className="nocturne-lyrics-foot"><span>{source || "LYRIC DISPLAY"}</span><span>{timed && activeIndex >= 0 ? (activeIndex + 1) + " / " + allLines.length : allLines.length ? "UNSYNCED" : "—"}</span></div>
+    </div>;
+  }
   return <div className="lyrics-only lyrics-only-dark" data-lyric-mood={mood} style={{ '--lyric-bg': palette.bg, '--lyric-glow': palette.glow, '--lyric-edge': palette.edge, '--lyric-accent': palette.accent, '--lyric-art-color': artworkColor } as React.CSSProperties}>
     <div className="lyrics-only-ambient" aria-hidden="true"><span/><span/><span/></div><div className="lyrics-edge-lights" aria-hidden="true"><i/><i/><i/><i/></div>
     <div ref={stageRef} className="lyrics-only-stage lyrics-scroll-stage" aria-live="off">
