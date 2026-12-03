@@ -73,7 +73,8 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [resolvedArtwork, setResolvedArtwork] = useState('');
   const [artworkFailed, setArtworkFailed] = useState(false);
-  const [nocturneTab, setNocturneTab] = useState<'lyrics' | 'queue' | 'credits' | 'moods' | 'library' | 'radio'>('lyrics');
+  const [nocturneSection, setNocturneSection] = useState<'listen' | 'moods' | 'library' | 'radio'>('listen');
+  const [nocturnePanelTab, setNocturnePanelTab] = useState<'lyrics' | 'queue' | 'credits'>('lyrics');
   const [nocturneMood, setNocturneMood] = useState<'energised' | 'nostalgic' | 'melancholy'>('energised');
   const [moodSync, setMoodSync] = useState(true);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
@@ -456,12 +457,12 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
         <div className="spotify-expanded-content">
           <div className="spotify-nocturne-toolbar">
             <div className="spotify-nocturne-brand"><span className="spotify-nocturne-mark">◒</span><div><strong>nocturne</strong><small>MOOD-BASED MUSIC</small></div></div>
-            <div className="nocturne-top-nav" aria-label="Nocturne sections">
-              <button type="button" className={nocturneTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturneTab('lyrics')}>Listen now</button>
-              <button type="button" className={nocturneTab === 'moods' ? 'is-active' : ''} onClick={() => setNocturneTab('moods')}>Moods</button>
-              <button type="button" className={nocturneTab === 'library' ? 'is-active' : ''} onClick={() => setNocturneTab('library')}>Library</button>
-              <button type="button" className={nocturneTab === 'radio' ? 'is-active' : ''} onClick={() => setNocturneTab('radio')}>Radio</button>
-            </div>
+            <nav className="nocturne-top-nav" aria-label="Nocturne sections">
+              <button type="button" aria-current={nocturneSection === 'listen' ? 'page' : undefined} className={nocturneSection === 'listen' ? 'is-active' : ''} onClick={() => setNocturneSection('listen')}>Listen now</button>
+              <button type="button" aria-current={nocturneSection === 'moods' ? 'page' : undefined} className={nocturneSection === 'moods' ? 'is-active' : ''} onClick={() => setNocturneSection('moods')}>Moods</button>
+              <button type="button" aria-current={nocturneSection === 'library' ? 'page' : undefined} className={nocturneSection === 'library' ? 'is-active' : ''} onClick={() => setNocturneSection('library')}>Library</button>
+              <button type="button" aria-current={nocturneSection === 'radio' ? 'page' : undefined} className={nocturneSection === 'radio' ? 'is-active' : ''} onClick={() => setNocturneSection('radio')}>Radio</button>
+            </nav>
             <div className="spotify-nocturne-actions">
               <div className="nocturne-now-playing" title={current ? current.name + ' — ' + artistLabel : 'Nothing playing'}>
                 <span className="nocturne-now-art">{image ? <img src={image} alt=""/> : <Disc3 size={14}/>}</span>
@@ -501,11 +502,14 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                 </div>
               </div>
 
-              <div className={playback?.is_playing ? 'nocturne-waveform is-playing' : 'nocturne-waveform'} aria-label={playback?.is_playing ? 'Playback waveform animation' : 'Playback paused'}>
+              <div className={playback?.is_playing ? 'nocturne-waveform is-playing' : 'nocturne-waveform'} aria-label={playback?.is_playing ? 'Animated playback visualizer' : 'Playback paused'}>
                 {Array.from({length:64}, (_, index) => {
-                  const value = Math.abs(Math.sin(index * .71) * .58 + Math.sin(index * .23 + .7) * .42);
-                  const height = 7 + Math.round(value * 34);
-                  return <i key={index} className={index / 64 <= progressPercent / 100 ? 'is-played' : ''} style={{'--bar-height': height + 'px', '--bar-delay': ((index * 17) % 900) + 'ms'} as CSSProperties}/>;
+                  const seed = Array.from(trackKey).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+                  const wave = Math.abs(Math.sin((index + seed) * .71) * .55 + Math.sin((index + seed) * .19 + .8) * .45);
+                  const height = 5 + Math.round(wave * 35);
+                  const delay = (index * 37 + seed * 3) % 760;
+                  const speed = 430 + ((index * 83 + seed) % 690);
+                  return <i key={index} className={index / 64 <= progressPercent / 100 ? 'is-played' : ''} style={{'--bar-height': height + 'px', '--bar-delay': delay + 'ms', '--bar-duration': speed + 'ms'} as CSSProperties}/>;
                 })}
               </div>
               {authenticated && current ? <div className="nocturne-progress">
@@ -531,14 +535,36 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
               </div>
             </section>
 
-            <aside className="spotify-nocturne-side">
-              <div className="nocturne-panel-tabs" role="tablist" aria-label="Nocturne panel">
-                <button type="button" role="tab" aria-selected={nocturneTab === 'lyrics'} className={nocturneTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturneTab('lyrics')}>Lyrics</button>
-                <button type="button" role="tab" aria-selected={nocturneTab === 'queue'} className={nocturneTab === 'queue' ? 'is-active' : ''} onClick={() => setNocturneTab('queue')}>Up next</button>
-                <button type="button" role="tab" aria-selected={nocturneTab === 'credits'} className={nocturneTab === 'credits' ? 'is-active' : ''} onClick={() => setNocturneTab('credits')}>Credits</button>
-              </div>
+            <aside className="spotify-nocturne-side" data-section={nocturneSection}>
+              {nocturneSection === 'listen' && <div className="nocturne-panel-tabs" role="tablist" aria-label="Listen panel">
+                <button type="button" role="tab" aria-selected={nocturnePanelTab === 'lyrics'} className={nocturnePanelTab === 'lyrics' ? 'is-active' : ''} onClick={() => setNocturnePanelTab('lyrics')}>Lyrics</button>
+                <button type="button" role="tab" aria-selected={nocturnePanelTab === 'queue'} className={nocturnePanelTab === 'queue' ? 'is-active' : ''} onClick={() => setNocturnePanelTab('queue')}>Up next</button>
+                <button type="button" role="tab" aria-selected={nocturnePanelTab === 'credits'} className={nocturnePanelTab === 'credits' ? 'is-active' : ''} onClick={() => setNocturnePanelTab('credits')}>Credits</button>
+              </div>}
               <div className="nocturne-side-content">
-                {nocturneTab === 'lyrics' ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)} compact/> : nocturneTab === 'queue' ? <div className="nocturne-queue-panel">
+                {nocturneSection === 'moods' ? <div className="nocturne-mood-library">
+                  <span className="nocturne-eyebrow">MOOD COLLECTION</span>
+                  <h3>Choose the atmosphere</h3>
+                  <p>Change the look and feel of Nocturne without changing the music playing on Spotify.</p>
+                  <div className="nocturne-mood-cards">
+                    <button type="button" data-mood-card="energised" className={nocturneMood === 'energised' ? 'is-active' : ''} onClick={() => setNocturneMood('energised')}><i/><strong>Energised</strong><small>Bright, warm and full of movement</small></button>
+                    <button type="button" data-mood-card="nostalgic" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}><i/><strong>Nostalgic</strong><small>Soft amber and faded memories</small></button>
+                    <button type="button" data-mood-card="melancholy" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}><i/><strong>Melancholy</strong><small>Cool tones and a quieter atmosphere</small></button>
+                  </div>
+                  <p className="nocturne-mood-sync-note">Mood sync is {moodSync ? 'on — the player palette follows the album artwork' : 'off — your selected mood controls the palette'}.</p>
+                </div> : nocturneSection === 'library' ? <div className="nocturne-queue-panel">
+                  <div className="nocturne-queue-heading"><span>YOUR PLAYLISTS</span><small>{playlists.length} LOADED</small></div>
+                  {playlists.map(playlist => <button type="button" className="nocturne-queue-item" key={playlist.id} onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)}>
+                    <img src={playlist.images?.[0]?.url || ''} alt=""/><div><strong>{playlist.name}</strong><small>{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks</small></div><Play size={13}/>
+                  </button>)}
+                  {!playlists.length && <p className="nocturne-queue-empty">Connect Spotify or refresh your library to load playlists.</p>}
+                </div> : nocturneSection === 'radio' ? <div className="nocturne-queue-panel">
+                  <div className="nocturne-queue-heading"><span>RECENTLY PLAYED</span><small>{recentTracks.length} TRACKS</small></div>
+                  {recentTracks.slice(0,12).map((track,index) => <button type="button" className="nocturne-queue-item" key={track.uri || track.id || index} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}>
+                    <img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/>
+                  </button>)}
+                  {!recentTracks.length && <p className="nocturne-queue-empty">Your recent listening history will appear here.</p>}
+                </div> : nocturnePanelTab === 'lyrics' ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setLyricsOnlyOpen(false)} compact/> : nocturnePanelTab === 'queue' ? <div className="nocturne-queue-panel">
                   <div className="nocturne-queue-heading"><span>UP NEXT</span><small>{queue.length} TRACKS</small></div>
                   {queue.map((track, index) => <div className="nocturne-queue-item" key={track.uri || track.id || index}>
                     <img src={track.album?.images?.find(item => item?.url)?.url || ''} alt=""/>
@@ -547,29 +573,10 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                   </div>)}
                   {!queue.length && <p className="nocturne-queue-empty">Your Spotify queue is empty.</p>}
                   {customQueue.length > 0 && <p className="nocturne-queue-custom">ECLIPSE queue · {customQueue.length} saved tracks</p>}
-                </div> : nocturneTab === 'moods' ? <div className="nocturne-credits-panel">
-                  <span>CHOOSE YOUR MOOD</span><h3>Set the atmosphere</h3><p>This changes Nocturne’s visual palette. It does not alter the Spotify track.</p>
-                  <div className="nocturne-mood-choices">
-                    <button type="button" className={nocturneMood === 'energised' ? 'is-active' : ''} onClick={() => setNocturneMood('energised')}>Energised</button>
-                    <button type="button" className={nocturneMood === 'nostalgic' ? 'is-active' : ''} onClick={() => setNocturneMood('nostalgic')}>Nostalgic</button>
-                    <button type="button" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}>Melancholy</button>
-                  </div>
-                </div> : nocturneTab === 'library' ? <div className="nocturne-queue-panel">
-                  <div className="nocturne-queue-heading"><span>YOUR PLAYLISTS</span><small>{playlists.length} LOADED</small></div>
-                  {playlists.map(playlist => <button type="button" className="nocturne-queue-item" key={playlist.id} onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)}>
-                    <img src={playlist.images?.[0]?.url || ''} alt=""/><div><strong>{playlist.name}</strong><small>{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks</small></div><Play size={13}/>
-                  </button>)}
-                  {!playlists.length && <p className="nocturne-queue-empty">Connect Spotify or refresh your library to load playlists.</p>}
-                </div> : nocturneTab === 'radio' ? <div className="nocturne-queue-panel">
-                  <div className="nocturne-queue-heading"><span>RECENTLY PLAYED</span><small>{recentTracks.length} TRACKS</small></div>
-                  {recentTracks.slice(0,12).map((track,index) => <button type="button" className="nocturne-queue-item" key={track.uri || track.id || index} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}>
-                    <img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/>
-                  </button>)}
-                  {!recentTracks.length && <p className="nocturne-queue-empty">Your recent listening history will appear here.</p>}
                 </div> : <div className="nocturne-credits-panel">
                   <span>NOW PLAYING</span><h3>{current?.name || 'No track selected'}</h3>
                   <p>{artistLabel || 'Unknown artist'}</p>
-                  <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>PLAYBACK</dt><dd>{playback?.is_playing ? 'Playing' : 'Paused'}</dd></dl>
+                  <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>PLAYBACK</dt><dd>{playback?.is_playing ? 'Playing' : 'Paused'}</dd><dt>DEVICE</dt><dd>{playback?.device?.name || 'Spotify device'}</dd></dl>
                 </div>}
               </div>
               <div className="nocturne-mood-next">
@@ -577,8 +584,7 @@ export default function SpotifyPlayer({ view = 'dock' }: { view?: 'dock' | 'full
                 <span><small>UP NEXT</small><strong>{queue[0]?.name || 'Your next track'}</strong></span>
                 <span className="nocturne-next-arrow">→</span>
               </div>
-            </aside>
-          </div>
+            </aside>         </div>
           {(error || notice) && <p role={error ? 'alert' : 'status'} className={error ? 'spotify-feedback is-error' : 'spotify-feedback'}>{error || notice}</p>}
           {!authenticated && <div className="nocturne-connect-inline"><p>Connect your Spotify account to use real playback, album artwork, queue and lyrics.</p><label>Spotify Client ID<input value={clientId} onChange={e => setClientId(e.target.value)} placeholder="Spotify Client ID"/></label><button type="button" onClick={() => void connect()} disabled={busy === 'connect'}>{busy === 'connect' ? 'Connecting…' : 'Connect Spotify'}</button><small>Redirect URI: {redirectUri}</small></div>}
           {authenticated && LISTENING_ROOM_PANEL_ENABLED && <SpotifyListeningRoom authenticated={authenticated} spotifyName={profile?.display_name || 'Spotify listener'} playback={playback} progress={progress} queue={customQueue} onApplyRemoteState={applyRemoteRoomState} onRoleChange={setRoomRole} />}
