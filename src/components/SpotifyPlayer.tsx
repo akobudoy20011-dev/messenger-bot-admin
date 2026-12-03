@@ -101,7 +101,6 @@ export default function SpotifyPlayer() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
-  const [scrub, setScrub] = useState<number | null>(null);
   const progressRef = useRef(0);
   const playerPollInFlightRef = useRef(false);
   const [volume, setVolumeValue] = useState(50);
@@ -370,10 +369,6 @@ export default function SpotifyPlayer() {
   };
   const removeCustomQueue = (index: number) => { if (roomRole === 'participant') return; setCustomQueue(items => items.filter((_, i) => i !== index)); };
   const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
-  const moveCustomQueue = (index: number, direction: -1 | 1) => { if (roomRole === 'participant') return; setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; }); };
-  const removeCustomQueue = (index: number) => { if (roomRole === 'participant') return; setCustomQueue(items => items.filter((_, itemIndex) => itemIndex !== index)); };
-  const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
-  const refreshDevices = () => run('devices', async () => { const data = await api('/me/player/devices'); setDevices(data?.devices || []); const active = data?.devices?.find((device: SpotifyDevice) => device.is_active); if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); } });
   const playPlaylist = (playlist: SpotifyPlaylist) => run('play', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { context_uri: playlist.uri }));
   const disconnect = () => { publishSpotifyStatus(null); saveToken(null); setToken(null); setProfile(null); setPlayback(null); setDevices([]); setPlaylists([]); setSelectedPlaylist(null); setPlaylistItems([]); setResults([]); setQueue([]); setRecentTracks([]); setTopTracks([]); setTopArtists([]); setRecentPlayCount(0); setNotice('Spotify disconnected from this browser session.'); };
 
