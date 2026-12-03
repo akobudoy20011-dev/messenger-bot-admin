@@ -2066,3 +2066,19 @@
 @media(prefers-reduced-motion:reduce){
  .ec-dashboard .nocturne-waveform.is-playing i{animation:none!important}
 }
+
+
+.ec-dashboard .nocturne-main-grid[data-mood="nostalgic"] .nocturne-player-panel,
+.ec-dashboard .nocturne-main-grid[data-mood="nostalgic"] .spotify-nocturne-side{
+  background:linear-gradient(145deg,rgba(65,35,75,.54),rgba(27,14,31,.55));
+  border-color:rgba(255,194,214,.13)
+}
+.ec-dashboard .nocturne-main-grid[data-mood="melancholy"] .nocturne-player-panel,
+.ec-dashboard .nocturne-main-grid[data-mood="melancholy"] .spotify-nocturne-side{
+  background:linear-gradient(145deg,rgba(20,39,67,.62),rgba(13,23,39,.58));
+  border-color:rgba(159,208,255,.13)
+}
+.ec-dashboard .nocturne-main-grid[data-mood="energised"] .nocturne-player-panel,
+.ec-dashboard .nocturne-main-grid[data-mood="energised"] .spotify-nocturne-side{
+  background:linear-gradient(145deg,rgba(94,42,32,.42),rgba(60,20,49,.48));
+}
