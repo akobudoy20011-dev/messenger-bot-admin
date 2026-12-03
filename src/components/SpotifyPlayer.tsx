@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Copy, Disc3, Heart, ListPlus, Loader2, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
+import { ChevronUp, ChevronDown, Copy, Disc3, Heart, ListPlus, Loader2, LogOut, Pause, Play, Plus, RefreshCw, Search, SkipBack, SkipForward, Repeat, Shuffle, Trash2, Volume2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
 import { createPortal } from 'react-dom';
 
@@ -9,11 +9,13 @@ type SpotifyTrack = { id: string; uri: string; name: string; artists: Array<{ na
 type SpotifyPlaylist = { id: string; uri: string; name: string; images?: Array<{ url: string }>; items?: { total: number }; tracks?: { total: number }; owner?: { display_name: string } };
 type SpotifyPlaylistEntry = { item?: SpotifyTrack | null; track?: SpotifyTrack | null; is_local?: boolean };
 type SpotifyRecentEntry = { track?: SpotifyTrack | null; played_at?: string };
-type SpotifyArtist = { id: string; name: string; images?: Array<{url:string}>; genres?: string[]; popularity?: number };
+type SpotifyArtist = { id: string; name: string; images?: Array<{ url: string }>; genres?: string[]; popularity?: number };
+type SpotifyProfile = { display_name?: string; country?: string; images?: Array<{ url: string }> };
 type Playback = { is_playing: boolean; progress_ms: number; item?: SpotifyTrack | null; device?: SpotifyDevice | null; shuffle_state?: boolean; repeat_state?: string };
 
 const CLIENT_KEY = 'eclipse_spotify_client_id';
 const TOKEN_KEY = 'eclipse_spotify_token';
+const CUSTOM_QUEUE_KEY = 'eclipse_spotify_custom_queue_v1';
 const SCOPES = ['user-read-private','user-read-email','user-read-playback-state','user-modify-playback-state','user-read-currently-playing','playlist-read-private','playlist-read-collaborative','user-read-recently-played','user-top-read','user-library-modify'];
 
 function readToken(): SpotifyToken | null {
@@ -54,7 +56,7 @@ function publishSpotifyStatus(playback: Playback | null) {
   } catch {}
 }
 
-function readCustomQueue(): SpotifyTrack[] { try { const value = JSON.parse(localStorage.getItem('eclipse_spotify_custom_queue_v1') || '[]'); return Array.isArray(value) ? value.filter((item: SpotifyTrack) => item?.uri).slice(0, 30) : []; } catch { return []; } }
+function readCustomQueue(): SpotifyTrack[] { try { const value = JSON.parse(localStorage.getItem(CUSTOM_QUEUE_KEY) || '[]'); return Array.isArray(value) ? value.filter((item: SpotifyTrack) => item?.uri).slice(0, 30) : []; } catch { return []; } }
 function duration(ms = 0) {
   const seconds = Math.floor(ms / 1000);
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -76,7 +78,7 @@ export default function SpotifyPlayer() {
   const [isSaved, setIsSaved] = useState(false);
   const [clientId, setClientId] = useState(() => localStorage.getItem(CLIENT_KEY) || '');
   const [token, setToken] = useState<SpotifyToken | null>(() => readToken());
-  const [profile, setProfile] = useState<{ display_name?: string; images?: Array<{ url: string }> } | null>(null);
+  const [profile, setProfile] = useState<SpotifyProfile | null>(null);
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [devices, setDevices] = useState<SpotifyDevice[]>([]);
   const [selectedDevice, setSelectedDevice] = useState('');
@@ -99,9 +101,11 @@ export default function SpotifyPlayer() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [progress, setProgress] = useState(0);
+  const [scrub, setScrub] = useState<number | null>(null);
   const progressRef = useRef(0);
   const playerPollInFlightRef = useRef(false);
   const [volume, setVolumeValue] = useState(50);
+  const [volumeDraft, setVolumeDraft] = useState<number | null>(null);
   const [roomRole, setRoomRole] = useState<'host' | 'participant' | null>(null);
   const [redirectCopied, setRedirectCopied] = useState(false);
 
@@ -305,7 +309,7 @@ export default function SpotifyPlayer() {
 
   useEffect(() => { if (token) { void loadPlayer(); void loadAccount(); void loadQueue(); } }, [token, loadPlayer, loadAccount, loadQueue]);
   useEffect(() => { if (token) void loadInsights(); }, [token, loadInsights]);
-  useEffect(() => { localStorage.setItem('eclipse_spotify_custom_queue_v1', JSON.stringify(customQueue)); }, [customQueue]);
+  useEffect(() => { localStorage.setItem(CUSTOM_QUEUE_KEY, JSON.stringify(customQueue)); }, [customQueue]);
   useEffect(() => {
     if (!token) return;
     const timer = window.setInterval(() => { void loadQueue(); }, 30000);
@@ -331,7 +335,7 @@ export default function SpotifyPlayer() {
       await ensureFreshToken();
       // Spotify Development Mode limits Search to 10 results per page.
       // An explicit market prevents empty results when the token has no market context.
-      const params = new URLSearchParams({ q: term, type: 'track', limit: '10', offset: String(offset), market: 'PH' });
+      const params = new URLSearchParams({ q: term, type: 'track', limit: '10', offset: String(offset), market: profile?.country || 'PH' });
       const data = await api('/search?' + params.toString());
       const page = data?.tracks;
       const items = Array.isArray(page?.items) ? page.items.filter((track: SpotifyTrack | null) => Boolean(track?.id && track?.uri)) : [];
@@ -360,6 +364,12 @@ export default function SpotifyPlayer() {
     setCustomQueue(items => items.some(item => item.uri === track.uri) ? items : [...items, track].slice(0, 30));
     setNotice('Added to your ECLIPSE queue.');
   };
+  const moveCustomQueue = (index: number, direction: -1 | 1) => {
+    if (roomRole === 'participant') return;
+    setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; });
+  };
+  const removeCustomQueue = (index: number) => { if (roomRole === 'participant') return; setCustomQueue(items => items.filter((_, i) => i !== index)); };
+  const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
   const moveCustomQueue = (index: number, direction: -1 | 1) => { if (roomRole === 'participant') return; setCustomQueue(items => { const next = [...items]; const target = index + direction; if (target < 0 || target >= next.length) return items; [next[index], next[target]] = [next[target], next[index]]; return next; }); };
   const removeCustomQueue = (index: number) => { if (roomRole === 'participant') return; setCustomQueue(items => items.filter((_, itemIndex) => itemIndex !== index)); };
   const playCustomQueue = () => { if (!customQueue.length) return; void run('custom-queue', () => api('/me/player/play' + (selectedDevice ? '?device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT', { uris: customQueue.map(track => track.uri) })); };
@@ -441,7 +451,8 @@ export default function SpotifyPlayer() {
   }, [image]);
   const seek = (value: number) => run('seek', () => api('/me/player/seek?position_ms=' + Math.round(value), 'PUT'));
   const chooseDevice = (id: string) => { setSelectedDevice(id); if (id) void run('device', () => api('/me/player', 'PUT', { device_ids: [id], play: false })); };
-  const changeVolume = (value: number) => { setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
+  const changeVolume = (value: number) => { setVolumeDraft(null); setVolumeValue(value); void run('volume', () => api('/me/player/volume?volume_percent=' + value + (selectedDevice ? '&device_id=' + encodeURIComponent(selectedDevice) : ''), 'PUT')); };
+  const refreshDevices = () => run('devices', async () => { const data = await api('/me/player/devices'); setDevices(data?.devices || []); const active = data?.devices?.find((device: SpotifyDevice) => device.is_active); if (active?.id) { setSelectedDevice(active.id); setVolumeValue(active.volume_percent ?? 50); } });
 
   const artistLabel = current?.artists?.map(a => a.name).join(', ') || '';
   const togglePlayback = () => { if (!current || busy) return; void run('toggle', () => api(playback?.is_playing ? '/me/player/pause' : '/me/player/play', 'PUT')); };
@@ -530,6 +541,7 @@ export default function SpotifyPlayer() {
                   <div className="nocturne-track-actions">
                     <button type="button" onClick={toggleSavedTrack} disabled={!current || !authenticated || Boolean(busy)} aria-pressed={isSaved} aria-label={isSaved ? 'Remove from Spotify library' : 'Save to Spotify library'} title={isSaved ? 'Remove from Your Library' : 'Save to Your Library'}><Heart size={14} fill={isSaved ? 'currentColor' : 'none'}/></button>
                     <button type="button" onClick={() => { if (current) void addToQueue(current); }} disabled={!current || Boolean(busy) || roomRole === 'participant'} aria-label="Add track to Spotify queue" title="Add to Spotify queue"><ListPlus size={14}/></button>
+                    <button type="button" onClick={() => { if (current) addToCustomQueue(current); }} disabled={!current || roomRole === 'participant'} aria-label="Add track to ECLIPSE queue" title="Add to ECLIPSE queue"><Plus size={14}/></button>
                     <button type="button" onClick={() => { if (current?.uri) void navigator.clipboard?.writeText(current.uri).then(() => setNotice('Spotify track URI copied.')).catch(() => setError('Could not copy the Spotify track URI.')); }} aria-label="Copy track URI" title="Copy Spotify track URI"><Copy size={14}/></button>
                   </div>
                 </div>
@@ -564,8 +576,15 @@ export default function SpotifyPlayer() {
                 </div>
                 <div className="nocturne-control-side nocturne-volume">
                   <Volume2 size={16}/>
-                  <input aria-label="Volume" type="range" min={0} max={100} value={volume} disabled={!hasActiveDevice} onChange={e => changeVolume(Number(e.target.value))}/>
+                  <input aria-label="Volume" type="range" min={0} max={100} value={volumeDraft ?? volume} disabled={!hasActiveDevice} onChange={e => setVolumeDraft(Number(e.target.value))} onPointerUp={e => { if (volumeDraft !== null) changeVolume(Number((e.target as HTMLInputElement).value)); }} onKeyUp={e => { if (volumeDraft !== null) changeVolume(Number((e.target as HTMLInputElement).value)); }}/>
                 </div>
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <select aria-label="Playback device" value={selectedDevice} onChange={e => chooseDevice(e.target.value)} disabled={!devices.length || Boolean(busy)} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none">
+                  {!devices.length && <option value="">No devices found</option>}
+                  {devices.map(device => <option key={device.id || device.name} value={device.id || ''} disabled={!device.id}>{device.name}{device.is_active ? ' (active)' : ''}</option>)}
+                </select>
+                <SpotifyButton onClick={() => void refreshDevices()} disabled={Boolean(busy)} title="Refresh devices"><RefreshCw size={13}/></SpotifyButton>
               </div>
               </>}
             </section>
@@ -587,17 +606,24 @@ export default function SpotifyPlayer() {
                     <button type="button" data-mood-card="melancholy" className={nocturneMood === 'melancholy' ? 'is-active' : ''} onClick={() => setNocturneMood('melancholy')}><i/><strong>Melancholy</strong><small>Cool tones and a quieter atmosphere</small></button>
                   </div>
                   <p className="nocturne-mood-sync-note">Mood sync is {moodSync ? 'on — the player palette follows the album artwork' : 'off — your selected mood controls the palette'}.</p>
-                </div> : nocturneSection === 'library' ? <div className="nocturne-queue-panel">
-                  <div className="nocturne-queue-heading"><span>YOUR PLAYLISTS</span><small>{playlists.length} LOADED</small></div>
-                  {playlists.map(playlist => <button type="button" className="nocturne-queue-item" key={playlist.id} onClick={() => void playPlaylist(playlist)} disabled={Boolean(busy)}>
-                    <img src={playlist.images?.[0]?.url || ''} alt=""/><div><strong>{playlist.name}</strong><small>{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks</small></div><Play size={13}/>
-                  </button>)}
-                  {!playlists.length && <p className="nocturne-queue-empty">Connect Spotify or refresh your library to load playlists.</p>}
+                </div> : nocturneSection === 'library' ? <div className="flex h-full min-h-0 flex-col gap-3 overflow-hidden">
+                  <form className="flex gap-2" onSubmit={e => { e.preventDefault(); void search(0); }}>
+                    <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search tracks" aria-label="Search Spotify tracks" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none placeholder:text-white/35"/>
+                    <SpotifyButton onClick={() => void search(0)} disabled={!query.trim() || Boolean(busy) || !authenticated}><Search size={13}/></SpotifyButton>
+                  </form>
+                  {results.length > 0 && <div className="flex min-h-0 flex-col gap-2 overflow-auto">
+                    <p className="text-[10px] uppercase tracking-widest text-white/45">Results for “{searchedQuery}” · {searchTotal}</p>
+                    {results.map(track => <div key={track.uri} className="nocturne-queue-item"><img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(a => a.name).join(', ')}</small></div><button type="button" onClick={() => void playTrack(track)} aria-label="Play track"><Play size={13}/></button><button type="button" onClick={() => void addToQueue(track)} aria-label="Add to Spotify queue"><ListPlus size={13}/></button><button type="button" onClick={() => addToCustomQueue(track)} aria-label="Add to ECLIPSE queue"><Plus size={13}/></button></div>)}
+                    <div className="flex justify-between"><SpotifyButton onClick={() => void search(Math.max(0, searchOffset - 10))} disabled={searchOffset === 0 || Boolean(busy)}>Previous</SpotifyButton><SpotifyButton onClick={() => void search(searchOffset + 10)} disabled={searchOffset + 10 >= searchTotal || Boolean(busy)}>Next</SpotifyButton></div>
+                  </div>}
+                  {selectedPlaylist ? <div className="flex min-h-0 flex-col gap-2 overflow-auto"><div className="flex items-center justify-between"><strong className="truncate text-xs text-white">{selectedPlaylist.name}</strong><SpotifyButton onClick={() => { setSelectedPlaylist(null); setPlaylistItems([]); }}>Back</SpotifyButton></div>{playlistItems.map((track, index) => <div className="nocturne-queue-item" key={track.uri + index}><img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(a => a.name).join(', ')}</small></div><button type="button" onClick={() => void playTrack(track)} aria-label="Play track"><Play size={13}/></button><button type="button" onClick={() => addToCustomQueue(track)} aria-label="Add to ECLIPSE queue"><Plus size={13}/></button></div>)}</div> : <div className="nocturne-queue-panel"><div className="nocturne-queue-heading"><span>YOUR PLAYLISTS</span><small>{playlists.length} LOADED</small></div>{playlists.map(playlist => <button type="button" className="nocturne-queue-item" key={playlist.id} onClick={() => void openPlaylist(playlist)} disabled={Boolean(busy)}><img src={playlist.images?.[0]?.url || ''} alt=""/><div><strong>{playlist.name}</strong><small>{playlist.items?.total ?? playlist.tracks?.total ?? 0} tracks</small></div><ChevronDown size={13}/></button>)}{!playlists.length && <p className="nocturne-queue-empty">Connect Spotify or refresh your library to load playlists.</p>}</div>}
                 </div> : nocturneSection === 'radio' ? <div className="nocturne-queue-panel">
-                  <div className="nocturne-queue-heading"><span>RECENTLY PLAYED</span><small>{recentTracks.length} TRACKS</small></div>
-                  {recentTracks.slice(0,12).map((track,index) => <button type="button" className="nocturne-queue-item" key={track.uri || track.id || index} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}>
-                    <img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/>
-                  </button>)}
+                  <div className="flex items-center justify-between"><span className="nocturne-queue-heading">TOP TRACKS</span><select aria-label="Time range" value={insightRange} onChange={e => setInsightRange(e.target.value as 'short_term' | 'medium_term' | 'long_term')}><option value="short_term">4 weeks</option><option value="medium_term">6 months</option><option value="long_term">All time</option></select></div>
+                  {topTracks.slice(0,6).map(track => <button type="button" className="nocturne-queue-item" key={track.uri} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}><img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/></button>)}
+                  {!topTracks.length && <p className="nocturne-queue-empty">Your top tracks will appear after you listen for a while.</p>}
+                  <div className="nocturne-queue-heading">TOP ARTISTS</div><div className="flex flex-wrap gap-2">{topArtists.slice(0,8).map(artist => <span key={artist.id} className="rounded-full border border-white/10 bg-white/[.04] px-3 py-1 text-[11px] text-white/75">{artist.name}</span>)}</div>
+                  <div className="nocturne-queue-heading">RECENTLY PLAYED · {recentPlayCount} IN 7 DAYS</div>
+                  {recentTracks.slice(0,12).map((track,index) => <button type="button" className="nocturne-queue-item" key={track.uri || track.id || index} onClick={() => void playTrack(track)} disabled={Boolean(busy) || roomRole === 'participant'}><img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/></button>)}
                   {!recentTracks.length && <p className="nocturne-queue-empty">Your recent listening history will appear here.</p>}
                 </div> : nocturnePanelTab === 'lyrics' ? (authenticated ? (authenticated ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setNocturnePanelTab('queue')} compact/> : <p className="nocturne-lyrics-empty">Connect Spotify to see lyrics synced with your music.</p>) : <p className="nocturne-lyrics-empty">Connect Spotify to see lyrics synced with your music.</p>) : nocturnePanelTab === 'queue' ? <div className="nocturne-queue-panel">
                   <div className="nocturne-queue-heading"><span>UP NEXT</span><small>{queue.length} TRACKS</small></div>
@@ -607,11 +633,14 @@ export default function SpotifyPlayer() {
                     <span>{duration(track.duration_ms)}</span>
                   </div>)}
                   {!queue.length && <p className="nocturne-queue-empty">Your Spotify queue is empty.</p>}
-                  {customQueue.length > 0 && <p className="nocturne-queue-custom">ECLIPSE queue · {customQueue.length} saved tracks</p>}
+                  <div className="flex items-center justify-between pt-2"><span className="nocturne-queue-heading">ECLIPSE QUEUE · {customQueue.length}</span>{customQueue.length > 0 && <SpotifyButton onClick={playCustomQueue} disabled={Boolean(busy) || roomRole === 'participant'}><Play size={13}/>Play all</SpotifyButton>}</div>
+                  {customQueue.map((track,index) => <div className="nocturne-queue-item" key={track.uri + index}><img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(a => a.name).join(', ')}</small></div><button type="button" onClick={() => moveCustomQueue(index,-1)} aria-label="Move up" disabled={roomRole === 'participant'}><ChevronUp size={13}/></button><button type="button" onClick={() => moveCustomQueue(index,1)} aria-label="Move down" disabled={roomRole === 'participant'}><ChevronDown size={13}/></button><button type="button" onClick={() => removeCustomQueue(index)} aria-label="Remove from queue" disabled={roomRole === 'participant'}><Trash2 size={13}/></button></div>)}
+                  {!customQueue.length && <p className="nocturne-queue-empty">Add tracks from Library or Radio to build your ECLIPSE queue.</p>}
                 </div> : <div className="nocturne-credits-panel">
                   <span>NOW PLAYING</span><h3>{current?.name || 'No track selected'}</h3>
                   <p>{artistLabel || 'Unknown artist'}</p>
-                  <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>PLAYBACK</dt><dd>{playback?.is_playing ? 'Playing' : 'Paused'}</dd><dt>DEVICE</dt><dd>{playback?.device?.name || 'Spotify device'}</dd></dl>
+                  <dl><dt>ALBUM</dt><dd>{current?.album?.name || '—'}</dd><dt>DURATION</dt><dd>{duration(total)}</dd><dt>PLAYBACK</dt><dd>{playback?.is_playing ? 'Playing' : 'Paused'}</dd><dt>DEVICE</dt><dd>{playback?.device?.name || 'Spotify device'}</dd><dt>ACCOUNT</dt><dd>{profile?.display_name || '—'}</dd></dl>
+                  {authenticated && <SpotifyButton onClick={disconnect}><LogOut size={13}/>Disconnect Spotify</SpotifyButton>}
                 </div>}
               </div>
               <div className="nocturne-mood-next">
