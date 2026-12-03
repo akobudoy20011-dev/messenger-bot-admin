@@ -503,7 +503,7 @@ export default function SpotifyPlayer() {
             </div>
           </div>
 
-          <div className="nocturne-main-grid" data-mood={nocturneMood} data-sync={moodSync ? 'on' : 'off'}>
+          <div className="nocturne-main-grid" data-mood={nocturneMood} data-sync={moodSync ? 'on' : 'off'} data-connected={authenticated ? 'true' : 'false'}>
             <section className="nocturne-player-panel">
               <div className="nocturne-track-layout">
                 <div className="nocturne-cover">
@@ -599,7 +599,7 @@ export default function SpotifyPlayer() {
                     <img src={track.album?.images?.[0]?.url || ''} alt=""/><div><strong>{track.name}</strong><small>{track.artists?.map(artist => artist.name).join(', ')}</small></div><Play size={13}/>
                   </button>)}
                   {!recentTracks.length && <p className="nocturne-queue-empty">Your recent listening history will appear here.</p>}
-                </div> : nocturnePanelTab === 'lyrics' ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setNocturnePanelTab('queue')} compact/> : nocturnePanelTab === 'queue' ? <div className="nocturne-queue-panel">
+                </div> : nocturnePanelTab === 'lyrics' ? (authenticated ? <LyricsOnly track={current || null} progressMs={progress} isPlaying={Boolean(playback?.is_playing)} artworkColor={artworkColor} onClose={() => setNocturnePanelTab('queue')} compact/> : <p className="nocturne-lyrics-empty">Connect Spotify to see lyrics synced with your music.</p>) : nocturnePanelTab === 'queue' ? <div className="nocturne-queue-panel">
                   <div className="nocturne-queue-heading"><span>UP NEXT</span><small>{queue.length} TRACKS</small></div>
                   {queue.map((track, index) => <div className="nocturne-queue-item" key={track.uri || track.id || index}>
                     <img src={track.album?.images?.find(item => item?.url)?.url || ''} alt=""/>
