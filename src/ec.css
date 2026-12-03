@@ -1875,3 +1875,46 @@
 .ec-dashboard > .spotify-nocturne-fullscreen .spotify-control {position:relative!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:2px!important}
 .ec-dashboard > .spotify-nocturne-fullscreen .spotify-seek-label {font-size:8px!important;font-weight:700!important;line-height:1!important;letter-spacing:-.04em!important}
 .ec-dashboard > .spotify-nocturne-fullscreen .spotify-control:focus-visible {outline:2px solid rgba(255,210,174,.9)!important;outline-offset:4px!important}
+
+
+/* Nocturne live waveform: independent, irregular bar movement instead of a single shared pulse. */
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave i {
+  animation:none!important;
+  transform:scaleY(.35)!important;
+  transition:opacity .18s ease,filter .18s ease!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i {
+  animation-name:nocturne-random-beat!important;
+  animation-timing-function:cubic-bezier(.35,0,.2,1)!important;
+  animation-iteration-count:infinite!important;
+  animation-direction:alternate!important;
+  opacity:.98!important;
+}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+1){animation-duration:.48s!important;animation-delay:-.31s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+2){animation-duration:.73s!important;animation-delay:-.62s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+3){animation-duration:.57s!important;animation-delay:-.14s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+4){animation-duration:.91s!important;animation-delay:-.78s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+5){animation-duration:.64s!important;animation-delay:-.39s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+6){animation-duration:.82s!important;animation-delay:-.22s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+7){animation-duration:.51s!important;animation-delay:-.46s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+8){animation-duration:1.08s!important;animation-delay:-.91s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+9){animation-duration:.69s!important;animation-delay:-.17s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+10){animation-duration:.43s!important;animation-delay:-.28s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+11){animation-duration:.96s!important;animation-delay:-.71s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+12){animation-duration:.59s!important;animation-delay:-.49s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+13){animation-duration:.77s!important;animation-delay:-.33s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+14){animation-duration:.54s!important;animation-delay:-.41s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+15){animation-duration:1.16s!important;animation-delay:-.83s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+16){animation-duration:.66s!important;animation-delay:-.19s!important}
+.ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i:nth-child(17n+17){animation-duration:.87s!important;animation-delay:-.57s!important}
+@keyframes nocturne-random-beat {
+  0% {transform:scaleY(.16);filter:brightness(.72)}
+  18% {transform:scaleY(1.22);filter:brightness(1.18)}
+  37% {transform:scaleY(.38);filter:brightness(.88)}
+  58% {transform:scaleY(1.62);filter:brightness(1.32)}
+  79% {transform:scaleY(.24);filter:brightness(.8)}
+  100% {transform:scaleY(1.02);filter:brightness(1.12)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .ec-dashboard > .spotify-nocturne-fullscreen .spotify-nocturne-wave.is-active i {animation:none!important}
+}
