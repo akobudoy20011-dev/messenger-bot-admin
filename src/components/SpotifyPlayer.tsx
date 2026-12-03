@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Copy, Disc3, Heart, ListPlus, Loader2, Pause, Play, Search, SkipBack, SkipForward, Repeat, Shuffle, Volume2, Minimize2, RotateCcw, RotateCw } from 'lucide-react';
 import LyricsOnly from './LyricsOnly';
+import { createPortal } from 'react-dom';
 
 type SpotifyToken = { access_token: string; refresh_token?: string; expires_at: number };
 type SpotifyDevice = { id: string | null; name: string; type: string; is_active: boolean; volume_percent: number | null };
@@ -64,6 +65,7 @@ function SpotifyButton({ children, onClick, disabled = false, title, pressed }: 
 
 export default function SpotifyPlayer() {
   const [isNocturneOpen, setIsNocturneOpen] = useState(false);
+  const [overlayHost, setOverlayHost] = useState<HTMLElement | null>(null);
   const [artworkColor, setArtworkColor] = useState('116, 94, 126');
   const [resolvedArtwork, setResolvedArtwork] = useState('');
   const [artworkFailed, setArtworkFailed] = useState(false);
@@ -106,6 +108,8 @@ export default function SpotifyPlayer() {
   // Spotify requires an exact redirect URI. Keep OAuth on the dashboard route,
   // even if the player is opened from another dashboard URL.
   const redirectUri = useMemo(() => window.location.origin + '/dashboard', []);
+
+  useEffect(() => { setOverlayHost(document.querySelector('.ec-dashboard')); }, []);
 
   useEffect(() => {
     if (!isNocturneOpen) return;
@@ -462,7 +466,7 @@ export default function SpotifyPlayer() {
       ? [{ label: 'Energy', value: 52 }, { label: 'Warmth', value: 82 }, { label: 'Tempo', value: 58 }]
       : [{ label: 'Energy', value: 28 }, { label: 'Warmth', value: 35 }, { label: 'Tempo', value: 42 }];
 
-  const player = <section className={'spotify-dock' + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
+  const player = <section className="spotify-dock" style={playerStyle}>
     <button
       type="button"
       className="spotify-now-pill"
@@ -471,10 +475,14 @@ export default function SpotifyPlayer() {
       title="Open Nocturne"
     >
       <span className="spotify-now-pill-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span>
-      <span className="spotify-now-pill-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'No artist')}</span>
-      <span className="spotify-now-pill-duration">{duration(progress)} / {duration(total)}</span>
+      {authenticated && <span className="spotify-now-pill-artist">{artistLabel || 'Spotify'}</span>}
+      {authenticated && total > 0 && <span className="spotify-now-pill-duration">{duration(total)}</span>
     </button>
-    <div className={isNocturneOpen ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!isNocturneOpen}>
+
+  </section>;
+  const overlay = overlayHost && isNocturneOpen ? createPortal(
+    <div className="spotify-nocturne-fullscreen">
+    <div className="spotify-expanded is-open" aria-hidden={false}>
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
         <div className="spotify-expanded-content">
@@ -618,6 +626,8 @@ export default function SpotifyPlayer() {
         </div>
       </div>
     </div>
-  </section>;
-  return player;
+    </div>,
+    overlayHost
+  ) : null;
+  return <>{player}{overlay}</>;
 }
