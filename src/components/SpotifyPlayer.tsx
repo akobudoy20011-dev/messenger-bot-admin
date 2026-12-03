@@ -466,15 +466,17 @@ export default function SpotifyPlayer() {
       : [{ label: 'Energy', value: 28 }, { label: 'Warmth', value: 35 }, { label: 'Tempo', value: 42 }];
 
   const player = <section className={'spotify-dock' + ((expanded || isNocturneOpen) ? ' is-expanded' : '') + (isNocturneOpen ? ' spotify-nocturne-fullscreen' : '')} style={playerStyle}>
-    <div className="spotify-mini-wrap">
-      <button type="button" className="spotify-mini" onClick={() => setExpanded(value => !value)} aria-expanded={expanded} aria-label={expanded ? 'Collapse music player' : 'Expand music player'}>
-        <span className="spotify-mini-art" data-playing={Boolean(playback?.is_playing)}>{image ? <img key={trackKey + '-mini-art'} src={image} alt="" onError={handleArtworkError}/> : <Disc3 size={18}/>}<span className="spotify-mini-ring"/></span>
-        <span className="spotify-mini-copy"><span key={trackKey + '-mini-title'} className="spotify-mini-title">{current?.name || (authenticated ? 'Nothing playing' : 'Spotify')}</span><span key={trackKey + '-mini-artist'} className="spotify-mini-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'Not connected')}</span><span className="spotify-mini-duration">{duration(progress)} / {duration(total)}</span></span>
-        <span className={playback?.is_playing ? 'spotify-mini-eq is-active' : 'spotify-mini-eq'} aria-hidden="true"><i/><i/><i/><i/><i/></span>
-        {busy && <span className="spotify-mini-loading" aria-label="Updating playback"/>}
-      </button>
-      <button type="button" className="spotify-mini-connect" onClick={() => { setExpanded(true); if (!authenticated && clientId.trim()) void connect(); }}>{authenticated ? 'CONNECTED' : 'CONNECT SPOTIFY'}</button>
-    </div>
+    <button
+      type="button"
+      className="spotify-now-pill"
+      onClick={() => { setExpanded(true); setIsNocturneOpen(true); if (!authenticated && clientId.trim()) void connect(); }}
+      aria-label="Open Nocturne"
+      title="Open Nocturne"
+    >
+      <span className="spotify-now-pill-title">{current?.name || (authenticated ? 'Nothing playing' : 'Connect Spotify')}</span>
+      <span className="spotify-now-pill-artist">{artistLabel || (authenticated ? 'Spotify Connect' : 'No artist')}</span>
+      <span className="spotify-now-pill-duration">{duration(progress)} / {duration(total)}</span>
+    </button>
     <div className={expanded ? 'spotify-expanded is-open' : 'spotify-expanded'} aria-hidden={!expanded && !isNocturneOpen}>
       <div className="spotify-expanded-inner">
         {image && <img key={trackKey + '-backdrop'} className="spotify-expanded-backdrop" src={image} alt=""/>}
