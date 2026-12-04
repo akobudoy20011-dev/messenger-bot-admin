@@ -5,7 +5,7 @@ import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, R
 import './ec.css';
 import './theme-presets.css';
 
-export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative' | 'photos';
+export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative' | 'photos' | 'love-story';
 
 type Props = {
   page: DashboardPage;

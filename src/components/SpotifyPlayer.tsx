@@ -112,7 +112,10 @@ export default function SpotifyPlayer() {
   // even if the player is opened from another dashboard URL.
   const redirectUri = useMemo(() => window.location.origin + '/dashboard', []);
 
-  useEffect(() => { setOverlayHost(document.querySelector('.ec-dashboard')); }, []);
+  useEffect(() => {
+    const dashboardRoot = document.querySelector('.ec-dashboard');
+    setOverlayHost(dashboardRoot instanceof HTMLElement ? dashboardRoot : null);
+  }, []);
 
   useEffect(() => {
     if (!isNocturneOpen) return;
