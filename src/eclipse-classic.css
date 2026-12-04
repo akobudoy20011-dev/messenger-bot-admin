@@ -1,0 +1,254 @@
+/* ECLIPSE Classic: restrained obsidian surfaces, warm ivory type, antique-gold accents.
+   Scoped to the authenticated dashboard shell; photo capture and Meetroom remain untouched. */
+.ec-dashboard {
+  --classic-bg: #090a0c;
+  --classic-sidebar: #0c0d0f;
+  --classic-panel: #111316;
+  --classic-panel-raised: #17191d;
+  --classic-line: rgba(222, 213, 192, .105);
+  --classic-line-strong: rgba(185, 154, 91, .32);
+  --classic-gold: var(--ec-theme-accent, #b99a5b);
+  --classic-gold-soft: var(--ec-theme-accent-soft, rgba(185,154,91,.13));
+  --classic-gold-border: var(--ec-theme-accent-border, rgba(185,154,91,.34));
+  --classic-ivory: #eeeae1;
+  --classic-muted: #a09b90;
+  background: var(--classic-bg) !important;
+  color: var(--classic-ivory);
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.ec-dashboard .ec-sidebar {
+  background: var(--classic-sidebar) !important;
+  border-right-color: var(--classic-line) !important;
+  box-shadow: 1px 0 0 rgba(255,255,255,.012);
+}
+.ec-dashboard .ec-brand { padding-bottom: 31px; }
+.ec-dashboard .ec-brand-mark {
+  border: 1px solid var(--classic-gold-border) !important;
+  border-radius: 10px !important;
+  color: var(--classic-gold) !important;
+  background: linear-gradient(145deg, rgba(185,154,91,.13), rgba(185,154,91,.035)) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.045);
+}
+.ec-dashboard .ec-brand strong {
+  color: #f1ede4;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: .2em;
+}
+.ec-dashboard .ec-brand small {
+  color: #827c70;
+  letter-spacing: .16em;
+}
+.ec-dashboard .ec-nav-label {
+  color: #777267;
+  letter-spacing: .2em;
+}
+.ec-dashboard .ec-nav { gap: 5px; }
+.ec-dashboard .ec-nav button {
+  min-height: 42px;
+  border-radius: 9px;
+  color: #aaa69d;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.ec-dashboard .ec-nav button:hover {
+  background: rgba(255,255,255,.035) !important;
+  color: #f0ece3 !important;
+  transform: translateX(2px);
+}
+.ec-dashboard .ec-nav button.is-active,
+.ec-dashboard .ec-mobile-nav button.is-active,
+.ec-dashboard .deadpool-module-nav-grid button.is-active {
+  color: #ead9b2 !important;
+  background: var(--classic-gold-soft) !important;
+  border-color: var(--classic-gold-border) !important;
+  box-shadow: inset 2px 0 0 var(--classic-gold);
+}
+.ec-dashboard .ec-sidebar-bottom {
+  border-top-color: var(--classic-line);
+}
+.ec-dashboard .ec-sidebar-bottom strong { color: #ded9cf; }
+.ec-dashboard .ec-sidebar-bottom small { color: #827e75; }
+.ec-dashboard .ec-topbar {
+  background: rgba(12,13,15,.96) !important;
+  border-bottom-color: var(--classic-line) !important;
+  box-shadow: 0 1px rgba(255,255,255,.012);
+}
+.ec-dashboard .ec-eyebrow,
+.ec-dashboard .ops-eyebrow,
+.ec-dashboard .ops-panel-head > div p,
+.ec-dashboard .ops-panel-head > svg,
+.ec-dashboard .deadpool-panel-head span,
+.ec-dashboard .deadpool-connection-title span,
+.ec-dashboard .deadpool-detail-head span {
+  color: var(--classic-gold) !important;
+}
+.ec-dashboard .ec-topbar h1,
+.ec-dashboard .deadpool-connection-title h2,
+.ec-dashboard .deadpool-panel-head h2,
+.ec-dashboard .deadpool-detail-head h2,
+.ec-dashboard .ops-section-intro h2 {
+  color: #f0ece3 !important;
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -.015em;
+}
+.ec-dashboard .ec-connection { color: #aaa397; }
+.ec-dashboard .ec-connection.is-live { color: #a8c5a9; }
+.ec-dashboard .ec-connection i,
+.ec-dashboard .ec-status-dot.is-live {
+  box-shadow: none !important;
+}
+.ec-dashboard .ec-refresh,
+.ec-dashboard .ec-theme-trigger {
+  border-color: var(--classic-line) !important;
+  border-radius: 9px !important;
+  background: var(--classic-panel) !important;
+  color: #bcb5a7 !important;
+}
+.ec-dashboard .ec-refresh:hover,
+.ec-dashboard .ec-theme-trigger:hover,
+.ec-dashboard .ec-theme-trigger[aria-expanded="true"] {
+  border-color: var(--classic-gold-border) !important;
+  background: var(--classic-gold-soft) !important;
+  color: var(--classic-gold) !important;
+}
+.ec-dashboard .ec-theme-popover {
+  border-color: var(--classic-line-strong) !important;
+  border-radius: 12px !important;
+  background: #111316 !important;
+  box-shadow: 0 20px 55px rgba(0,0,0,.48) !important;
+}
+.ec-dashboard .ec-theme-option {
+  border-color: var(--classic-line) !important;
+  border-radius: 8px !important;
+  background: rgba(255,255,255,.018) !important;
+  color: #d9d4ca !important;
+}
+.ec-dashboard .ec-theme-option[aria-pressed="true"] {
+  border-color: var(--classic-gold-border) !important;
+  background: var(--classic-gold-soft) !important;
+  color: #ead9b2 !important;
+}
+.ec-dashboard .ec-theme-swatch { border: 1px solid rgba(255,255,255,.22); }
+.ec-dashboard .ec-content { color: var(--classic-ivory); }
+.ec-dashboard .command-surface,
+.ec-dashboard .ops-panel,
+.ec-dashboard .ops-section-intro,
+.ec-dashboard .signal-card,
+.ec-dashboard .user-inspector,
+.ec-dashboard .deadpool-panel,
+.ec-dashboard .deadpool-account,
+.ec-dashboard .deadpool-stat,
+.ec-dashboard .deadpool-workspace-tabs,
+.ec-dashboard .deadpool-detail,
+.ec-dashboard .deadpool-events,
+.ec-dashboard .deadpool-module-nav-grid button,
+.ec-dashboard .gm-card,
+.ec-dashboard .gm-chip {
+  border-color: var(--classic-line) !important;
+  border-radius: 12px !important;
+  background: var(--classic-panel) !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,.16) !important;
+}
+.ec-dashboard .command-surface,
+.ec-dashboard .ops-panel { padding: 16px; }
+.ec-dashboard .ops-panel-head h3,
+.ec-dashboard .deadpool-panel h3 { color: #e9e4da !important; }
+.ec-dashboard .ops-copy,
+.ec-dashboard .ops-footnote,
+.ec-dashboard .deadpool-subtitle { color: #aaa59b !important; }
+.ec-dashboard .ops-button,
+.ec-dashboard .ops-tab.is-active,
+.ec-dashboard .deadpool-button,
+.ec-dashboard .deadpool-refresh {
+  border-color: var(--classic-gold-border) !important;
+  background: var(--classic-gold-soft) !important;
+  color: #ead9b2 !important;
+  box-shadow: none !important;
+}
+.ec-dashboard .ops-button:hover:not(:disabled),
+.ec-dashboard .ops-tab.is-active:hover,
+.ec-dashboard .deadpool-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--classic-gold) 20%, transparent) !important;
+}
+.ec-dashboard input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.ec-dashboard textarea,
+.ec-dashboard select,
+.ec-dashboard .deadpool-input,
+.ec-dashboard .ops-label input:not([type="range"]):not([type="color"]) {
+  border-color: rgba(222,213,192,.16) !important;
+  border-radius: 8px !important;
+  background: #0b0c0e !important;
+  color: #eeeae1 !important;
+}
+.ec-dashboard input:focus-visible,
+.ec-dashboard textarea:focus-visible,
+.ec-dashboard select:focus-visible,
+.ec-dashboard button:focus-visible {
+  outline: 2px solid var(--classic-gold) !important;
+  outline-offset: 2px;
+}
+.ec-dashboard .ops-tabs,
+.ec-dashboard .deadpool-workspace-tabs {
+  border-color: var(--classic-line) !important;
+  background: #0d0e10 !important;
+}
+.ec-dashboard .ops-tab { color: #aaa59b !important; }
+.ec-dashboard .ops-tab.is-active {
+  color: #ead9b2 !important;
+  border-color: var(--classic-gold-border) !important;
+}
+.ec-dashboard .ops-status-row,
+.ec-dashboard .ops-code-preview,
+.ec-dashboard .ops-empty-state,
+.ec-dashboard .ops-audit-list > div {
+  border-color: var(--classic-line) !important;
+  background: #0d0f11 !important;
+}
+.ec-dashboard .ec-mobile-nav {
+  background: rgba(12,13,15,.98) !important;
+  border-top-color: var(--classic-line) !important;
+  box-shadow: 0 -8px 30px rgba(0,0,0,.22);
+}
+.ec-dashboard .ec-mobile-nav button { color: #9c978d; }
+.ec-dashboard .ec-mobile-nav button.is-active {
+  color: #ead9b2 !important;
+  background: var(--classic-gold-soft) !important;
+  box-shadow: inset 0 2px 0 var(--classic-gold);
+}
+.ec-dashboard .ec-mobile-more-menu {
+  border-color: var(--classic-line-strong) !important;
+  background: #111316 !important;
+}
+.ec-dashboard .ec-mobile-more-menu button.is-active {
+  color: #ead9b2 !important;
+  background: var(--classic-gold-soft) !important;
+}
+.ec-dashboard .spotify-mini-eq i { background: var(--classic-gold) !important; }
+.ec-dashboard .spotify-mini-ring {
+  background: conic-gradient(var(--classic-gold) var(--spotify-progress), rgba(255,255,255,.11) var(--spotify-progress)) !important;
+}
+.ec-dashboard .module-tile { color: var(--classic-gold) !important; }
+.ec-dashboard .module-tile:hover {
+  border-color: var(--classic-gold-border) !important;
+  background: var(--classic-gold-soft) !important;
+}
+@media (max-width: 850px) {
+  .ec-dashboard .ec-topbar { gap: 8px; }
+  .ec-dashboard .ec-topbar-title { min-width: 0; }
+  .ec-dashboard .ec-topbar h1 { font-size: 18px; }
+  .ec-dashboard .ec-content { padding: 14px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .ec-dashboard .ec-mobile-nav { padding-bottom: max(7px, env(safe-area-inset-bottom)); }
+  .ec-dashboard .ec-theme-popover { right: -44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ec-dashboard *,
+  .ec-dashboard *::before,
+  .ec-dashboard *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

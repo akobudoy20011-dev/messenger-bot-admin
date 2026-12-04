@@ -19,9 +19,9 @@ type Props = {
 type DashboardTheme = 'gold' | 'violet' | 'crimson' | 'custom';
 const THEME_STORAGE_KEY = 'eclipse_dashboard_theme';
 const ACCENT_STORAGE_KEY = 'eclipse_dashboard_custom_accent';
-const DEFAULT_ACCENT = '#c75a6a';
+const DEFAULT_ACCENT = '#b99a5b';
 const THEME_OPTIONS: Array<{ id: Exclude<DashboardTheme, 'custom'>; label: string; color: string }> = [
-  { id: 'gold', label: 'Obsidian Red', color: '#c75a6a' },
+  { id: 'gold', label: 'Classic Gold', color: '#b99a5b' },
   { id: 'violet', label: 'Midnight Violet', color: '#b6a1df' },
   { id: 'crimson', label: 'Crimson', color: '#c75a6a' },
 ];
@@ -125,7 +125,7 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
       const validTheme = backup.theme === 'gold' || backup.theme === 'violet' || backup.theme === 'crimson' || backup.theme === 'custom';
       if (backup.format !== 'eclipse-dashboard-appearance' || backup.version !== 1 || !validTheme || typeof backup.customAccent !== 'string' || !/^#[0-9a-f]{6}$/i.test(backup.customAccent)) throw new Error('Unsupported or invalid appearance backup. Nothing was changed.');
       const accent = backup.customAccent;
-      const themeLabel = backup.theme === 'gold' ? 'Obsidian Gold' : backup.theme === 'violet' ? 'Midnight Violet' : backup.theme === 'crimson' ? 'Crimson' : 'Custom';
+      const themeLabel = backup.theme === 'gold' ? 'Classic Gold' : backup.theme === 'violet' ? 'Midnight Violet' : backup.theme === 'crimson' ? 'Crimson' : 'Custom';
       if (!window.confirm(`Apply the ${themeLabel} appearance and its accent color on this device?`)) return;
       applyTheme(backup.theme as DashboardTheme, accent);
       setBackupNotice('Appearance restored on this device.');
