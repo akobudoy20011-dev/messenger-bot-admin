@@ -48,6 +48,9 @@ function proxyApi(req, res) {
 }
 
 const server = createServer(async (req, res) => {
+  const requestPath = new URL(req.url || '/', 'http://localhost').pathname;
+  // Serve public ZENITH story routes through the same-origin bot API proxy.
+  if (requestPath === '/zenith' || requestPath.startsWith('/zenith/')) return proxyApi(req, res);
   if ((req.url || '').startsWith('/api/')) return proxyApi(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
