@@ -1201,7 +1201,7 @@ export default function App() {
   };
 
   const navigateDashboardPage = (page: DashboardPage) => {
-    if (page === 'creative' && accessAccount?.role && accessAccount.role !== 'owner') return;
+    if (['creative', 'photos', 'love-story'].includes(page) && accessAccount?.role && accessAccount.role !== 'owner') return;
     if (page === 'photos' && accessAccount?.role && accessAccount.role !== 'owner') return;
     if (accessAccount?.role === 'viewer' && !['overview', 'analytics'].includes(page)) return;
     if (accessAccount?.role === 'operator' && ['groups', 'moderation', 'session', 'security', 'pm'].includes(page)) return;
@@ -1215,6 +1215,7 @@ export default function App() {
     else if (page === 'security') { setWorkspace('operations'); setActiveSection('settings'); }
     else if (page === 'creative') { setWorkspace('creative'); setActiveSection('overview'); }
     else if (page === 'photos') { setWorkspace('photos'); setActiveSection('overview'); }
+    else if (page === 'love-story') { setWorkspace('love-story'); setActiveSection('overview'); }
     else { setWorkspace('modules'); setActiveSection(accessAccount?.role === 'operator' ? 'music' : 'games'); }
     setPanelOpen(true);
     setMobileNavOpen(false);
