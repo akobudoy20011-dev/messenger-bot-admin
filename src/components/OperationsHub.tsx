@@ -16,6 +16,7 @@ import TrollControlCatalog from './TrollControlCatalog';
 import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import MessengerProxyMonitor from './MessengerProxyMonitor';
+import PlatformRuntimePanel from './PlatformRuntimePanel';
 import './OperationsHubHealth.css';
 
 type Appearance = { theme: 'eclipse' | 'gold' | 'nebula' | 'custom'; background: string; overlay: number; accent: string; glass: number; compact: boolean };
@@ -415,7 +416,7 @@ export default function OperationsHub({
   globalBanatBusy?: boolean;
   onDisableAllBanat?: () => void;
 }) {
-  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify'>('status');
+  const [activeTab, setActiveTab] = useState<'status' | 'groups' | 'nicknames' | 'moderation' | 'activity' | 'jaiden' | 'system' | 'preferences' | 'database-ai' | 'auto-welcome' | 'burst-roast' | 'security' | 'spotify' | 'platforms'>('status');
   const [nickname, setNickname] = useState('akobudoy');
   const [interval, setInterval] = useState(10);
   const [removeNNInterval, setRemoveNNInterval] = useState(10);
@@ -1349,13 +1350,13 @@ export default function OperationsHub({
     { id: 'messaging', label: 'Messaging', tabs: [['auto-welcome', 'Auto Welcome'], ['burst-roast', 'Burst & Roast']] },
     { id: 'automation', label: 'Automation', tabs: [['jaiden', 'Jaiden Target'], ['spotify', 'Spotify']] },
     { id: 'safety', label: 'Safety', tabs: [['moderation', 'Moderation queue'], ['security', 'Security']] },
-    { id: 'system', label: 'System', tabs: [['system', 'System & diagnostics']] },
+    { id: 'system', label: 'System', tabs: [['platforms', 'Platform runtimes'], ['system', 'System & diagnostics']] },
   ] as const;
   const activeOperationGroup = operationGroups.find(group => group.tabs.some(([id]) => id === activeTab)) || operationGroups[0];
 
   return <div className="ops-hub">
     <div className="ops-section-intro">
-      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Group controls',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden Target',spotify:'Spotify',system:'System & diagnostics','auto-welcome':'Auto Welcome','burst-roast':'Burst & Roast',security:'Security'} as Record<string,string>)[activeTab]}</h2><p>Related controls are grouped together. Your selected group stays in context as you move between sections.</p></div>
+      <div><p className="ops-eyebrow">ECLIPSE / OPERATIONS</p><h2>{({status:'Status',groups:'Group controls',nicknames:'Nicknames',moderation:'Moderation queue',activity:'Activity',jaiden:'Jaiden Target',spotify:'Spotify',system:'System & diagnostics','auto-welcome':'Auto Welcome','burst-roast':'Burst & Roast',security:'Security',platforms:'Platform runtimes'} as Record<string,string>)[activeTab]}</h2><p>Related controls are grouped together. Your selected group stays in context as you move between sections.</p></div>
       <div className="ops-intro-badges">
         <span className="ops-local-badge"><Activity size={12}/> {dashboardKey && API_URL ? 'API controls enabled' : 'API connection required'}</span>
         <span className="ops-local-badge ops-group-context"><Users size={12}/> {selectedGroupName ? selectedGroupName : 'No group selected'}</span>
@@ -1393,6 +1394,7 @@ export default function OperationsHub({
         {selectedGroup && <RaidShieldCard key={selectedGroup} threadId={selectedGroup} disabled={busy || !authenticated} request={request} />}
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
+      {activeTab === 'platforms' && <PlatformRuntimePanel request={request} authenticated={authenticated} />}
       {activeTab === 'system' && <><MessengerProxyMonitor request={request} authenticated={authenticated} /><MessengerProxySettings request={request} authenticated={authenticated} /><DatabaseAiCenter request={request} dashboardKey={dashboardKey} /></>}
       {activeTab === 'spotify' && <section className="ops-panel ops-spotify-launcher" style={{gridColumn:'1 / -1'}}><div className="ops-spotify-launcher-copy"><p className="ops-eyebrow">ECLIPSE AUDIO · SPOTIFY</p><h3>ECLIPSE</h3><p className="ops-copy">Your Spotify player, library and listening controls in one place. This opens the shared player already running across the dashboard.</p></div><button type="button" className="ops-button" onClick={() => window.dispatchEvent(new Event('eclipse:open-nocturne'))}><Play size={14}/> Open player</button></section>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
