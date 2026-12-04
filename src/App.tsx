@@ -38,6 +38,7 @@ import OverviewSurface from '@/components/OverviewSurface';
 import type { BotLog, BotState, DashboardAnalytics, DashboardEvent, DashboardRuntime, DashboardSnapshot, DashboardUserInspector, LogLevel } from '@/types';
 import { clearDashboardSession, getDashboardSessionHeaders, setDashboardSession } from '@/lib/dashboardSession';
 import PhotoGallery from '@/components/PhotoGallery';
+import LoveStoryStudio from '@/components/LoveStoryStudio';
 
 const DASHBOARD_KEY_STORAGE = 'eclipse_dashboard_key';
 const LOG_STORAGE_KEY = 'eclipse_dashboard_logs';
@@ -752,7 +753,7 @@ export default function App() {
   const [inspectorThreadId, setInspectorThreadId] = useState('');
   const [inspectorUserId, setInspectorUserId] = useState('');
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
-  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative' | 'photos'>('overview');
+  const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative' | 'photos' | 'love-story'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -1363,7 +1364,7 @@ return (
             </div>
           )}
 
-          <div className="deadpool-hero" style={{ display: workspace === 'creative' ? 'none' : undefined }}>
+          <div className="deadpool-hero" style={{ display: workspace === 'creative' || workspace === 'love-story' ? 'none' : undefined }}>
             <div>
               <p className="deadpool-eyebrow">ECLIPSE / LIVE</p>
               <h1>Control room.</h1>
@@ -1378,7 +1379,7 @@ return (
             </div>
           </div>
 
-          <div className="deadpool-stat-grid" style={{ display: workspace === 'creative' ? 'none' : undefined }}>
+          <div className="deadpool-stat-grid" style={{ display: workspace === 'creative' || workspace === 'love-story' ? 'none' : undefined }}>
             <div className="deadpool-stat"><span>MESSENGER</span><b>{state.facebook_connected ? 'CONNECTED' : 'OFFLINE'}</b></div>
             <div className="deadpool-stat"><span>BOT</span><b>{state.bot_running ? 'RUNNING' : 'PAUSED'}</b></div>
             <div className="deadpool-stat"><span>DATABASE</span><b>{runtime?.database ? 'HEALTHY' : '—'}</b></div>
@@ -1393,9 +1394,11 @@ return (
             <button className={workspace === 'activity' ? 'is-active' : ''} onClick={() => { setWorkspace('activity'); setActiveSection('logs'); }}>Activity</button>
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'photos' ? 'is-active' : ''} onClick={() => { setWorkspace('photos'); setActiveSection('overview'); }}>Photos</button>}
             {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'creative' ? 'is-active' : ''} onClick={() => { setWorkspace('creative'); setDashboardPage('creative'); setActiveSection('overview'); }}>Creative Studio</button>}
+            {(!accessAccount || accessAccount.role === 'owner') && <button className={workspace === 'love-story' ? 'is-active' : ''} onClick={() => { setWorkspace('love-story'); setActiveSection('overview'); }}>Love Story</button>}
           </nav>
 
           {workspace === 'creative' && (!accessAccount || accessAccount.role === 'owner') && <CreativeStudio />}
+          {workspace === 'love-story' && (!accessAccount || accessAccount.role === 'owner') && <LoveStoryStudio dashboardKey={dashboardKey} />}
           {workspace === 'photos' && (!accessAccount || accessAccount.role === 'owner') && <PhotoGallery dashboardKey={dashboardKey} />}
 
           {workspace === 'modules' && (
