@@ -1489,3 +1489,63 @@
 @media(prefers-reduced-motion:reduce){
   .ec-dashboard .nocturne-lyric-line{animation:none!important;transition:none!important}
 }
+
+
+/* Final pill-control correction.
+   Scope to actual dashboard tabs/filters/chips only: switches, Spotify
+   playback controls, and ordinary action buttons are intentionally excluded. */
+.ec-dashboard .nav-chip,
+.ec-dashboard .deadpool-workspace-tabs > button,
+.ec-dashboard .ops-tabs > .ops-tab,
+.ec-dashboard .ops-category-nav > button,
+.ec-dashboard .ops-setnn-modes > button,
+.ec-dashboard .gm .gm-filters > button,
+.ec-dashboard .gm .gm-chips > .gm-chip {
+  box-sizing: border-box;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+  filter: none !important;
+  text-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ec-dashboard .ops-tabs > .ops-tab:is(.is-active,[aria-selected="true"],[aria-pressed="true"]),
+.ec-dashboard .ops-setnn-modes > button:is(.active,.is-active,[aria-selected="true"],[aria-pressed="true"]) {
+  border-color: rgba(255,255,255,.16) !important;
+  background: rgba(255,255,255,.10) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.ec-dashboard .gm .gm-filters > button,
+.ec-dashboard .gm .gm-chips > .gm-chip {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding-block: 6px !important;
+  line-height: 18px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.ec-dashboard .gm .gm-filters > button:focus-visible,
+.ec-dashboard .gm .gm-chips > .gm-chip:focus-visible,
+.ec-dashboard .ops-tabs > .ops-tab:focus-visible,
+.ec-dashboard .ops-category-nav > button:focus-visible,
+.ec-dashboard .ops-setnn-modes > button:focus-visible,
+.ec-dashboard .deadpool-workspace-tabs > button:focus-visible,
+.ec-dashboard .nav-chip:focus-visible {
+  outline: 2px solid rgba(255,255,255,.48) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+@media (max-width: 850px) {
+  /* The previous 44px global GM button minimum made these chips taller
+     than their labels and broke the capsule proportions on mobile. */
+  .ec-dashboard .gm .gm-filters > button,
+  .ec-dashboard .gm .gm-chips > .gm-chip {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+}
