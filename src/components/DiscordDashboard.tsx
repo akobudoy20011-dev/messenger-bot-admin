@@ -15,7 +15,13 @@ type DiscordMetrics = {
   active_game_sessions?: number | null;
   uptime_seconds?: number | null;
   commands?: Array<{ name: string; description: string }>;
-  guilds?: Array<{ id: string; name: string; member_count: number | null }>;
+  guilds?: Array<{
+    id: string;
+    name: string;
+    member_count: number | null;
+    commands_completed?: number;
+    commands_failed?: number;
+  }>;
 };
 
 type RuntimeRecord = {
@@ -323,7 +329,13 @@ export default function DiscordDashboard({ request, role }: Props) {
         <select id="dd-guild-select" value={selectedGuild?.id || ''} onChange={event => setSelectedGuildId(event.target.value)}>
           {metrics.guilds.map(guild => <option key={guild.id} value={guild.id}>{guild.name}</option>)}
         </select>
-        {selectedGuild && <div className="dd-server-summary"><strong>{selectedGuild.name}</strong><span>{selectedGuild.member_count == null ? 'Member count unavailable' : selectedGuild.member_count.toLocaleString() + ' cached members'}</span></div>}
+        {selectedGuild && <>
+          <div className="dd-server-summary"><strong>{selectedGuild.name}</strong><span>{selectedGuild.member_count == null ? 'Member count unavailable' : selectedGuild.member_count.toLocaleString() + ' cached members'}</span></div>
+          <div className="dd-server-activity">
+            <div><span>COMMANDS COMPLETED</span><strong>{(selectedGuild.commands_completed ?? 0).toLocaleString()}</strong></div>
+            <div><span>COMMAND FAILURES</span><strong className={selectedGuild.commands_failed ? 'dd-bad' : 'dd-good'}>{(selectedGuild.commands_failed ?? 0).toLocaleString()}</strong></div>
+          </div>
+        </>}
       </div> : <div className="dd-notice"><span className="dd-notice-dot"/>{metrics?.available ? 'The bot has not reported any connected servers.' : 'Server details appear when Discord sends its first live telemetry heartbeat.'}</div>}
       <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
         <div className="dd-game-icon"><Icon size={18}/></div><div className="dd-game-title"><h4>{group.title}</h4><span>{group.commands.length} entries</span></div>
