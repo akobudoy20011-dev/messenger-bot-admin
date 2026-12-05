@@ -14,6 +14,8 @@ type DiscordMetrics = {
   registered_command_count?: number | null;
   active_game_sessions?: number | null;
   uptime_seconds?: number | null;
+  gateway_connected?: boolean | null;
+  connection_state?: string;
   commands?: Array<{ name: string; description: string }>;
   guilds?: Array<{
     id: string;
