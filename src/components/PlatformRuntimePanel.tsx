@@ -26,21 +26,24 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Loading platform runtime status…');
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (announce = true) => {
     if (!authenticated) {
       setStatus('Owner authentication is required to manage platform runtimes.');
-      return;
+      return null;
     }
     try {
       const payload = await request('/api/dashboard/platform-runtime');
-      setPlatforms(payload.platforms || null);
-      setStatus('Runtime status refreshed.');
+      const next = payload.platforms || null;
+      setPlatforms(next);
+      if (announce) setStatus('Runtime status refreshed.');
+      return next;
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not load platform runtime status.');
+      if (announce) setStatus(error instanceof Error ? error.message : 'Could not load platform runtime status.');
+      throw error;
     }
   }, [authenticated, request]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { void refresh().catch(() => {}); }, [refresh]);
 
   const togglePlatform = async (platform: 'messenger' | 'discord') => {
     const current = platforms?.[platform];
@@ -50,17 +53,60 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
     const label = platform === 'messenger' ? 'Messenger' : 'Discord';
     const other = platform === 'messenger' ? 'Discord' : 'Messenger';
     if (!window.confirm('Are you sure you want to ' + action + ' only ' + label + '? ' + other + ' will remain untouched.')) return;
+
     setBusy(true);
-    setStatus((enabled ? 'Starting ' : 'Stopping ') + label + ' runtime…');
-    try {
-      const payload = await request('/api/dashboard/platform-runtime/' + platform, 'POST', { enabled });
+    setStatus(enabled ? 'Requesting ' + label + ' startup…' : 'Stopping ' + label + ' runtime…');
+    if (enabled) {
       setPlatforms(previous => previous
-        ? { ...previous, [platform]: { ...previous[platform], ...payload.platform } }
+        ? { ...previous, [platform]: { ...previous[platform], state: 'STARTING', desiredEnabled: true, healthy: false, lastError: null } }
         : previous);
-      await refresh();
-      setStatus((enabled ? 'Start requested for ' : 'Stopped ') + label + '. ' + other + ' was not changed.');
+    }
+
+    let actionError: string | null = null;
+    try {
+      await request('/api/dashboard/platform-runtime/' + platform, 'POST', { enabled });
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not change ' + label + ' runtime state.');
+      // A network timeout does not cancel a server-side operation. Reconcile
+      // against GET status before deciding whether the action actually failed.
+      actionError = error instanceof Error ? error.message : 'The action response was not received.';
+    }
+
+    try {
+      if (!enabled) {
+        const next = await refresh(false);
+        const result = next?.[platform];
+        setStatus(result?.state === 'STOPPED'
+          ? 'Stopped ' + label + '. ' + other + ' was not changed.'
+          : 'Stop request sent. Current state: ' + (result?.state || 'UNKNOWN') + '.');
+        return;
+      }
+
+      setStatus(label + ' is starting. Waiting for the gateway-ready signal…');
+      for (let attempt = 0; attempt < 75; attempt++) {
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+        const next = await refresh(false);
+        const result = next?.[platform];
+        if (!result) continue;
+        if (result.state === 'RUNNING') {
+          setStatus(result.healthy
+            ? label + ' is online and healthy. ' + other + ' was not changed.'
+            : label + ' process is running but health is not confirmed yet.');
+          return;
+        }
+        if (result.state === 'FAILED') {
+          setStatus(label + ' failed to start: ' + (result.lastError || 'No error details were returned.'));
+          return;
+        }
+        if (result.desiredEnabled !== true && result.state !== 'STARTING') {
+          setStatus(actionError || label + ' did not enter the starting state. Check the backend logs.');
+          return;
+        }
+        setStatus(label + ' is ' + result.state.toLowerCase() + '… (' + (attempt + 1) + 's)');
+      }
+      setStatus(label + ' is still starting after 75 seconds. Its desired state remains ON; refresh status or check backend logs before retrying.');
+    } catch (error) {
+      setStatus((error instanceof Error ? error.message : 'Could not reconcile runtime status.') +
+        ' The server may still be processing the request; refresh status before retrying.');
     } finally {
       setBusy(false);
     }
