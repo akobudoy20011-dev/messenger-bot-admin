@@ -14,6 +14,8 @@ type DiscordMetrics = {
   registered_command_count?: number | null;
   active_game_sessions?: number | null;
   uptime_seconds?: number | null;
+  gateway_connected?: boolean | null;
+  connection_state?: string;
   commands?: Array<{ name: string; description: string }>;
   guilds?: Array<{
     id: string;
@@ -46,78 +48,77 @@ type Props = {
 
 const COMMAND_GROUPS = [
   {
-    title: 'Core game selector · /game',
+    title: 'Core games & player economy',
     icon: Gamepad2,
     commands: [
-      ['/game', 'Select one of 11 modes: RPS, roll, coinflip, guess, trivia, blackjack, slots, math, riddle, 8ball or exam'],
-    ],
-  },
-  {
-    title: 'Direct game commands & aliases',
-    icon: Gamepad2,
-    commands: [
-      ['/rps', 'Rock Paper Scissors'],
-      ['/roll', 'Dice roll'],
-      ['/coinflip', 'Coin flip'],
-      ['/flip', 'Coin flip alias'],
-      ['/guess', 'Number guessing'],
-      ['/trivia', 'Trivia challenge'],
-      ['/blackjack', 'Blackjack'],
-      ['/bj', 'Blackjack alias'],
-      ['/slots', 'Slots'],
-      ['/slot', 'Slots alias'],
-      ['/math', 'Math challenge'],
-      ['/riddle', 'Riddle challenge'],
-      ['/8ball', 'Magic 8-Ball'],
-      ['/8-ball', 'Magic 8-Ball alias'],
+      ['/games', 'Game menu, rules and player status'],
+      ['/balance', 'View your Discord-scoped ECLIPSE wallet'],
+      ['/game', 'Shared game selector: RPS, roll, coinflip, guess, trivia, blackjack, slots, math, riddle, 8ball and exam'],
+      ['/rps', 'Rock Paper Scissors'], ['/roll', 'Dice roll'], ['/coinflip', 'Coin flip'], ['/flip', 'Coin flip alias'],
+      ['/guess', 'Number guessing'], ['/trivia', 'Trivia challenge'], ['/blackjack', 'Blackjack'], ['/bj', 'Blackjack alias'],
+      ['/slots', 'Slots'], ['/slot', 'Slots alias'], ['/math', 'Math challenge'], ['/riddle', 'Riddle challenge'],
+      ['/8ball', 'Magic 8-Ball'], ['/8-ball', 'Magic 8-Ball alias'],
     ],
   },
   {
     title: 'Rewards & progression',
     icon: Trophy,
     commands: [
-      ['/daily', 'Claim daily reward'],
-      ['/work', 'Work for a reward'],
-      ['/exam', 'Start the 20-question exam track'],
+      ['/daily', 'Claim daily reward'], ['/work', 'Work for a reward'], ['/exam', '20-question exam tracks and progress'],
     ],
   },
   {
     title: 'Last Chamber',
     icon: ShieldCheck,
     commands: [
-      ['/chamber', 'Open Last Chamber with action, wager and mode options'],
-      ['/roulette', 'Last Chamber compatibility alias'],
-      ['/lastchamber', 'Last Chamber compatibility alias'],
+      ['/chamber', 'Multiplayer Last Chamber lobbies, wagers, status and history'],
+      ['/roulette', 'Last Chamber compatibility alias'], ['/lastchamber', 'Last Chamber compatibility alias'],
     ],
   },
   {
     title: 'Social Chaos',
     icon: Zap,
     commands: [
-      ['/social', 'Open the Social Chaos menu'],
-      ['/vibes', 'Social Chaos compatibility alias'],
-      ['/socialgames', 'Social Chaos compatibility alias'],
-      ['/rizz', 'Rizz game'],
-      ['/simp', 'Simp game'],
-      ['/clown', 'Clown game'],
-      ['/aura', 'Aura game'],
-      ['/npc', 'NPC game'],
-      ['/delulu', 'Delulu game'],
-      ['/menace', 'Menace game'],
-      ['/grass', 'Touch grass game'],
-      ['/bro', 'Bro game'],
-      ['/roast', 'Roast game'],
-      ['/compat', 'Compatibility game'],
-      ['/compatibility', 'Compatibility command alias'],
-      ['/ship', 'Ship two members'],
-      ['/battle', 'Pair battle'],
+      ['/social', 'Social Chaos menu and rules'],
+      ['/vibes', 'Social Chaos compatibility alias'], ['/socialgames', 'Social Chaos compatibility alias'],
+      ['/rizz', 'Rizz game'], ['/simp', 'Simp game'], ['/clown', 'Clown game'], ['/aura', 'Aura game'],
+      ['/npc', 'NPC game'], ['/delulu', 'Delulu game'], ['/menace', 'Menace game'], ['/grass', 'Touch grass game'],
+      ['/bro', 'Bro game'], ['/roast', 'Roast game'], ['/compat', 'Compatibility game'],
+      ['/compatibility', 'Compatibility alias'], ['/ship', 'Ship two members'], ['/battle', 'Pair battle'],
+    ],
+  },
+  {
+    title: 'Automation & AI',
+    icon: Zap,
+    commands: [
+      ['/banat', 'Start, stop or inspect Normal Spam, Dogmode and Custom Text queues'],
+      ['/jaiden', 'Manage channel targets, rotation, countdown and personality lines'],
+      ['/ai', 'Private ECLIPSE AI companion session'],
+    ],
+  },
+  {
+    title: 'Server management & moderation',
+    icon: ShieldCheck,
+    commands: [
+      ['/automod', 'Configure Discord message-flood protection'],
+      ['/raidguard', 'Configure opt-in join-raid protection'],
+      ['/moderate', 'Warn, timeout, kick or ban members with permission checks'],
+      ['/warnings', 'View persisted moderation warnings'], ['/unban', 'Unban by Discord user ID'],
     ],
   },
   {
     title: 'ECLIPSE RPG',
     icon: Gem,
     commands: [
-      ['/rpg', 'Run an RPG command using command:<mode> and an optional target'],
+      ['/rpg', 'Full shared RPG router: characters, classes, combat, quests, dungeons, guilds, raids, crafting and world systems'],
+    ],
+  },
+  {
+    title: 'Messenger parity gaps · not registered in Discord',
+    icon: Terminal,
+    commands: [
+      ['.setnn', 'Messenger mass-nickname automation is not yet implemented as a Discord command. Do not run this in Discord.'],
+      ['.removenn', 'Messenger nickname cleanup is not yet implemented as a Discord command.'],
     ],
   },
 ] as const;
@@ -135,11 +136,13 @@ const RPG_SYSTEMS = [
 
 function stateLabel(record?: RuntimeRecord | null) {
   if (!record) return 'UNKNOWN';
+  if (record.state === 'RUNNING' && record.healthy === false) return 'DISCONNECTED';
   return String(record.state || (record.enabled ? 'RUNNING' : 'STOPPED')).toUpperCase();
 }
 
 function isRunning(record?: RuntimeRecord | null) {
-  return record?.state === 'RUNNING' || (record?.enabled === true && !record?.state);
+  return (record?.state === 'RUNNING' && record.healthy !== false) ||
+    (record?.enabled === true && !record?.state && record.healthy !== false);
 }
 
 function isTransitioning(record?: RuntimeRecord | null) {
@@ -277,7 +280,7 @@ export default function DiscordDashboard({ request, role }: Props) {
         </div>
       </section>
 
-      <div className="dd-section-heading"><div><p className="dd-kicker">LIVE SNAPSHOT</p><h3>System at a glance</h3></div><span className={'dd-sync-label ' + (metrics?.stale ? 'is-stale' : '')}><span/>{metrics?.stale ? 'STALE TELEMETRY' : metrics?.available ? 'LIVE TELEMETRY' : 'WAITING FOR TELEMETRY'}</span></div>
+      <div className="dd-section-heading"><div><p className="dd-kicker">LIVE SNAPSHOT</p><h3>System at a glance</h3></div><span className={'dd-sync-label ' + (metrics?.stale || metrics?.gateway_connected === false ? 'is-stale' : '')}><span/>{metrics?.gateway_connected === false ? 'GATEWAY DISCONNECTED' : metrics?.stale ? 'STALE TELEMETRY' : metrics?.available ? 'LIVE TELEMETRY' : 'WAITING FOR TELEMETRY'}</span></div>
       <div className="dd-stat-grid">
         <article className="dd-stat-card"><div className="dd-stat-icon"><Activity size={17}/></div><p>RUNTIME STATE</p><strong>{loading ? '—' : stateLabel(runtime)}</strong><small>Discord child process</small></article>
         <article className="dd-stat-card"><div className="dd-stat-icon"><ToggleLeft size={17}/></div><p>DESIRED STATE</p><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong><small>Persisted startup preference</small></article>
@@ -337,7 +340,7 @@ export default function DiscordDashboard({ request, role }: Props) {
           </div>
         </>}
       </div> : <div className="dd-notice"><span className="dd-notice-dot"/>{metrics?.available ? 'The bot has not reported any connected servers.' : 'Server details appear when Discord sends its first live telemetry heartbeat.'}</div>}
-      <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
+      <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => ['Core games & player economy', 'Rewards & progression', 'Last Chamber', 'Social Chaos'].includes(group.title)).map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
         <div className="dd-game-icon"><Icon size={18}/></div><div className="dd-game-title"><h4>{group.title}</h4><span>{group.commands.length} entries</span></div>
         <p>{group.commands.map(([command]) => command).join(' · ')}</p>
         <small className="dd-game-availability">Command catalogue · configuration remains in Discord</small>
