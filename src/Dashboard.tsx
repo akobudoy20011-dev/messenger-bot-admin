@@ -196,6 +196,14 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
           <button className="ec-refresh" onClick={onRefresh} aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} /></button>
         </div>
       </header>
+      <nav className="ec-mobile-platform-switcher" aria-label="Platform dashboards">
+        <button type="button" onClick={() => onPlatformChange('messenger')} aria-pressed={platform === 'messenger'} className={platform === 'messenger' ? 'is-active' : ''}>
+          <MessageCircle size={16} /> Messenger
+        </button>
+        <button type="button" onClick={() => onPlatformChange('discord')} aria-pressed={platform === 'discord'} className={platform === 'discord' ? 'is-active' : ''}>
+          <Gamepad2 size={16} /> Discord
+        </button>
+      </nav>
       <main className="ec-content">{children}</main>
       {platform === 'messenger' && <nav ref={mobileNavRef} className="ec-mobile-nav" aria-label="Mobile navigation" style={{ gridTemplateColumns: 'repeat(' + (primaryNav.length + (moreNav.length ? 1 : 0)) + ', minmax(0, 1fr))' }}>
         {primaryNav.map(({id,label,icon:Icon}) => <button key={id} type="button" className={page === id ? 'is-active' : ''} onClick={() => { setMoreOpen(false); onNavigate(id); }} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
