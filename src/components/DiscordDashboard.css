@@ -195,3 +195,26 @@
 @media(prefers-reduced-motion:reduce) {
   .dd-workspace *, .dd-workspace *::before, .dd-workspace *::after { scroll-behavior:auto!important; transition:none!important; animation:none!important; }
 }
+
+
+/* Live telemetry and capability-aware controls */
+.dd-sync-label.is-stale { color:#e0a0a8; }
+.dd-sync-label.is-stale > span { background:#d58a52; box-shadow:0 0 0 4px rgba(213,138,82,.1); }
+.dd-live-command-registry { margin-bottom:24px; padding:14px; border:1px solid rgba(199,90,106,.16); border-radius:13px; background:rgba(199,90,106,.035); }
+.dd-server-picker { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,280px); gap:8px 14px; align-items:center; margin-bottom:16px; padding:15px; border:1px solid var(--dd-border); border-radius:13px; background:rgba(255,255,255,.02); }
+.dd-server-picker > label { color:#c9828e; font-size:8px; font-weight:900; letter-spacing:.16em; }
+.dd-server-picker select { width:100%; min-width:0; min-height:38px; padding:0 11px; border:1px solid var(--dd-border); border-radius:9px; background:#17181f; color:#eceef2; font-size:10px; }
+.dd-server-summary { grid-column:1 / -1; display:flex; align-items:center; justify-content:space-between; gap:10px; padding-top:9px; border-top:1px solid var(--dd-border); }
+.dd-server-summary strong { color:#e9e9ee; font-size:11px; }
+.dd-server-summary span { color:#9298a4; font-size:9px; }
+.dd-game-availability { display:block; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,.06); color:#777e8a; font-size:8px; line-height:1.5; }
+.dd-rpg-health { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:17px; }
+.dd-rpg-health > div { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px; border:1px solid var(--dd-border); border-radius:11px; background:rgba(255,255,255,.02); }
+.dd-rpg-health span { color:#828895; font-size:8px; font-weight:850; letter-spacing:.1em; }
+.dd-rpg-health strong { color:#d5a0a8; font-size:9px; letter-spacing:.05em; }
+.dd-rpg-health strong.dd-good { color:#73cba5; }
+@media(max-width:560px) {
+  .dd-server-picker { grid-template-columns:1fr; }
+  .dd-server-summary { flex-wrap:wrap; }
+  .dd-rpg-health { grid-template-columns:1fr; }
+}
