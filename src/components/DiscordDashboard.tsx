@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Bot, BookOpen, Gamepad2, Gem, RefreshCw, ShieldCheck, Terminal, ToggleLeft, Trophy, Zap } from 'lucide-react';
+import './DiscordDashboard.css';
 
 type RuntimeRecord = {
   platform?: string;
@@ -191,63 +192,110 @@ export default function DiscordDashboard({ request, role }: Props) {
     ['runtime', 'Runtime', ToggleLeft],
   ] as const;
 
-  return <section className="space-y-4">
-    <header className="rounded-2xl border border-white/10 bg-[#100d12] p-4 sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl border border-indigo-300/20 bg-indigo-400/10 text-indigo-200"><Bot size={21}/></div>
-          <div>
-            <p className="text-[9px] uppercase tracking-[.22em] text-indigo-200/65">ECLIPSE / platform workspace</p>
-            <h2 className="mt-1 text-xl font-semibold text-white">Discord Dashboard</h2>
-            <p className="mt-1 text-xs text-white/45">Discord commands, games, RPG and runtime controls — separate from Messenger.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/25 px-3 py-2">
-          <span className={'h-2 w-2 rounded-full ' + (isRunning(runtime) && runtime?.healthy !== false ? 'bg-emerald-400' : 'bg-white/25')}/>
-          <div><p className="text-[9px] uppercase tracking-wider text-white/35">Discord runtime</p><p className="text-xs font-semibold text-white/80">{loading ? 'CHECKING…' : stateLabel(runtime)}</p></div>
+  return <section className="dd-workspace">
+    <header className="dd-header">
+      <div className="dd-brand">
+        <div className="dd-brand-mark"><Bot size={22}/></div>
+        <div className="dd-brand-copy">
+          <p className="dd-kicker">ECLIPSE <span>/</span> PLATFORM WORKSPACE</p>
+          <h2>Discord Control Center</h2>
+          <p>Commands, games, RPG systems and runtime management</p>
         </div>
       </div>
-      <nav className="mt-5 flex flex-wrap gap-2" aria-label="Discord dashboard sections">
-        {tabs.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setSection(id)} className={'inline-flex items-center gap-2 rounded-full border px-3 py-2 text-[10px] font-semibold transition ' + (section === id ? 'border-indigo-300/35 bg-indigo-300/10 text-indigo-100' : 'border-white/10 bg-white/[.025] text-white/50 hover:text-white/80')}>
-          <Icon size={13}/>{label}
-        </button>)}
-      </nav>
+      <div className="dd-header-actions">
+        <div className={'dd-live-pill ' + (isRunning(runtime) && runtime?.healthy !== false ? 'is-live' : '')}>
+          <span />
+          <div><small>DISCORD RUNTIME</small><b>{loading ? 'CHECKING…' : stateLabel(runtime)}</b></div>
+        </div>
+        <button type="button" className="dd-icon-button" onClick={() => void refresh()} aria-label="Refresh Discord status" title="Refresh status"><RefreshCw size={16}/></button>
+      </div>
     </header>
 
+    <nav className="dd-tabs" aria-label="Discord dashboard sections">
+      {tabs.map(([id, label, Icon]) => <button key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined} className={section === id ? 'is-active' : ''}>
+        <Icon size={15}/><span>{label}</span>
+      </button>)}
+    </nav>
+
     {section === 'overview' && <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.16em] text-white/35">Runtime state</p><p className="mt-2 text-lg font-semibold text-white">{stateLabel(runtime)}</p><p className="mt-1 text-[10px] text-white/35">Actual Discord child-process state</p></article>
-        <article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.16em] text-white/35">Desired state</p><p className="mt-2 text-lg font-semibold text-white">{runtime?.desiredEnabled ? 'ON' : 'OFF'}</p><p className="mt-1 text-[10px] text-white/35">Persisted Discord startup preference</p></article>
-        <article className="rounded-xl border border-white/10 bg-white/[.035] p-4"><p className="text-[9px] uppercase tracking-[.16em] text-white/35">Gateway health</p><p className="mt-2 text-lg font-semibold text-white">{runtime?.healthy === true ? 'HEALTHY' : runtime?.healthy === false ? 'DEGRADED' : 'UNKNOWN'}</p><p className="mt-1 text-[10px] text-white/35">Reported by the supervised runtime</p></article>
-      </div>
-      <div className="rounded-xl border border-white/10 bg-white/[.025] p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-[9px] uppercase tracking-[.18em] text-white/35">Discord controls</p><h3 className="mt-1 text-sm font-semibold text-white/85">Manage Discord independently</h3><p className="mt-1 max-w-xl text-[10px] leading-5 text-white/40">Starting or stopping Discord does not stop Messenger, the shared dashboard, or the shared database connection.</p></div>
-          <button type="button" onClick={() => void toggleDiscord()} disabled={!canManage || busy || isTransitioning(runtime) || !runtime?.can_toggle} className="rounded-lg border border-indigo-300/25 bg-indigo-400/10 px-4 py-2.5 text-[10px] font-bold tracking-wide text-indigo-100 disabled:cursor-not-allowed disabled:opacity-40">{busy || isTransitioning(runtime) ? 'PLEASE WAIT…' : isRunning(runtime) ? 'TURN DISCORD OFF' : 'TURN DISCORD ON'}</button>
+      <section className="dd-hero">
+        <div className="dd-hero-copy">
+          <p className="dd-kicker">PLATFORM OVERVIEW</p>
+          <h1>Your Discord workspace.</h1>
+          <p>Manage the Discord runtime independently while ECLIPSE keeps Messenger and shared services online.</p>
+          <div className="dd-hero-meta"><span className={isRunning(runtime) && runtime?.healthy !== false ? 'is-online' : ''}/>{loading ? 'Checking gateway state' : stateLabel(runtime)}<i/>Auto-sync every 5 seconds</div>
         </div>
-        {runtime?.error || runtime?.lastError ? <p className="mt-3 rounded-lg border border-rose-300/15 bg-rose-300/[.06] p-3 text-[10px] text-rose-200">{runtime.error || runtime.lastError}</p> : null}
-        {runtime?.note ? <p className="mt-3 text-[10px] text-amber-200/70">{runtime.note}</p> : null}
-        <p className="mt-3 text-[10px] text-white/40" role="status">{notice}</p>
+        <div className="dd-hero-action">
+          <div className="dd-orbit"><Bot size={34}/></div>
+          <span>DISCORD PLATFORM</span>
+          <strong>{isRunning(runtime) ? 'Active workspace' : 'Ready when you are'}</strong>
+          <button type="button" onClick={() => void toggleDiscord()} disabled={!canManage || busy || isTransitioning(runtime) || !runtime?.can_toggle} className={isRunning(runtime) ? 'dd-power-button is-on' : 'dd-power-button'}>
+            <Zap size={15}/>{busy || isTransitioning(runtime) ? 'PLEASE WAIT…' : isRunning(runtime) ? 'TURN DISCORD OFF' : 'TURN DISCORD ON'}
+          </button>
+          {!canManage && <small>Owner access is required to control runtime.</small>}
+          {runtime?.error || runtime?.lastError ? <small className="dd-error">{runtime.error || runtime.lastError}</small> : null}
+        </div>
+      </section>
+
+      <div className="dd-section-heading"><div><p className="dd-kicker">LIVE SNAPSHOT</p><h3>System at a glance</h3></div><span className="dd-sync-label"><span/> LIVE DATA</span></div>
+      <div className="dd-stat-grid">
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Activity size={17}/></div><p>RUNTIME STATE</p><strong>{loading ? '—' : stateLabel(runtime)}</strong><small>Discord child process</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><ToggleLeft size={17}/></div><p>DESIRED STATE</p><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong><small>Persisted startup preference</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><ShieldCheck size={17}/></div><p>GATEWAY HEALTH</p><strong className={runtime?.healthy === true ? 'dd-good' : runtime?.healthy === false ? 'dd-bad' : ''}>{runtime?.healthy === true ? 'HEALTHY' : runtime?.healthy === false ? 'DEGRADED' : 'UNKNOWN'}</strong><small>Supervised runtime report</small></article>
       </div>
-      <div className="rounded-xl border border-white/10 bg-white/[.025] p-4">
-        <div className="flex items-center gap-2"><BookOpen size={15} className="text-indigo-200"/><h3 className="text-sm font-semibold text-white/80">Discord command coverage</h3></div>
-        <p className="mt-2 text-xs text-white/45">Shared game catalogue entries have Discord slash-command equivalents, including Last Chamber, Social Chaos and the ECLIPSE RPG bridge.</p>
-        <button type="button" onClick={() => setSection('commands')} className="mt-3 text-[10px] font-semibold text-indigo-200">Browse Discord commands →</button>
+
+      <div className="dd-content-grid">
+        <article className="dd-panel dd-feature-panel">
+          <div className="dd-panel-heading"><div className="dd-panel-icon"><BookOpen size={17}/></div><div><p className="dd-kicker">COMMAND LIBRARY</p><h3>Built for Discord interactions</h3></div></div>
+          <p>Browse slash commands for the shared game catalogue, Last Chamber, Social Chaos and the ECLIPSE RPG bridge.</p>
+          <button type="button" className="dd-text-link" onClick={() => setSection('commands')}>Explore command directory <span>→</span></button>
+        </article>
+        <article className="dd-panel dd-feature-panel">
+          <div className="dd-panel-heading"><div className="dd-panel-icon"><Gamepad2 size={17}/></div><div><p className="dd-kicker">GAMES & MODES</p><h3>One shared ECLIPSE core</h3></div></div>
+          <p>Platform-native slash commands, buttons and modals with shared rules and persistence.</p>
+          <button type="button" className="dd-text-link" onClick={() => setSection('games')}>View games and modes <span>→</span></button>
+        </article>
       </div>
+      <div className="dd-notice" role="status"><span className="dd-notice-dot"/>{notice}</div>
     </>}
 
-    {section === 'commands' && <div className="rounded-xl border border-white/10 bg-white/[.025] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-[.18em] text-white/35">slash command directory</p><h3 className="mt-1 text-sm font-semibold text-white/85">Discord commands</h3></div><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search commands…" className="w-full max-w-xs rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-xs text-white outline-none focus:border-indigo-300/40"/></div>
-      <div className="mt-4 space-y-4">
-        {filteredGroups.map(group => { const Icon = group.icon; return <section key={group.title}><div className="mb-2 flex items-center gap-2 text-indigo-100/75"><Icon size={14}/><h4 className="text-[10px] font-bold uppercase tracking-[.14em]">{group.title}</h4></div><div className="grid gap-2 sm:grid-cols-2">{group.commands.map(([command, description]) => <div key={command} className="flex items-start justify-between gap-3 rounded-lg border border-white/[.07] bg-black/20 px-3 py-2.5"><code className="text-[10px] font-semibold text-white/80">{command}</code><span className="text-right text-[10px] text-white/40">{description}</span></div>)}</div></section>; })}
-        {!filteredGroups.length && <p className="py-8 text-center text-xs text-white/35">No commands match that search.</p>}
+    {section === 'commands' && <section className="dd-panel">
+      <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">SLASH COMMAND DIRECTORY</p><h3>Discord commands</h3><p>Find a command or browse by system.</p></div><label className="dd-search"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search commands…" aria-label="Search Discord commands"/></label></div>
+      <div className="dd-command-groups">
+        {filteredGroups.map(group => { const Icon = group.icon; return <section className="dd-command-group" key={group.title}>
+          <div className="dd-group-title"><span><Icon size={15}/></span><h4>{group.title}</h4><i>{group.commands.length} {group.commands.length === 1 ? 'COMMAND' : 'COMMANDS'}</i></div>
+          <div className="dd-command-grid">{group.commands.map(([command, description]) => <article className="dd-command-row" key={command}><code>{command}</code><span>{description}</span></article>)}</div>
+        </section>; })}
+        {!filteredGroups.length && <p className="dd-empty">No commands match that search.</p>}
       </div>
-    </div>}
+    </section>}
 
-    {section === 'games' && <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><p className="text-[9px] uppercase tracking-[.18em] text-white/35">discord game systems</p><h3 className="mt-1 text-sm font-semibold text-white/85">Games & modes</h3><div className="mt-4 grid gap-3 sm:grid-cols-2">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article key={group.title} className="rounded-xl border border-white/[.08] bg-black/20 p-3"><div className="flex items-center gap-2 text-indigo-100/75"><Icon size={15}/><h4 className="text-[10px] font-bold uppercase tracking-wider">{group.title}</h4></div><p className="mt-2 text-[10px] leading-5 text-white/45">{group.commands.map(([command]) => command).join(' · ')}</p></article>; })}</div><p className="mt-4 text-[10px] text-white/35">Messenger and Discord use platform-native interactions. Discord uses slash commands, buttons and modals; the shared rules and persistence remain in the ECLIPSE core.</p></div>}
+    {section === 'games' && <section className="dd-panel">
+      <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">INTERACTIVE SYSTEMS</p><h3>Games & modes</h3><p>Discord-native entry points backed by the shared ECLIPSE game systems.</p></div></div>
+      <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
+        <div className="dd-game-icon"><Icon size={18}/></div><div className="dd-game-title"><h4>{group.title}</h4><span>{group.commands.length} entries</span></div>
+        <p>{group.commands.map(([command]) => command).join(' · ')}</p>
+      </article>; })}</div>
+      <div className="dd-callout"><ShieldCheck size={17}/><p><strong>Shared rules, platform-native controls.</strong> Messenger and Discord use their own interaction surfaces while the shared ECLIPSE core owns game rules and persistence.</p></div>
+    </section>}
 
-    {section === 'rpg' && <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center gap-2 text-indigo-100/75"><Gem size={16}/><h3 className="text-sm font-semibold text-white/85">ECLIPSE RPG on Discord</h3></div><p className="mt-2 text-xs text-white/45">Use <code className="text-indigo-100">/rpg command:&lt;mode&gt; [target]</code>. The Discord bridge forwards the selected mode to the existing RPG router while keeping Discord user and guild data scoped separately.</p><div className="mt-4 grid gap-2 sm:grid-cols-2">{RPG_SYSTEMS.map(item => <div key={item} className="rounded-lg border border-white/[.07] bg-black/20 px-3 py-2.5 text-[10px] leading-5 text-white/65">{item}</div>)}</div></div>}
+    {section === 'rpg' && <section className="dd-panel">
+      <div className="dd-rpg-hero"><div className="dd-rpg-emblem"><Gem size={25}/></div><div><p className="dd-kicker">ROLE-PLAYING SYSTEM</p><h3>ECLIPSE RPG</h3><p>Run the shared RPG router through Discord slash commands.</p></div></div>
+      <div className="dd-rpg-command"><span>ENTRY COMMAND</span><code>/rpg command:&lt;mode&gt; [target]</code></div>
+      <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">SYSTEM MODULES</p><h3>Explore the RPG world</h3></div><span className="dd-count">{RPG_SYSTEMS.length} SYSTEMS</span></div>
+      <div className="dd-rpg-grid">{RPG_SYSTEMS.map((item, index) => <article key={item} className="dd-rpg-item"><span>{String(index + 1).padStart(2, '0')}</span><p>{item}</p></article>)}</div>
+      <p className="dd-footnote">Discord identities and guild/DM world scopes remain isolated from Messenger player records.</p>
+    </section>}
 
-    {section === 'runtime' && <div className="rounded-xl border border-white/10 bg-white/[.025] p-4"><div className="flex items-center justify-between gap-3"><div><p className="text-[9px] uppercase tracking-[.18em] text-white/35">runtime diagnostics</p><h3 className="mt-1 text-sm font-semibold text-white/85">Discord process</h3></div><button type="button" onClick={() => void refresh()} className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-[10px] text-white/65"><RefreshCw size={13}/> Refresh</button></div><dl className="mt-4 grid gap-2 sm:grid-cols-2">{[['State',stateLabel(runtime)],['Desired state',runtime?.desiredEnabled ? 'ON' : 'OFF'],['Enabled flag',String(runtime?.enabled ?? 'unknown')],['Healthy',String(runtime?.healthy ?? 'unknown')],['Can toggle',String(runtime?.can_toggle ?? false)],['Messenger state',stateLabel(messengerRuntime)]].map(([label,value]) => <div key={label} className="rounded-lg border border-white/[.07] bg-black/20 p-3"><dt className="text-[9px] uppercase tracking-wider text-white/35">{label}</dt><dd className="mt-1 text-xs font-semibold text-white/75">{value}</dd></div>)}</dl><p className="mt-3 text-[10px] text-white/40" role="status">{notice}</p><p className="mt-2 text-[10px] text-white/30">The Messenger state is shown for isolation visibility only. This panel's ON/OFF action targets Discord exclusively.</p></div>}
+    {section === 'runtime' && <section className="dd-panel">
+      <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">PROCESS SUPERVISION</p><h3>Discord runtime</h3><p>Inspect platform state and confirm Messenger isolation.</p></div><button type="button" className="dd-secondary-button" onClick={() => void refresh()}><RefreshCw size={14}/> Refresh</button></div>
+      <div className="dd-runtime-banner"><span className={isRunning(runtime) && runtime?.healthy !== false ? 'is-online' : ''}/><div><small>ACTUAL PROCESS STATE</small><strong>{stateLabel(runtime)}</strong></div><div className="dd-runtime-banner-side"><small>DESIRED STATE</small><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong></div></div>
+      <dl className="dd-runtime-grid">{[['Enabled flag',String(runtime?.enabled ?? 'unknown')],['Gateway healthy',String(runtime?.healthy ?? 'unknown')],['Can toggle',String(runtime?.can_toggle ?? false)],['Messenger state',stateLabel(messengerRuntime)]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <div className="dd-runtime-controls"><div><p className="dd-kicker">INDEPENDENT CONTROL</p><h4>Manage Discord only</h4><p>Changing this control never stops Messenger, the shared dashboard or the shared database connection.</p></div><button type="button" onClick={() => void toggleDiscord()} disabled={!canManage || busy || isTransitioning(runtime) || !runtime?.can_toggle} className="dd-power-button">{busy || isTransitioning(runtime) ? 'PLEASE WAIT…' : isRunning(runtime) ? 'TURN DISCORD OFF' : 'TURN DISCORD ON'}</button></div>
+      {runtime?.error || runtime?.lastError ? <p className="dd-error-box">{runtime.error || runtime.lastError}</p> : null}
+      {runtime?.note ? <p className="dd-footnote">{runtime.note}</p> : null}
+      <div className="dd-notice" role="status"><span className="dd-notice-dot"/>{notice}</div>
+      <p className="dd-footnote">The Messenger state is displayed for isolation visibility only. This panel's ON/OFF action targets Discord exclusively.</p>
+    </section>}
   </section>;
 }
