@@ -55,7 +55,8 @@ registerEclipseServiceWorker();
 // Keep room join, Meetroom converter, and dashboard routes isolated.
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 const isMeetCodePath = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
-const isPhotoCapture = pathname === '/' || pathname === '/capture' || isMeetCodePath;
+// The service root is the ECLIPSE dashboard. Keep camera capture on its explicit route.
+const isPhotoCapture = pathname === '/capture' || isMeetCodePath;
 const isMeetroomHome = pathname === '/gmeet';
 const page = isPhotoCapture
   ? <PhotoCapture />
