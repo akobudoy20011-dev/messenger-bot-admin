@@ -340,7 +340,7 @@ export default function DiscordDashboard({ request, role }: Props) {
           </div>
         </>}
       </div> : <div className="dd-notice"><span className="dd-notice-dot"/>{metrics?.available ? 'The bot has not reported any connected servers.' : 'Server details appear when Discord sends its first live telemetry heartbeat.'}</div>}
-      <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
+      <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => ['Core games & player economy', 'Rewards & progression', 'Last Chamber', 'Social Chaos'].includes(group.title)).map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
         <div className="dd-game-icon"><Icon size={18}/></div><div className="dd-game-title"><h4>{group.title}</h4><span>{group.commands.length} entries</span></div>
         <p>{group.commands.map(([command]) => command).join(' · ')}</p>
         <small className="dd-game-availability">Command catalogue · configuration remains in Discord</small>
