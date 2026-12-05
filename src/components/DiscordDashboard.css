@@ -218,3 +218,12 @@
   .dd-server-summary { flex-wrap:wrap; }
   .dd-rpg-health { grid-template-columns:1fr; }
 }
+
+
+.dd-server-activity { grid-column:1 / -1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.dd-server-activity > div { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:1px solid var(--dd-border); border-radius:9px; background:rgba(0,0,0,.12); }
+.dd-server-activity span { color:#858b97; font-size:8px; font-weight:850; letter-spacing:.1em; }
+.dd-server-activity strong { color:#e4e5eb; font-size:13px; font-variant-numeric:tabular-nums; }
+.dd-server-activity strong.dd-good { color:#73cba5; }
+.dd-server-activity strong.dd-bad { color:#e38b96; }
+@media(max-width:560px) { .dd-server-activity { grid-template-columns:1fr; } }
