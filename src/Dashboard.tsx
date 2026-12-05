@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import SpotifyPlayer from './components/SpotifyPlayer';
-import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera, Check, KeyRound, BookHeart } from 'lucide-react';
+import { Activity, BarChart3, Bot, Layers3, MessageSquare, ShieldCheck, Users, RefreshCw, Send, Palette, Camera, Check, KeyRound, BookHeart, MessageCircle, Gamepad2 } from 'lucide-react';
 import './ec.css';
 import './theme-presets.css';
 
 export type DashboardPage = 'overview' | 'groups' | 'moderation' | 'analytics' | 'session' | 'modules' | 'security' | 'pm' | 'creative' | 'photos' | 'love-story';
+export type DashboardPlatform = 'messenger' | 'discord';
 
 type Props = {
   page: DashboardPage;
@@ -14,6 +15,8 @@ type Props = {
   role: 'owner' | 'operator' | 'viewer';
   onRefresh: () => void;
   children: ReactNode;
+  platform: DashboardPlatform;
+  onPlatformChange: (platform: DashboardPlatform) => void;
 };
 
 type DashboardTheme = 'gold' | 'violet' | 'crimson' | 'custom';
@@ -58,7 +61,7 @@ const NAV: Array<{ id: DashboardPage; label: string; icon: typeof Activity }> = 
   { id: 'security', label: 'License & Security', icon: KeyRound },
 ];
 
-export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children }: Props) {
+export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh, children, platform, onPlatformChange }: Props) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [themeOpen, setThemeOpen] = useState(false);
   const [theme, setTheme] = useState<DashboardTheme>(readTheme);
@@ -136,9 +139,13 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
     <aside className="ec-sidebar">
       <button className="ec-brand" onClick={() => onNavigate('overview')} aria-label="Open ECLIPSE overview">
         <span className="ec-brand-mark"><Bot size={20} /></span>
-        <span><strong>ECLIPSE</strong><small>MESSENGER CONTROL</small></span>
+        <span><strong>ECLIPSE</strong><small>UNIFIED CONTROL</small></span>
       </button>
-      <div className="ec-nav-label">WORKSPACE</div>
+      <div className="mx-3 mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-black/25 p-1" aria-label="Platform dashboards">
+        <button type="button" onClick={() => onPlatformChange('messenger')} aria-pressed={platform === 'messenger'} className={'flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[10px] font-semibold transition ' + (platform === 'messenger' ? 'bg-rose-400/15 text-rose-100 ring-1 ring-rose-300/20' : 'text-white/40 hover:text-white/75')}><MessageCircle size={13}/>Messenger</button>
+        <button type="button" onClick={() => onPlatformChange('discord')} aria-pressed={platform === 'discord'} className={'flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[10px] font-semibold transition ' + (platform === 'discord' ? 'bg-indigo-400/15 text-indigo-100 ring-1 ring-indigo-300/20' : 'text-white/40 hover:text-white/75')}><Gamepad2 size={13}/>Discord</button>
+      </div>
+      <div className="ec-nav-label">{platform === 'messenger' ? 'MESSENGER WORKSPACE' : 'DISCORD WORKSPACE'}</div>
       <nav className="ec-nav" aria-label="Main navigation">
         {visibleNav.map(({ id, label, icon: Icon }) => <button key={id} className={page === id ? 'is-active' : ''} onClick={() => onNavigate(id)} aria-current={page === id ? 'page' : undefined}>
           <Icon size={17} strokeWidth={1.8} /><span>{label}</span>
@@ -151,8 +158,8 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
     </aside>
     <div className="ec-main">
       <header className="ec-topbar">
-        <div className="ec-topbar-title"><p className="ec-eyebrow">CONTROL CENTER</p><h1>{NAV.find(item => item.id === page)?.label || 'Overview'}</h1></div>
-        <SpotifyPlayer />
+        <div className="ec-topbar-title"><p className="ec-eyebrow">{platform === 'messenger' ? 'MESSENGER CONTROL CENTER' : 'DISCORD CONTROL CENTER'}</p><h1>{platform === 'discord' ? 'Discord Dashboard' : NAV.find(item => item.id === page)?.label || 'Overview'}</h1></div>
+        {platform === 'messenger' && <SpotifyPlayer />}
         <div className="ec-topbar-actions">
           <span className={apiReady ? 'ec-connection is-live' : 'ec-connection'}><i />{apiReady ? 'CONNECTED' : 'DISCONNECTED'}</span>
           <div className="ec-theme-control">
@@ -190,13 +197,13 @@ export default function Dashboard({ page, onNavigate, apiReady, role, onRefresh,
         </div>
       </header>
       <main className="ec-content">{children}</main>
-      <nav ref={mobileNavRef} className="ec-mobile-nav" aria-label="Mobile navigation" style={{ gridTemplateColumns: 'repeat(' + (primaryNav.length + (moreNav.length ? 1 : 0)) + ', minmax(0, 1fr))' }}>
+      {platform === 'messenger' && <nav ref={mobileNavRef} className="ec-mobile-nav" aria-label="Mobile navigation" style={{ gridTemplateColumns: 'repeat(' + (primaryNav.length + (moreNav.length ? 1 : 0)) + ', minmax(0, 1fr))' }}>
         {primaryNav.map(({id,label,icon:Icon}) => <button key={id} type="button" className={page === id ? 'is-active' : ''} onClick={() => { setMoreOpen(false); onNavigate(id); }} aria-current={page === id ? 'page' : undefined}><Icon size={17}/><span>{label}</span></button>)}
         {moreNav.length > 0 && <button ref={moreButtonRef} type="button" className={moreOpen || moreNav.some(item => item.id === page) ? 'is-active' : ''} onClick={() => setMoreOpen(value => !value)} aria-haspopup="menu" aria-controls="ec-mobile-more-menu" aria-expanded={moreOpen}><Layers3 size={17}/><span>More</span></button>}
         {moreOpen && moreNav.length > 0 && <div id="ec-mobile-more-menu" className="ec-mobile-more-menu" role="menu" aria-label="More dashboard sections">
           {moreNav.map(({id,label,icon:Icon}) => <button key={id} type="button" role="menuitem" className={page === id ? 'is-active' : ''} onClick={() => { setMoreOpen(false); onNavigate(id); }}><Icon size={17}/><span>{label}</span></button>)}
         </div>}
-      </nav>
+      </nav>}
     </div>
   </div>;
 }
