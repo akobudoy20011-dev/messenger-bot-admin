@@ -22,7 +22,8 @@ import {
   X,
 } from 'lucide-react';
 import GalaxyCanvas, { type GalaxyNodeId } from '@/components/GalaxyCanvas';
-import Dashboard, { type DashboardPage } from './Dashboard';
+import Dashboard, { type DashboardPage, type DashboardPlatform } from './Dashboard';
+import DiscordDashboard from '@/components/DiscordDashboard';
 import ConnectionCard from '@/components/ConnectionCard';
 import SessionCard from '@/components/SessionCard';
 import BotStatusCard from '@/components/BotStatusCard';
@@ -755,6 +756,9 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<GalaxyNodeId>('overview');
   const [workspace, setWorkspace] = useState<'overview' | 'messenger' | 'modules' | 'operations' | 'activity' | 'creative' | 'photos' | 'love-story'>('overview');
   const [dashboardPage, setDashboardPage] = useState<DashboardPage>('overview');
+  const [selectedPlatform, setSelectedPlatform] = useState<DashboardPlatform>(() => {
+    try { return localStorage.getItem('eclipse_selected_platform') === 'discord' ? 'discord' : 'messenger'; } catch { return 'messenger'; }
+  });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
 
@@ -1200,6 +1204,14 @@ export default function App() {
     setMobileNavOpen(false);
   };
 
+  const changePlatform = (platform: DashboardPlatform) => {
+    setSelectedPlatform(platform);
+    try { localStorage.setItem('eclipse_selected_platform', platform); } catch { /* Keep the in-memory selection. */ }
+    if (platform === 'messenger') setDashboardPage('overview');
+  };
+  const requestDiscordApi = useCallback((path: string, method = 'GET', body?: unknown) =>
+    eclipseApi(path, method, dashboardKey, body), [dashboardKey]);
+
   const navigateDashboardPage = (page: DashboardPage) => {
     if (['creative', 'photos', 'love-story'].includes(page) && accessAccount?.role && accessAccount.role !== 'owner') return;
     if (page === 'photos' && accessAccount?.role && accessAccount.role !== 'owner') return;
@@ -1310,7 +1322,7 @@ export default function App() {
   }
 
 return (
-    <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} role={accessAccount?.role || 'owner'} onRefresh={() => void handleCommand("action:refresh")}>
+    <Dashboard page={dashboardPage} onNavigate={navigateDashboardPage} apiReady={apiReady} role={accessAccount?.role || 'owner'} onRefresh={() => void handleCommand("action:refresh")} platform={selectedPlatform} onPlatformChange={changePlatform}>
     <main className="eclipse-shell eclipse-deadpool relative min-h-screen overflow-hidden">
       <GalaxyCanvas focusId={activeSection} onSelect={selectSection} />
 
@@ -1322,12 +1334,12 @@ return (
           <div className="deadpool-logo"><span>☠</span></div>
           <div>
             <p className="deadpool-title">ECLIPSE</p>
-            <p className="deadpool-subtitle">MESSENGER CONTROL</p>
+            <p className="deadpool-subtitle">{selectedPlatform === 'discord' ? 'DISCORD CONTROL' : 'MESSENGER CONTROL'}</p>
           </div>
         </button>
 
         <div className="deadpool-header-actions">
-          <CommandPalette items={commandItems} onSelect={(id) => void handleCommand(id)} />
+          {selectedPlatform === 'messenger' && <CommandPalette items={commandItems} onSelect={(id) => void handleCommand(id)} />}
           <div className={apiReady ? 'deadpool-status is-live' : 'deadpool-status'}>
             <span />
             {apiReady ? 'ONLINE' : 'OFFLINE'}
@@ -1357,7 +1369,7 @@ return (
         </section>
       ) : (
         <section className="deadpool-dashboard">
-          {dashboardPage === 'pm' ? <PMCenter request={(path, method = 'GET', body) => eclipseApi(path, method, dashboardKey, body)} /> : dashboardPage === 'security' ? <SecurityPanel /> : <>
+          {selectedPlatform === 'discord' ? <DiscordDashboard request={requestDiscordApi} role={accessAccount?.role || 'owner'} /> : dashboardPage === 'pm' ? <PMCenter request={(path, method = 'GET', body) => eclipseApi(path, method, dashboardKey, body)} /> : dashboardPage === 'security' ? <SecurityPanel /> : <>
           {apiError && (
             <div className="deadpool-alert">
               <strong>Dashboard error</strong>
