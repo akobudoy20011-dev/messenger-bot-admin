@@ -42,22 +42,25 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const toggleDiscord = async () => {
-    if (!authenticated || busy || !platforms?.discord?.can_toggle) return;
-    const enabled = platforms.discord.desiredEnabled !== true;
+  const togglePlatform = async (platform: 'messenger' | 'discord') => {
+    const current = platforms?.[platform];
+    if (!authenticated || busy || !current?.can_toggle) return;
+    const enabled = current.desiredEnabled !== true;
     const action = enabled ? 'start' : 'stop';
-    if (!window.confirm('Are you sure you want to ' + action + ' only the Discord runtime? Messenger will remain untouched.')) return;
+    const label = platform === 'messenger' ? 'Messenger' : 'Discord';
+    const other = platform === 'messenger' ? 'Discord' : 'Messenger';
+    if (!window.confirm('Are you sure you want to ' + action + ' only ' + label + '? ' + other + ' will remain untouched.')) return;
     setBusy(true);
-    setStatus(enabled ? 'Starting Discord runtime…' : 'Stopping Discord runtime…');
+    setStatus((enabled ? 'Starting ' : 'Stopping ') + label + ' runtime…');
     try {
-      const payload = await request('/api/dashboard/platform-runtime/discord', 'POST', { enabled });
+      const payload = await request('/api/dashboard/platform-runtime/' + platform, 'POST', { enabled });
       setPlatforms(previous => previous
-        ? { ...previous, discord: { ...previous.discord, ...payload.platform } }
+        ? { ...previous, [platform]: { ...previous[platform], ...payload.platform } }
         : previous);
       await refresh();
-      setStatus(enabled ? 'Discord runtime start requested.' : 'Discord runtime stopped. Messenger was not changed.');
+      setStatus((enabled ? 'Start requested for ' : 'Stopped ') + label + '. ' + other + ' was not changed.');
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not change Discord runtime state.');
+      setStatus(error instanceof Error ? error.message : 'Could not change ' + label + ' runtime state.');
     } finally {
       setBusy(false);
     }
@@ -76,28 +79,41 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
       <Bot size={18} />
     </header>
     <p className="ops-copy">
-      Messenger and Discord are separate platform processes under one ECLIPSE host. Discord can be started or stopped without disconnecting Messenger.
-      Messenger's full lifecycle extraction is still being verified, so its independent OFF control is intentionally unavailable.
+      Messenger and Discord run as independently supervised platform runtimes under one ECLIPSE host. Starting or stopping either platform leaves the other platform and the dashboard running.
     </p>
     <div className="ops-status-row">
       <span><MessageCircle size={14} style={{ verticalAlign: 'middle', marginRight: 7 }} />Messenger</span>
-      <b>{messenger?.state || 'UNKNOWN'} · {messenger?.can_toggle ? 'CONTROL AVAILABLE' : 'LEGACY MANAGED'}</b>
+      <b>{messenger?.state || 'UNKNOWN'} · {messenger?.healthy === true ? 'HEALTHY' : messenger?.healthy === false ? 'DEGRADED' : 'STATUS PENDING'}</b>
     </div>
+    <div className="ops-status-row">
+      <span>Messenger desired state</span>
+      <b>{messenger?.desiredEnabled ? 'ON' : 'OFF'}</b>
+    </div>
+    {messenger?.lastError && <p className="ops-copy" role="alert">Messenger issue: {messenger.lastError}</p>}
+    {messenger?.note && <p className="ops-footnote">{messenger.note}</p>}
     <div className="ops-status-row">
       <span><Bot size={14} style={{ verticalAlign: 'middle', marginRight: 7 }} />Discord</span>
       <b>{discordHealth}</b>
     </div>
     <div className="ops-status-row">
-      <span>Desired state</span>
+      <span>Discord desired state</span>
       <b>{discord?.desiredEnabled ? 'ON' : 'OFF'}</b>
     </div>
     {discord?.lastError && <p className="ops-copy" role="alert">Discord issue: {discord.lastError}</p>}
-    {messenger?.note && <p className="ops-footnote">{messenger.note}</p>}
     <div className="ops-button-row" style={{ marginTop: 12 }}>
       <button
         type="button"
         className="ops-button"
-        onClick={() => void toggleDiscord()}
+        onClick={() => void togglePlatform('messenger')}
+        disabled={!authenticated || busy || !messenger?.can_toggle}
+      >
+        <Power size={14} />
+        {busy ? 'Working…' : messenger?.desiredEnabled ? 'Turn Messenger OFF' : 'Turn Messenger ON'}
+      </button>
+      <button
+        type="button"
+        className="ops-button"
+        onClick={() => void togglePlatform('discord')}
         disabled={!authenticated || busy || !discord?.can_toggle}
       >
         <Power size={14} />
