@@ -2,8 +2,25 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, Bot, BookOpen, Gamepad2, Gem, RefreshCw, ShieldCheck, Terminal, ToggleLeft, Trophy, Zap } from 'lucide-react';
 import './DiscordDashboard.css';
 
+type DiscordMetrics = {
+  available?: boolean;
+  stale?: boolean;
+  observed_at?: string | null;
+  guild_count?: number | null;
+  member_count?: number | null;
+  latency_ms?: number | null;
+  command_count?: number | null;
+  command_error_count?: number | null;
+  registered_command_count?: number | null;
+  active_game_sessions?: number | null;
+  uptime_seconds?: number | null;
+  commands?: Array<{ name: string; description: string }>;
+  guilds?: Array<{ id: string; name: string; member_count: number | null }>;
+};
+
 type RuntimeRecord = {
   platform?: string;
+  metrics?: DiscordMetrics;
   state?: string;
   enabled?: boolean;
   desiredEnabled?: boolean;
@@ -123,6 +140,15 @@ function isTransitioning(record?: RuntimeRecord | null) {
   return record?.state === 'STARTING' || record?.state === 'STOPPING';
 }
 
+function formatDuration(seconds?: number | null) {
+  if (!Number.isFinite(seconds) || seconds == null) return '—';
+  const total = Math.max(0, Math.floor(seconds));
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  return days ? days + 'd ' + hours + 'h' : hours ? hours + 'h ' + minutes + 'm' : minutes + 'm';
+}
+
 export default function DiscordDashboard({ request, role }: Props) {
   const [runtime, setRuntime] = useState<RuntimeRecord | null>(null);
   const [messengerRuntime, setMessengerRuntime] = useState<RuntimeRecord | null>(null);
@@ -130,6 +156,7 @@ export default function DiscordDashboard({ request, role }: Props) {
   const [busy, setBusy] = useState(false);
   const [section, setSection] = useState<'overview' | 'commands' | 'games' | 'rpg' | 'runtime'>('overview');
   const [search, setSearch] = useState('');
+  const [selectedGuildId, setSelectedGuildId] = useState('');
   const [notice, setNotice] = useState('Loading Discord runtime status…');
   const canManage = role === 'owner';
 
@@ -176,6 +203,13 @@ export default function DiscordDashboard({ request, role }: Props) {
       setBusy(false);
     }
   };
+
+  const metrics = runtime?.metrics;
+  const liveCommands = metrics?.commands || [];
+  const selectedGuild = metrics?.guilds?.find(guild => guild.id === selectedGuildId) || metrics?.guilds?.[0] || null;
+  const filteredLiveCommands = liveCommands.filter(command =>
+    !search.trim() || (command.name + ' ' + command.description).toLowerCase().includes(search.trim().toLowerCase())
+  );
 
   const filteredGroups = useMemo(() => COMMAND_GROUPS.map(group => ({
     ...group,
@@ -237,12 +271,19 @@ export default function DiscordDashboard({ request, role }: Props) {
         </div>
       </section>
 
-      <div className="dd-section-heading"><div><p className="dd-kicker">LIVE SNAPSHOT</p><h3>System at a glance</h3></div><span className="dd-sync-label"><span/> LIVE DATA</span></div>
+      <div className="dd-section-heading"><div><p className="dd-kicker">LIVE SNAPSHOT</p><h3>System at a glance</h3></div><span className={'dd-sync-label ' + (metrics?.stale ? 'is-stale' : '')}><span/>{metrics?.stale ? 'STALE TELEMETRY' : metrics?.available ? 'LIVE TELEMETRY' : 'WAITING FOR TELEMETRY'}</span></div>
       <div className="dd-stat-grid">
         <article className="dd-stat-card"><div className="dd-stat-icon"><Activity size={17}/></div><p>RUNTIME STATE</p><strong>{loading ? '—' : stateLabel(runtime)}</strong><small>Discord child process</small></article>
         <article className="dd-stat-card"><div className="dd-stat-icon"><ToggleLeft size={17}/></div><p>DESIRED STATE</p><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong><small>Persisted startup preference</small></article>
-        <article className="dd-stat-card"><div className="dd-stat-icon"><ShieldCheck size={17}/></div><p>GATEWAY HEALTH</p><strong className={runtime?.healthy === true ? 'dd-good' : runtime?.healthy === false ? 'dd-bad' : ''}>{runtime?.healthy === true ? 'HEALTHY' : runtime?.healthy === false ? 'DEGRADED' : 'UNKNOWN'}</strong><small>Supervised runtime report</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><ShieldCheck size={17}/></div><p>GATEWAY LATENCY</p><strong>{metrics?.latency_ms == null ? '—' : Math.round(metrics.latency_ms) + ' ms'}</strong><small>Discord heartbeat round trip</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Gamepad2 size={17}/></div><p>CONNECTED SERVERS</p><strong>{metrics?.guild_count ?? '—'}</strong><small>Guilds visible to the bot</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Bot size={17}/></div><p>MEMBER TOTAL</p><strong>{metrics?.member_count == null ? '—' : metrics.member_count.toLocaleString()}</strong><small>Cached Discord member totals</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Terminal size={17}/></div><p>REGISTERED COMMANDS</p><strong>{metrics?.registered_command_count ?? '—'}</strong><small>Live slash-command registry</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><ShieldCheck size={17}/></div><p>COMMAND FAILURES</p><strong className={metrics?.command_error_count ? 'dd-bad' : 'dd-good'}>{metrics?.command_error_count ?? '—'}</strong><small>Since Discord process start</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Zap size={17}/></div><p>ACTIVE GAME SESSIONS</p><strong>{metrics?.active_game_sessions ?? '—'}</strong><small>Currently open interactions</small></article>
+        <article className="dd-stat-card"><div className="dd-stat-icon"><Activity size={17}/></div><p>PROCESS UPTIME</p><strong>{formatDuration(metrics?.uptime_seconds)}</strong><small>Current Discord child process</small></article>
       </div>
+      {metrics?.observed_at && <p className="dd-footnote">Last telemetry heartbeat: {new Date(metrics.observed_at).toLocaleTimeString()} · {metrics.stale ? 'Waiting for a fresh heartbeat' : 'Updated automatically every 10 seconds'}</p>}
 
       <div className="dd-content-grid">
         <article className="dd-panel dd-feature-panel">
@@ -261,6 +302,11 @@ export default function DiscordDashboard({ request, role }: Props) {
 
     {section === 'commands' && <section className="dd-panel">
       <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">SLASH COMMAND DIRECTORY</p><h3>Discord commands</h3><p>Find a command or browse by system.</p></div><label className="dd-search"><span>⌕</span><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search commands…" aria-label="Search Discord commands"/></label></div>
+      {metrics?.available && <section className="dd-command-group dd-live-command-registry">
+        <div className="dd-group-title"><span><Terminal size={15}/></span><h4>Live registered slash commands</h4><i>{filteredLiveCommands.length} / {liveCommands.length}</i></div>
+        <div className="dd-command-grid">{filteredLiveCommands.map(command => <article className="dd-command-row" key={command.name}><code>/{command.name}</code><span>{command.description || 'Registered Discord application command'}</span></article>)}</div>
+        {!filteredLiveCommands.length && <p className="dd-empty">No live commands match that search.</p>}
+      </section>}
       <div className="dd-command-groups">
         {filteredGroups.map(group => { const Icon = group.icon; return <section className="dd-command-group" key={group.title}>
           <div className="dd-group-title"><span><Icon size={15}/></span><h4>{group.title}</h4><i>{group.commands.length} {group.commands.length === 1 ? 'COMMAND' : 'COMMANDS'}</i></div>
@@ -272,9 +318,17 @@ export default function DiscordDashboard({ request, role }: Props) {
 
     {section === 'games' && <section className="dd-panel">
       <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">INTERACTIVE SYSTEMS</p><h3>Games & modes</h3><p>Discord-native entry points backed by the shared ECLIPSE game systems.</p></div></div>
+      {metrics?.guilds?.length ? <div className="dd-server-picker">
+        <label htmlFor="dd-guild-select">SERVER WORKSPACE</label>
+        <select id="dd-guild-select" value={selectedGuild?.id || ''} onChange={event => setSelectedGuildId(event.target.value)}>
+          {metrics.guilds.map(guild => <option key={guild.id} value={guild.id}>{guild.name}</option>)}
+        </select>
+        {selectedGuild && <div className="dd-server-summary"><strong>{selectedGuild.name}</strong><span>{selectedGuild.member_count == null ? 'Member count unavailable' : selectedGuild.member_count.toLocaleString() + ' cached members'}</span></div>}
+      </div> : <div className="dd-notice"><span className="dd-notice-dot"/>{metrics?.available ? 'The bot has not reported any connected servers.' : 'Server details appear when Discord sends its first live telemetry heartbeat.'}</div>}
       <div className="dd-game-grid">{COMMAND_GROUPS.filter(group => group.title !== 'ECLIPSE RPG').map(group => { const Icon = group.icon; return <article className="dd-game-card" key={group.title}>
         <div className="dd-game-icon"><Icon size={18}/></div><div className="dd-game-title"><h4>{group.title}</h4><span>{group.commands.length} entries</span></div>
         <p>{group.commands.map(([command]) => command).join(' · ')}</p>
+        <small className="dd-game-availability">Command catalogue · configuration remains in Discord</small>
       </article>; })}</div>
       <div className="dd-callout"><ShieldCheck size={17}/><p><strong>Shared rules, platform-native controls.</strong> Messenger and Discord use their own interaction surfaces while the shared ECLIPSE core owns game rules and persistence.</p></div>
     </section>}
@@ -284,12 +338,16 @@ export default function DiscordDashboard({ request, role }: Props) {
       <div className="dd-rpg-command"><span>ENTRY COMMAND</span><code>/rpg command:&lt;mode&gt; [target]</code></div>
       <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">SYSTEM MODULES</p><h3>Explore the RPG world</h3></div><span className="dd-count">{RPG_SYSTEMS.length} SYSTEMS</span></div>
       <div className="dd-rpg-grid">{RPG_SYSTEMS.map((item, index) => <article key={item} className="dd-rpg-item"><span>{String(index + 1).padStart(2, '0')}</span><p>{item}</p></article>)}</div>
-      <p className="dd-footnote">Discord identities and guild/DM world scopes remain isolated from Messenger player records.</p>
+      <div className="dd-rpg-health">
+        <div><span>RPG BRIDGE</span><strong className={liveCommands.some(command => command.name === 'rpg') ? 'dd-good' : ''}>{liveCommands.some(command => command.name === 'rpg') ? 'REGISTERED' : metrics?.available ? 'NOT REPORTED' : 'WAITING FOR TELEMETRY'}</strong></div>
+        <div><span>ACTIVE RPG SESSIONS</span><strong>{metrics?.active_game_sessions ?? '—'}</strong></div>
+      </div>
+      <p className="dd-footnote">This view currently reports runtime and command availability. Player editing, inventory changes, quest administration and economy adjustments are not exposed by the current dashboard API, so no simulated controls are shown. Discord identities and guild/DM world scopes remain isolated from Messenger player records.</p>
     </section>}
 
     {section === 'runtime' && <section className="dd-panel">
       <div className="dd-section-heading dd-inner-heading"><div><p className="dd-kicker">PROCESS SUPERVISION</p><h3>Discord runtime</h3><p>Inspect platform state and confirm Messenger isolation.</p></div><button type="button" className="dd-secondary-button" onClick={() => void refresh()}><RefreshCw size={14}/> Refresh</button></div>
-      <div className="dd-runtime-banner"><span className={isRunning(runtime) && runtime?.healthy !== false ? 'is-online' : ''}/><div><small>ACTUAL PROCESS STATE</small><strong>{stateLabel(runtime)}</strong></div><div className="dd-runtime-banner-side"><small>DESIRED STATE</small><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong></div></div>
+      <div className="dd-runtime-banner"><span className={isRunning(runtime) && runtime?.healthy !== false ? 'is-online' : ''}/><div><small>ACTUAL PROCESS STATE</small><strong>{stateLabel(runtime)}</strong></div><div className="dd-runtime-banner-side"><small>DESIRED STATE</small><strong>{runtime?.desiredEnabled ? 'ON' : 'OFF'}</strong></div><div className="dd-runtime-banner-side"><small>TELEMETRY</small><strong>{metrics?.stale ? 'STALE' : metrics?.available ? 'LIVE' : 'WAITING'}</strong></div></div>
       <dl className="dd-runtime-grid">{[['Enabled flag',String(runtime?.enabled ?? 'unknown')],['Gateway healthy',String(runtime?.healthy ?? 'unknown')],['Can toggle',String(runtime?.can_toggle ?? false)],['Messenger state',stateLabel(messengerRuntime)]].map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <div className="dd-runtime-controls"><div><p className="dd-kicker">INDEPENDENT CONTROL</p><h4>Manage Discord only</h4><p>Changing this control never stops Messenger, the shared dashboard or the shared database connection.</p></div><button type="button" onClick={() => void toggleDiscord()} disabled={!canManage || busy || isTransitioning(runtime) || !runtime?.can_toggle} className="dd-power-button">{busy || isTransitioning(runtime) ? 'PLEASE WAIT…' : isRunning(runtime) ? 'TURN DISCORD OFF' : 'TURN DISCORD ON'}</button></div>
       {runtime?.error || runtime?.lastError ? <p className="dd-error-box">{runtime.error || runtime.lastError}</p> : null}
