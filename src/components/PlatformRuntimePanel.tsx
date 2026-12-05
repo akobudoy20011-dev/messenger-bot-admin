@@ -72,6 +72,10 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
   const discordHealth = discordState === 'RUNNING'
     ? (discord?.healthy ? 'HEALTHY' : 'DEGRADED')
     : discordState;
+  const messengerState = messenger?.state || 'UNKNOWN';
+  const messengerHealth = messengerState === 'RUNNING'
+    ? (messenger?.healthy ? 'HEALTHY' : 'DEGRADED')
+    : messengerState;
 
   return <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
     <header className="ops-panel-head">
@@ -83,7 +87,7 @@ export default function PlatformRuntimePanel({ authenticated, request }: Props) 
     </p>
     <div className="ops-status-row">
       <span><MessageCircle size={14} style={{ verticalAlign: 'middle', marginRight: 7 }} />Messenger</span>
-      <b>{messenger?.state || 'UNKNOWN'} · {messenger?.healthy === true ? 'HEALTHY' : messenger?.healthy === false ? 'DEGRADED' : 'STATUS PENDING'}</b>
+      <b>{messengerHealth}</b>
     </div>
     <div className="ops-status-row">
       <span>Messenger desired state</span>
