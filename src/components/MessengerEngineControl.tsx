@@ -86,12 +86,12 @@ export default function MessengerEngineControl({ request, authenticated }: Props
     <p className="ops-copy">Select only an engine installed and verified by this bot build. Engine changes are never hot-swapped while Messenger is connected.</p>
     {error && <p role="alert" className="ops-health-error">{error}</p>}
     <div className="ops-status-row"><span>Currently active</span><b>{activeEngine?.label || active}</b></div>
-    <div className="ops-status-row"><span>Installed package</span><b>{installedEngine?.label || (installedVersion === 'unknown' ? 'VERSION UNAVAILABLE' : 'ws3-fca@' + installedVersion)}</b></div>
+    <div className="ops-status-row"><span>Loaded package</span><b>{installedEngine?.label || (installedVersion === 'unknown' ? 'VERSION UNAVAILABLE' : 'ws3-fca@' + installedVersion)}</b></div>
     <div className="ops-status-row"><span>Messenger connection</span><b>{runtimeConnection.toUpperCase()}</b></div>
     <label className="ops-label" style={{display:'block',marginTop:12}}>
       Engine selection
       <select aria-label="Messenger FCA engine selection" value={selected} onChange={event => setSelected(event.target.value)} disabled={!authenticated || busy} style={{display:'block',width:'100%',marginTop:7}}>
-        {engines.map(engine => <option key={engine.id} value={engine.id} disabled={!engine.selectable}>{engine.label}{engine.selectable ? ' · available' : ' · blocked'}</option>)}
+        {engines.map(engine => <option key={engine.id} value={engine.id} disabled={!engine.selectable}>{engine.label}{engine.selectable ? ' · available' : ' · not installed'}</option>)}
       </select>
     </label>
     <div className="ops-button-row" style={{marginTop:12}}>
