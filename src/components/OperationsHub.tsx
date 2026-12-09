@@ -16,6 +16,7 @@ import TrollControlCatalog from './TrollControlCatalog';
 import JaidenBanatEditor from './JaidenBanatEditor';
 import SecurityPanel from './SecurityPanel';
 import MessengerProxyMonitor from './MessengerProxyMonitor';
+import MessengerEngineControl from './MessengerEngineControl';
 import PlatformRuntimePanel from './PlatformRuntimePanel';
 import './OperationsHubHealth.css';
 
@@ -1395,7 +1396,7 @@ export default function OperationsHub({
         {!selectedGroup && <Panel title="Select a group" eyebrow="MODERATION" icon={ShieldCheck}><p className="ops-copy">Choose a group above to load its pending approvals and recent Raid Shield signals.</p></Panel>}
       </>}
       {activeTab === 'platforms' && <PlatformRuntimePanel request={request} authenticated={authenticated} />}
-      {activeTab === 'system' && <><MessengerProxyMonitor request={request} authenticated={authenticated} /><MessengerProxySettings request={request} authenticated={authenticated} /><DatabaseAiCenter request={request} dashboardKey={dashboardKey} /></>}
+      {activeTab === 'system' && <><MessengerProxyMonitor request={request} authenticated={authenticated} /> <MessengerEngineControl request={request} authenticated={authenticated} /><MessengerProxySettings request={request} authenticated={authenticated} /><DatabaseAiCenter request={request} dashboardKey={dashboardKey} /></>}
       {activeTab === 'spotify' && <section className="ops-panel ops-spotify-launcher" style={{gridColumn:'1 / -1'}}><div className="ops-spotify-launcher-copy"><p className="ops-eyebrow">ECLIPSE AUDIO · SPOTIFY</p><h3>ECLIPSE</h3><p className="ops-copy">Your Spotify player, library and listening controls in one place. This opens the shared player already running across the dashboard.</p></div><button type="button" className="ops-button" onClick={() => window.dispatchEvent(new Event('eclipse:open-nocturne'))}><Play size={14}/> Open player</button></section>}
       {activeTab === 'jaiden' && <JaidenForceCountdownPanel request={request} enabled={activeTab === 'jaiden'} authenticated={authenticated} threadId={selectedGroup} groupName={selectedGroupName} />}
       {activeTab === 'jaiden' && <section className="ops-panel" style={{ gridColumn: '1 / -1' }}>
