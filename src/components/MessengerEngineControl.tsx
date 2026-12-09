@@ -20,6 +20,7 @@ export default function MessengerEngineControl({ request, authenticated }: Props
   const [active, setActive] = useState('unknown');
   const [installedVersion, setInstalledVersion] = useState('unknown');
   const [runtimeConnection, setRuntimeConnection] = useState('unknown');
+  const [restartRequired, setRestartRequired] = useState(false);
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('Loading Messenger engine status…');
@@ -39,7 +40,9 @@ export default function MessengerEngineControl({ request, authenticated }: Props
       setActive(String(payload.active_engine || 'unknown'));
       setInstalledVersion(String(payload.installed_version || 'unknown'));
       setRuntimeConnection(String(payload.runtime_connection || 'unknown'));
-      const available = payload.engines.find((engine: Engine) => engine.selectable && engine.installed);
+      setRestartRequired(Boolean(payload.restart_required));
+      const selectedVersion = String(payload.selected_engine || payload.active_engine || '').replace(/^ws3-fca@/, '');
+      const available = payload.engines.find((engine: Engine) => engine.id === selectedVersion && engine.selectable);
       setSelected(available?.id || '');
       setMessage(payload.message || 'Engine status refreshed.');
       setError('');
@@ -50,20 +53,20 @@ export default function MessengerEngineControl({ request, authenticated }: Props
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const verify = async () => {
-    if (!authenticated || busy || !installedVersion || selected !== installedVersion) return;
+  const applySelection = async () => {
+    const choice = engines.find(engine => engine.id === selected);
+    if (!authenticated || busy || !choice?.selectable) return;
     setBusy(true);
-    setMessage('Verifying the installed Messenger engine…');
+    setMessage('Saving the engine for the next service start…');
     setError('');
     try {
       const payload = await request('/api/dashboard/messenger-engine', 'POST', { version: selected });
-      if (!payload?.ok || !payload?.verified) {
-        throw new Error(payload?.error || 'Installed engine verification was not confirmed.');
-      }
-      setMessage(payload.message || 'Installed engine version verified.');
+      if (!payload?.ok) throw new Error(payload?.error || 'Engine selection could not be saved.');
+      setRestartRequired(Boolean(payload.restart_required));
+      setMessage(payload.message || 'Engine selection saved.');
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Engine verification was rejected.');
+      setError(cause instanceof Error ? cause.message : 'Engine selection was rejected.');
     } finally {
       setBusy(false);
     }
@@ -87,13 +90,13 @@ export default function MessengerEngineControl({ request, authenticated }: Props
     <div className="ops-status-row"><span>Messenger connection</span><b>{runtimeConnection.toUpperCase()}</b></div>
     <label className="ops-label" style={{display:'block',marginTop:12}}>
       Engine selection
-      <select aria-label="Messenger FCA engine selection" value={selected} onChange={event => setSelected(event.target.value)} disabled={!authenticated || busy || !installedVersion || installedVersion === 'unknown'} style={{display:'block',width:'100%',marginTop:7}}>
+      <select aria-label="Messenger FCA engine selection" value={selected} onChange={event => setSelected(event.target.value)} disabled={!authenticated || busy} style={{display:'block',width:'100%',marginTop:7}}>
         {engines.map(engine => <option key={engine.id} value={engine.id} disabled={!engine.selectable}>{engine.label}{engine.selectable ? ' · available' : ' · blocked'}</option>)}
       </select>
     </label>
     <div className="ops-button-row" style={{marginTop:12}}>
-      <button type="button" className="ops-button" onClick={() => void verify()} disabled={!authenticated || busy || !installedVersion || selected !== installedVersion}>
-        <Activity size={14}/>{busy ? 'Checking…' : 'Verify installed engine'}
+      <button type="button" className="ops-button" onClick={() => void applySelection()} disabled={!authenticated || busy || !engines.some(engine => engine.id === selected && engine.selectable)}>
+        <Activity size={14}/>{busy ? 'Saving…' : 'Save engine selection'}
       </button>
     </div>
     <div style={{display:'flex',alignItems:'center',gap:7,marginTop:12,color:'#efb16d',fontSize:10}}>
@@ -101,6 +104,6 @@ export default function MessengerEngineControl({ request, authenticated }: Props
       <span>{legacy?.reason || 'Legacy engine is not approved for production use.'}</span>
     </div>
     <p className="ops-footnote" role="status">{message}</p>
-    <p className="ops-footnote">The installed version is read from the running bot package metadata, not inferred from the dashboard. The legacy 2.0.1 engine remains unavailable until login/session behavior, proxy fail-closed routing and byte accounting, recipient-side delivery, command/API compatibility, and reconnect lifecycle are verified. Verification does not switch engines or restart Messenger.</p>
+    <p className="ops-footnote">{restartRequired ? 'A service restart is required before the selected engine becomes active.' : 'The selected engine matches the package loaded by this process.'} Engine selection is persisted in the backend. A connected Messenger session is never hot-swapped.</p>
   </section>;
 }
