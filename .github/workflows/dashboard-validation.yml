@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - name: Audit installed dashboard dependencies
+        run: npm audit --audit-level=high
       - name: Type-check dashboard
         run: npm run typecheck
       - name: Build dashboard
