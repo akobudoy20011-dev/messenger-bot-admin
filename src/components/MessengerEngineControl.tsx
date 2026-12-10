@@ -43,8 +43,14 @@ export default function MessengerEngineControl({ request, authenticated }: Props
       setRestartRequired(Boolean(payload.restart_required));
       const selectedVersion = String(payload.selected_engine || payload.active_engine || '').replace(/^ws3-fca@/, '');
       const available = payload.engines.find((engine: Engine) => engine.id === selectedVersion && engine.selectable);
-      setSelected(available?.id || '');
-      setMessage(payload.message || 'Engine status refreshed.');
+      const loaded = payload.engines.find((engine: Engine) => engine.id === String(payload.installed_version || '') && engine.selectable);
+      const safeFallback = loaded || payload.engines.find((engine: Engine) => engine.selectable);
+      setSelected(available?.id || safeFallback?.id || '');
+      setMessage(available
+        ? (payload.message || 'Engine status refreshed.')
+        : safeFallback
+          ? 'The saved engine is unavailable in this build. Choose an installed engine and save to repair the selection; the running engine has not been changed.'
+          : 'No supported Messenger engine is installed in this build.');
       setError('');
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load Messenger engine status.');
