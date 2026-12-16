@@ -56,7 +56,11 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   if (pathname.includes('..')) return send(res, 400, 'Bad path');
 
-  if (codePattern.test(pathname) || pathname === '/gmeet') {
+  // Only the dedicated Meetroom hostname owns /gmeet and short meeting-code
+  // URLs. On the ECLIPSE dashboard hostname these paths remain dashboard routes.
+  const hostname = String(req.headers.host || '').split(':')[0].toLowerCase();
+  const isMeetroomHost = hostname === 'gmeetroom.pntr.dev';
+  if (isMeetroomHost && (codePattern.test(pathname) || pathname === '/gmeet')) {
     try {
       const html = await readFile(path.join(dist, 'index.html'), 'utf8');
       const origin = `https://${req.headers.host || 'gmeetroom.pntr.dev'}`;
