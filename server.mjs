@@ -10,7 +10,7 @@ const dist = path.join(projectRoot, 'dist');
 const port = Number(process.env.PORT || 10000);
 const backend = new URL(process.env.ECLIPSE_BACKEND_ORIGIN || 'https://mess-bot-42u4.onrender.com');
 const mime = { '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.ico':'image/x-icon','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.woff2':'font/woff2' };
-const codePattern = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i;
+const codePattern = /^\\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i;
 
 function send(res, status, body, type='text/plain; charset=utf-8') {
   res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
@@ -23,11 +23,11 @@ function injectMeetMetadata(html, code, origin) {
   const canonical = code ? `${origin}/${code}` : `${origin}/gmeet`;
   const escape = (value) => value.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
   return html
-    .replace(/<title>[^<]*<\/title>/i, `<title>${title}</title>`)
-    .replace(/<meta name="description" content="[^"]*"\s*\/>/i, `<meta name="description" content="${escape(description)}" />`)
-    .replace(/<meta property="og:title" content="[^"]*"\s*\/>/i, `<meta property="og:title" content="${escape(title)}" />`)
-    .replace(/<meta property="og:description" content="[^"]*"\s*\/>/i, `<meta property="og:description" content="${escape(description)}" />`)
-    .replace(/<meta property="og:site_name" content="[^"]*"\s*\/>/i, '<meta property="og:site_name" content="Meetroom" />')
+    .replace(/<title>[^<]*<\\/title>/i, `<title>${title}</title>`)
+    .replace(/<meta name="description" content="[^"]*"\\s*\\/>/i, `<meta name="description" content="${escape(description)}" />`)
+    .replace(/<meta property="og:title" content="[^"]*"\\s*\\/>/i, `<meta property="og:title" content="${escape(title)}" />`)
+    .replace(/<meta property="og:description" content="[^"]*"\\s*\\/>/i, `<meta property="og:description" content="${escape(description)}" />`)
+    .replace(/<meta property="og:site_name" content="[^"]*"\\s*\\/>/i, '<meta property="og:site_name" content="Meetroom" />')
     .replace('</head>', `<link rel="canonical" href="${escape(canonical)}" /><meta property="og:url" content="${escape(canonical)}" /></head>`);
 }
 
@@ -56,7 +56,11 @@ const server = createServer(async (req, res) => {
   const pathname = new URL(req.url || '/', 'http://localhost').pathname;
   if (pathname.includes('..')) return send(res, 400, 'Bad path');
 
-  if (codePattern.test(pathname) || pathname === '/gmeet') {
+  // Only the dedicated Meetroom hostname owns /gmeet and short meeting-code
+  // URLs. On the ECLIPSE dashboard hostname these paths remain dashboard routes.
+  const hostname = String(req.headers.host || '').split(':')[0].toLowerCase();
+  const isMeetroomHost = hostname === 'gmeetroom.pntr.dev';
+  if (isMeetroomHost && (codePattern.test(pathname) || pathname === '/gmeet')) {
     try {
       const html = await readFile(path.join(dist, 'index.html'), 'utf8');
       const origin = `https://${req.headers.host || 'gmeetroom.pntr.dev'}`;
@@ -70,7 +74,7 @@ const server = createServer(async (req, res) => {
   }
 
   let relative;
-  try { relative = decodeURIComponent(pathname).replace(/^\/+/, ''); }
+  try { relative = decodeURIComponent(pathname).replace(/^\\/+/, ''); }
   catch { return send(res, 400, 'Bad path'); }
   let file = path.resolve(dist, relative || 'index.html');
   if (!file.startsWith(dist + path.sep) && file !== path.join(dist, 'index.html')) return send(res, 403, 'Forbidden');
