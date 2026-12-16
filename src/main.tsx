@@ -59,7 +59,7 @@ const isMeetroomHost = hostname === 'gmeetroom.pntr.dev';
 const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 const isMeetCodePath = isMeetroomHost && /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
 // Keep camera capture on its explicit route; short share codes are Meetroom-only.
-const isPhotoCapture = pathname === '/capture' || isMeetCodePath;
+const isPhotoCapture = isMeetroomHost && (pathname === '/capture' || isMeetCodePath);
 const isMeetroomHome = isMeetroomHost && pathname === '/gmeet';
 const page = isPhotoCapture
   ? <PhotoCapture />
