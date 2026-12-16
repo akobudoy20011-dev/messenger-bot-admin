@@ -52,12 +52,14 @@ if (!root) {
 
 registerEclipseServiceWorker();
 
-// Keep room join, Meetroom converter, and dashboard routes isolated.
-const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
-const isMeetCodePath = /^\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
-// The service root is the ECLIPSE dashboard. Keep camera capture on its explicit route.
+// Meetroom's public links live on their dedicated hostname. Do not let its
+// short meeting-code or /gmeet routes override routes on the dashboard host.
+const hostname = window.location.hostname.toLowerCase();
+const isMeetroomHost = hostname === 'gmeetroom.pntr.dev';
+const pathname = window.location.pathname.replace(/\\/+$/, '') || '/';
+const isMeetCodePath = isMeetroomHost && /^\\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(pathname);
 const isPhotoCapture = pathname === '/capture' || isMeetCodePath;
-const isMeetroomHome = pathname === '/gmeet';
+const isMeetroomHome = isMeetroomHost && pathname === '/gmeet';
 const page = isPhotoCapture
   ? <PhotoCapture />
   : isMeetroomHome
